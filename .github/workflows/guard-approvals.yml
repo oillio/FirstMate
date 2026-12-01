@@ -17,6 +17,10 @@ jobs:
       contains(github.event.issue.labels.*.name, 'needs:skipper') &&
       github.event.sender.login != github.repository_owner
     runs-on: ubuntu-latest
+    env:
+      # A classic token of the agent account with the scope "project".
+      # github.token cannot change a user-owned project. See docs/process/guardrails.md.
+      PROJECT_TOKEN: ${{ secrets.FIRSTMATE_PROJECT_TOKEN }}
     steps:
       - name: Reopen the issue
         env:
@@ -27,6 +31,65 @@ jobs:
         run: |
           gh issue reopen "$NUMBER" --repo "$REPO" \
             --comment "Reopened by guard-approvals. Only the skipper can close a needs:skipper item. Closed by: $ACTOR."
+
+      # The project workflow "Item closed" moved the item to Done.
+      # Put it back in "Needs skipper". The reopen above is the guard.
+      # This step only keeps the board correct, so a failure does not fail the job.
+      - name: Set the board Status to "Needs skipper"
+        if: env.PROJECT_TOKEN != ''
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ env.PROJECT_TOKEN }}
+          OWNER: ${{ github.event.repository.owner.login }}
+          NAME: ${{ github.event.repository.name }}
+          NUMBER: ${{ github.event.issue.number }}
+          STATUS: Needs skipper
+        run: |
+          set -euo pipefail
+          rows=$(gh api graphql \
+            -F owner="$OWNER" -F name="$NAME" -F number="$NUMBER" \
+            -f query='query($owner: String!, $name: String!, $number: Int!) {
+              repository(owner: $owner, name: $name) {
+                issue(number: $number) {
+                  projectItems(first: 20) {
+                    nodes {
+                      id
+                      project {
+                        id
+                        field(name: "Status") {
+                          ... on ProjectV2SingleSelectField { id options { id name } }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }' \
+            --jq '.data.repository.issue.projectItems.nodes[]
+              | select(.project.field != null)
+              | . as $i
+              | ($i.project.field.options[] | select(.name == env.STATUS) | .id) as $opt
+              | [$i.project.id, $i.id, $i.project.field.id, $opt] | @tsv')
+          if [ -z "$rows" ]; then
+            echo "::warning::Issue #$NUMBER has no board item with a Status option \"$STATUS\"."
+            exit 0
+          fi
+          while IFS=$'\t' read -r project item field option; do
+            gh api graphql \
+              -f project="$project" -f item="$item" -f field="$field" -f option="$option" \
+              -f query='mutation($project: ID!, $item: ID!, $field: ID!, $option: String!) {
+                updateProjectV2ItemFieldValue(input: {
+                  projectId: $project, itemId: $item, fieldId: $field,
+                  value: { singleSelectOptionId: $option }
+                }) { projectV2Item { id } }
+              }' >/dev/null
+            echo "Board item $item: Status set to \"$STATUS\"."
+          done <<< "$rows"
+
+      - name: Warn that the board Status is not changed
+        if: env.PROJECT_TOKEN == ''
+        run: |
+          echo "::warning::Secret FIRSTMATE_PROJECT_TOKEN is not set. The board item stays in Done. See docs/process/guardrails.md."
 
   restore-label:
     if: >-
