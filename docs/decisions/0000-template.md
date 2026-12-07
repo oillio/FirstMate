@@ -6,6 +6,7 @@ Door: One-way | Two-way
 Requirements: CORE-XX-NN, ...
 Depends on: ADR-NNNN (or "none")
 Issue: #N
+Rule: What an agent must do or must not do, in one or two sentences. Write "none" if the ADR sets no rule for agents. Required before acceptance.
 
 ## Context
 

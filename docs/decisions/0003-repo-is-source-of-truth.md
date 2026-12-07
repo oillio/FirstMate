@@ -6,6 +6,7 @@ Door: Two-way
 Requirements: none
 Depends on: ADR-0001
 Issue: #25
+Rule: When the repository and another copy differ, the repository is correct. Put the results of a design chat into the repository through a pull request.
 
 ## Context
 

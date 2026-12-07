@@ -6,6 +6,7 @@ Door: Two-way
 Requirements: none
 Depends on: ADR-0001, ADR-0003, ADR-0004
 Issue: #32
+Rule: Track tasks and approvals on the GitHub Project board. Never close an issue with the label needs:skipper, and never remove that label.
 
 ## Context
 

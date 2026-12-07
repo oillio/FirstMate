@@ -6,6 +6,7 @@ Door: One-way (it sets the shape of all code and data)
 Requirements: CORE-DP-03, CORE-DP-12, CORE-DP-13, CORE-PRN-03
 Depends on: ADR-0003
 Issue: #33
+Rule: Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository.
 
 ## Context
 
