@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
 import check_docs  # noqa: E402
 
-GOOD_ADR = "# ADR-0001: Something\n\nStatus: Accepted\n"
+GOOD_ADR = "# ADR-0001: Something\n\nStatus: Accepted\nRule: Do the thing.\n"
 
 
 def make_repo(files: dict[str, str]) -> Path:
@@ -67,7 +67,7 @@ class AdrTests(unittest.TestCase):
     def test_superseded_status_passes(self):
         root = make_repo({
             "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
-            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\n",
+            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
         })
         self.assertEqual(check_docs.run(root).errors, [])
 
@@ -110,6 +110,79 @@ class AdrIndexTests(unittest.TestCase):
             self.assertEqual(check_docs.run(root).errors, [])
         finally:
             check_docs.REQUIRE_ADR_ISSUE = old
+
+
+class AdrRuleTests(unittest.TestCase):
+    README = (
+        "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n\n"
+        + check_docs.RULES_BEGIN + "\n" + check_docs.RULES_END + "\n"
+    )
+
+    def test_accepted_adr_without_rule_fails(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\n"})
+        self.assertIn("must have a 'Rule:' line", check_docs.run(root).errors[0])
+
+    def test_proposed_adr_without_rule_passes(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Proposed\nIssue: #3\n"})
+        self.assertEqual(check_docs.run(root).errors, [])
+
+    def test_legacy_rule_counts_for_accepted_adr(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\n"})
+        old = dict(check_docs.LEGACY_RULES)
+        check_docs.LEGACY_RULES["0001"] = "Legacy rule."
+        try:
+            self.assertEqual(check_docs.run(root).errors, [])
+            self.assertIn("Legacy rule.", check_docs.render_adr_rules(root))
+        finally:
+            check_docs.LEGACY_RULES.clear()
+            check_docs.LEGACY_RULES.update(old)
+
+    def test_two_rule_lines_fail(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: A.\nRule: B.\n"})
+        self.assertIn("at most one 'Rule:' line", check_docs.run(root).errors[0])
+
+    def test_empty_rule_line_fails(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule:\n"})
+        self.assertIn("'Rule:' line is empty", check_docs.run(root).errors[0])
+
+    def test_rules_list_only_accepted_adrs_with_a_rule(self):
+        root = make_repo({
+            "docs/decisions/0001-a.md": "# ADR-0001: A\n\nStatus: Accepted\nRule: Do A.\n",
+            "docs/decisions/0002-b.md": "# ADR-0002: B\n\nStatus: Proposed\nRule: Do B.\n",
+            "docs/decisions/0003-c.md": "# ADR-0003: C\n\nStatus: Superseded by ADR-0001\nRule: Do C.\n",
+            "docs/decisions/0004-d.md": "# ADR-0004: D\n\nStatus: Accepted\nRule: none\n",
+        })
+        rules = check_docs.render_adr_rules(root)
+        self.assertIn("| [0001](0001-a.md) | A | Do A. |", rules)
+        self.assertNotIn("Do B.", rules)
+        self.assertNotIn("Do C.", rules)
+        self.assertNotIn("0004", rules)
+
+    def test_written_rules_pass_and_go_stale(self):
+        root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR, "docs/decisions/README.md": self.README})
+        check_docs.write_adr_index(root)
+        self.assertEqual(check_docs.run(root).errors, [])
+        self.assertIn("Do the thing.", (root / "docs/decisions/README.md").read_text())
+        (root / "docs/decisions/0001-x.md").write_text("# ADR-0001: Something\n\nStatus: Accepted\nRule: Do it now.\n")
+        errors = check_docs.run(root).errors
+        self.assertEqual(len(errors), 1)
+        self.assertIn("current rules are out of date", errors[0])
+
+    def test_missing_rules_markers_fail_only_when_required(self):
+        readme = "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n"
+        root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR, "docs/decisions/README.md": readme})
+        check_docs.write_adr_index(root)
+        self.assertEqual(check_docs.run(root).errors, [])
+        old = check_docs.REQUIRE_RULES_SECTION
+        check_docs.REQUIRE_RULES_SECTION = True
+        try:
+            self.assertIn("rules markers are missing", check_docs.run(root).errors[0])
+        finally:
+            check_docs.REQUIRE_RULES_SECTION = old
+
+    def test_pipe_in_rule_is_escaped(self):
+        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: Use A | B.\n"})
+        self.assertIn("Use A \\| B.", check_docs.render_adr_rules(root))
 
 
 class CommandGuardTests(unittest.TestCase):

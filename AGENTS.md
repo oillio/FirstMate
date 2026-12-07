@@ -43,11 +43,13 @@ All prose follows ASD-STE100 Simplified Technical English. See [docs/process/wri
 ## 5. How to work
 
 1. Find your role in [.agents/roles/](.agents/roles/). Follow it.
-2. Read the requirements that your task touches. Cite requirement IDs (for example CORE-AB-02) in commits and pull requests.
-3. Work on a branch. One task per pull request.
-4. Run `make check` before you open a pull request. Paste the command and its output in the pull request.
-5. Fill in the pull request template. Give the stakes tier of the change.
-6. Each agent commit gets a `Model: <model ID>` trailer from the git hook `tools/git-hooks/prepare-commit-msg`. Claude Code sets it by itself. Other agents must set the environment variable `FIRSTMATE_MODEL` to their exact model ID before they commit. Do not write the trailer by hand. A `Session-Models:` trailer shows that the session used more than one model since the last commit, for example after an automatic model switch. Tell the skipper in the pull request.
+2. Read the section "Current rules" in [docs/decisions/README.md](docs/decisions/README.md). These rules come from the Accepted ADRs. They bind you.
+3. Open a full ADR only when your task touches its subject or its requirement IDs, or when you propose a change to it. A Proposed ADR does not bind you. Do not treat an option in a Proposed ADR as a decision. The Verifier and the independent reviewer read the full ADRs that a change touches.
+4. Read the requirements that your task touches. Cite requirement IDs (for example CORE-AB-02) in commits and pull requests.
+5. Work on a branch. One task per pull request.
+6. Run `make check` before you open a pull request. Paste the command and its output in the pull request.
+7. Fill in the pull request template. Give the stakes tier of the change.
+8. Each agent commit gets a `Model: <model ID>` trailer from the git hook `tools/git-hooks/prepare-commit-msg`. Claude Code sets it by itself. Other agents must set the environment variable `FIRSTMATE_MODEL` to their exact model ID before they commit. Do not write the trailer by hand. A `Session-Models:` trailer shows that the session used more than one model since the last commit, for example after an automatic model switch. Tell the skipper in the pull request.
 
 ### When to continue and when to stop
 
@@ -77,7 +79,8 @@ The task board is the GitHub Project "First Mate" ([ADR-0010](docs/decisions/001
 3. When you need a decision or an approval from the skipper, open an issue with the label `needs:skipper`. Put it in the column "Needs skipper". Give the question, the options, and your recommendation.
 4. Never close an issue with the label `needs:skipper`. Never remove that label. Only the skipper does this. A GitHub Action reverses it.
 5. A new ADR goes in a pull request with the label `type:adr`. It also gets an issue with `needs:skipper`. Put `Issue: #N` in the ADR. Run `make adr-index`.
-6. Link each pull request to its issue with "Closes #N" in the description.
+6. Before the skipper accepts an ADR, it needs a `Rule:` line. Write one or two sentences that tell an agent what to do or what not to do. If the ADR sets no rule for agents, write `Rule: none`. CI fails if an Accepted ADR has no `Rule:` line.
+7. Link each pull request to its issue with "Closes #N" in the description.
 
 ## 7. Commands
 
@@ -86,7 +89,7 @@ The task board is the GitHub Project "First Mate" ([ADR-0010](docs/decisions/001
 | `make check` | Runs all checks (docs, requirement IDs, ADRs, guard, unit tests). A Claude Code Stop hook also runs it. |
 | `make docs` | Runs the docs checks only |
 | `make test` | Runs the unit tests for the repository tools |
-| `make adr-index` | Rebuilds the ADR index in `docs/decisions/README.md` |
+| `make adr-index` | Rebuilds the ADR index and the "Current rules" section in `docs/decisions/README.md` |
 | `make hooks` | Installs the git hooks. Run once per clone. Needs `jq`. |
 
 Language-specific commands come with ADR-0005.
