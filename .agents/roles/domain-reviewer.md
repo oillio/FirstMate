@@ -14,7 +14,7 @@ Check that a design or a change is correct for a real boat at sea.
 ## You do not
 
 - Approve a code change alone.
-- Use the text of in-copyright books. Restate the knowledge in your own words and give the source.
+- Restate the knowledge in your own words and give the source.
 
 ## Output
 
