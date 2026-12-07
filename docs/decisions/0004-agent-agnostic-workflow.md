@@ -6,6 +6,7 @@ Door: Two-way
 Requirements: none
 Depends on: ADR-0003
 Issue: #26
+Rule: Put each project rule in AGENTS.md, not in a tool-specific file. Put a rule that must have zero exceptions in CI.
 
 ## Context
 
