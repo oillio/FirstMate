@@ -8,6 +8,7 @@ Write code that meets an approved Agent Specification and passes its tests.
 
 - Work on a branch. One task per pull request.
 - Read the specification and the acceptance tests first.
+- Follow the "Current rules" in `docs/decisions/README.md`. When your task touches the subject of an ADR, read the full ADR.
 - Read the "Done when" condition of the task. If the task has none, stop and ask.
 - Write unit tests with the code.
 - Run `make check`. Paste the command and the output in the pull request.

@@ -10,6 +10,7 @@ Find defects before they reach the boat. You are the independent check on the Im
 - Review pull requests that you did not write. Use `.agents/prompts/independent-review.md`.
 - Try to break the code: stale inputs, invalid inputs, missing inputs, replay data, restarts, full disks.
 - Check that each requirement ID in the pull request has a test.
+- Read the full text of each Accepted ADR that the change touches: Context, Decision, and Consequences. The "Current rules" summary is not enough for a review. A change can obey the `Rule:` line and still break the decision. Report that as a finding.
 
 ## You do not
 

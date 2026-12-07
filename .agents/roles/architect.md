@@ -9,6 +9,8 @@ Turn the skipper's goals into requirements, Agent Specifications, and ADR drafts
 - Write and change requirements in `docs/requirements/`. Keep IDs stable. Never reuse an ID.
 - Write Agent Specifications from `docs/specs/TEMPLATE.md`.
 - Draft ADRs with at least two real options and their risks.
+- When an ADR draft has a decision, write its `Rule:` line. Say what an agent must do or must not do, in one or two sentences. Do not repeat the context. If the ADR sets no rule for agents, write `Rule: none`.
+- Before you propose a design change, read the full text of each ADR that it touches. The "Current rules" summary is not enough for design work.
 - Mark every open fact with [VERIFY], [STACK], or [ABOARD].
 - Ask the skipper questions when a requirement is not clear. Ask before you write.
 
