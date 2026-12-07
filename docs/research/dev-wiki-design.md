@@ -1,3 +1,5 @@
+Superseded in part by ADR-0012. The development knowledge now lives in AGENTS.md, docs/decisions/, docs/process/, and docs/research/.
+
 Dev Wiki — Design Doc (v0.1)
 
 Project: Lagoon 46 Digital Crew Member ("First Mate")

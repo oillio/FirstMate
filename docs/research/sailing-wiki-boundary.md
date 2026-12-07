@@ -1,3 +1,5 @@
+Superseded in part by ADR-0012 (no book stores). The L, M, and R tier ideas stay candidates in docs/process/development-process.md.
+
 Sailing Wiki — Boundaries & App Interaction (v0.2)
 
 Project: Lagoon 46 Digital Crew Member ("First Mate")

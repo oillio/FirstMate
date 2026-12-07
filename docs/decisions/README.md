@@ -53,4 +53,5 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0009](0009-license.md) | Licence | Proposed | One-way (for code that others receive under the licence) |
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Proposed | Two-way |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Proposed | One-way (it sets the shape of all code and data) |
+| [0012](0012-knowledge-stores.md) | Knowledge stores | Proposed | Two-way |
 <!-- adr-index:end -->
