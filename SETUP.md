@@ -1,6 +1,6 @@
 # One-time setup
 
-Status: current, 21 Nov 2026. Delete this file, or mark it DONE, when all steps are complete.
+Status: current, 8 Dec 2026. Delete this file, or mark it DONE, when all steps are complete.
 
 Do these steps in order. Part A comes before the first commit.
 
@@ -113,17 +113,111 @@ Claude Code cannot read claude.ai Projects, their chats, or their memory. Move w
 20. **Zora teardown.** Open the claude.ai Project doc "Zora taredown". Copy all the text. Paste it into `docs/research/zora-teardown.md`. Add one line at the top: `Source: claude.ai Project "First Mate", doc "Zora taredown", moved <date>.`
 21. **Guidance summary.** Do the same for `claude/anthropic-guidance-summary.md` into `docs/research/anthropic-guidance-summary.md`.
 22. **Earlier design files.** Find `dev-wiki-design.md` and `sailing-wiki-boundary.md` (July 2026 chat "Wiki strategy for sailing app and dev team"). Put them in `docs/research/`. They define the L/M/R tiers and the knowledge-source rules.
-23. **Vessel profile repository (ADR-0011).** On GitHub, create a **private** repository, for example `firstmate-vessel-<boat>`. Put the source documents in a `sources/` folder, unchanged: the Lagoon purchase order, the options list (the spreadsheet), and the customisation quotes. Do not put these in the public FirstMate repository: they hold prices and personal data.
+23. **Vessel repository (ADR-0011, ADR-0012).** On GitHub, create a **private** repository, for example `firstmate-vessel-<boat>`. Leave it empty. Part G builds it. Do not put boat documents in the public FirstMate repository: they hold prices and personal data.
 24. Replace the claude.ai Project "First Mate" docs with one pointer doc: "Source of truth: github.com/oillio/FirstMate (ADR-0003)."
 25. Run `make check`. Open a pull request.
 
-## G. Vessel profile summary (optional, after step 23)
+## G. Vessel repository (ADR-0011, ADR-0012)
 
-In the private profile repository, ask an agent for a one-page `README.md`. Give it this task:
+The vessel repository becomes the source of truth for two things:
 
-> Read the documents in `sources/`. Write a summary of the boat as ordered: dimensions (LOA, beam, draft, air draft, displacement), engines and saildrives, electrical system (house voltage, batteries, inverter, charging), electronics with models, tanks, ground tackle, and options fitted. For each value, cite the document and page. Mark every value "as-ordered" or "as-quoted". Do not guess. List the values that need a check aboard.
+- The boat configuration: particulars (LOA, beam, draft, air draft, displacement, tanks) and the installed equipment.
+- The skipper's knowledge: why each decision was made, goals and priorities, the planned route, and other plans.
 
-Do not export the research chats from the boat Project. They show how decisions were made, not what was installed.
+It replaces the long claude.ai commissioning Project as the record. It is private. Nothing from it goes into this public repository. First Mate observations do not go into it (ADR-0012 rule 6).
+
+Part G has five steps: build the repository and its tools, bring in the documents, export the knowledge from the commissioning Project, merge the exports, and switch over.
+
+### Layout
+
+| Folder | Content | Who changes it, and how |
+|---|---|---|
+| `vessel/` | Particulars, and installed equipment by system | Agents, with a direct commit. Each value has a unit, a status, and a source. Only the skipper sets `measured` or `verified-aboard`. |
+| `knowledge/decisions/` | One file for each boat decision | Agents, with a direct commit |
+| `knowledge/goals.md` | Goals, priorities, trade-off rules, risk tolerance | Agents, with a direct commit. Only what the skipper said. |
+| `knowledge/plans/` | Route, schedule, projects, budget | Agents, with a direct commit |
+| `knowledge/notes/` | Dated notes not sorted yet, open items, conflicts | Agents, with a direct commit |
+| `sources/` | Original documents, never edited, with a generated index and text copies | Only `make ingest` |
+| `inbox/` | Files to import | Anybody |
+| `tools/` | Ingest, check, and index tools | Pull request |
+
+The light path is the direct commit. Git history is the record, so nothing is lost. A private repository on GitHub Free has no branch rules, so `make check` and the history are the only controls. That is acceptable while First Mate does not load this data. ADR-0012 says to decide a stronger gate before it does.
+
+### G1. Build the repository and its tools (Claude Code, in the vessel repository)
+
+26. Clone the private repository from step 23 to your Mac. Open Claude Code desktop on it. Also add the folder in the Claude desktop app ("Add folder"), so that later chats can read and write it.
+27. Give Claude Code this task:
+
+    > Build the vessel repository for a sailing yacht. It is private. It is the source of truth for the boat configuration and for the owner's decisions, goals, and plans. Read `SETUP.md` part G in the public FirstMate repository (github.com/oillio/FirstMate) for the layout. Use Python with the standard library only, so the tools work offline aboard. Use `pdftotext` when it is installed. If it is not, skip the text copy and list the file.
+    >
+    > 1. Make the folders in the layout table. Add a `README.md` that explains the layout.
+    > 2. Write `AGENTS.md` with these rules, in ASD-STE100 Simplified Technical English. Make `CLAUDE.md` one line: `@AGENTS.md`.
+    >    - When a conversation gives a new decision, goal, plan change, or boat fact, write it in the correct file in the same session. Commit it directly to `main`. The commit message says what changed and gives the source (a chat and its date, or a document).
+    >    - Record only what the owner said or decided, or what a document states. Your own suggestion is not a decision. Put an unconfirmed item under "Suggested, not decided", or mark it [VERIFY].
+    >    - Do not delete a decision or a value. Mark it superseded, and give the date and the new entry.
+    >    - Each value in `vessel/` has a unit, a status, and a source ID. Status values: `as-quoted`, `as-ordered`, `manufacturer-spec`, `measured`, `verified-aboard`. Never set `measured` or `verified-aboard`. Only the owner sets them.
+    >    - Never write a value that First Mate observed as a fact. Only the owner can copy one into `vessel/`, with the status `measured`.
+    >    - Never edit a file in `sources/`. Only `make ingest` adds files there.
+    >    - When two sources disagree, keep both and add the conflict to `knowledge/notes/open-items.md`. Do not choose one.
+    >    - Never store passwords, account numbers, or card numbers.
+    >    - Run `make check` before each commit.
+    > 3. Write templates: a decision record (title, date, status, decision, reasons, options considered, what would change it, sources), a particulars table (item, value, unit, status, source, notes), and an equipment table for each system (item, make and model, quantity, state, source, notes). Equipment states: `considered`, `quoted`, `ordered`, `installed`, `removed`.
+    > 4. Write `tools/ingest.py` (`make ingest`). For each file in `inbox/`, except `inbox/exports/`: compute SHA-256 and skip duplicates. Give it an ID `SRC-NNN`. Move it to `sources/<type>/`. Types: quotes, orders, invoices, manuals, specifications, surveys, photos, other. Rename it `YYYY-MM-DD_vendor_title.ext` when the date and the vendor are known, else keep the name. Add a row to `sources/index.csv` (id, file, sha256, type, vendor, date, title, added, notes). Write a text copy to `sources/text/<id>.txt` for PDF, DOCX, and XLSX. Print the files that need a type, a vendor, or a date.
+    > 5. Write `tools/check.py` (`make check`). It fails when a status is not in the list, a source ID is not in the index, a number has no unit, a decision record has an empty required field, a file in `sources/` has a hash that differs from the index, or a line looks like a password, an account number, or a card number.
+    > 6. Write `tools/index.py` (`make index`). It writes generated sections in `README.md`: key particulars, equipment by system, the decision list, and the number of open items. `make check` fails when they are out of date.
+    > 7. Write unit tests for the tools. Add a GitHub Action that runs `make check`.
+    >
+    > Done when: `make ingest` files a sample PDF correctly, `make check` and the tests pass, and you paste the output. Open a pull request. Do not merge.
+
+28. Review the pull request and merge it. This is the one change to the structure that you review in full.
+
+### G2. Bring in the documents
+
+29. Download the files from the commissioning Project: quotes, the purchase order, the options list, specifications, and manuals. Add the attachments from email. Put them all in `inbox/`.
+30. In Claude Code, write: `Run make ingest. Fill in the type, vendor, and date that the tool could not find. Commit.` Check the list of files that it reports.
+
+### G3. Export the knowledge from the commissioning Project (claude.ai)
+
+31. In the commissioning Project, start a new chat for each topic in the table. One topic for each chat keeps the export inside the context limit. Split a big topic, for example equipment, into two or three chats.
+
+    | Topic | Format to ask for |
+    |---|---|
+    | Equipment and installation, by system | For each system, a table: item, make and model, quantity, state (considered, quoted, ordered, installed, removed), quote or source, notes |
+    | Particulars | A table: item, value, unit, status (as-quoted, as-ordered, manufacturer-spec), source |
+    | Decisions and their reasons | For each decision: title, date, decision, reasons, options considered, what would change it, source |
+    | Goals, priorities, and sailing philosophy | Bullets, in my words where possible: purpose, priorities, trade-off rules, risk tolerance, crew, budget priorities |
+    | Route and schedule | Legs with dates, season and weather limits, flag and visa limits, alternatives, sources |
+    | Open questions and planned work | A list, with the source of each item |
+
+    Use this prompt. Change the topic and the format:
+
+    > Make a Markdown file named `export-<topic>.md` about: <topic>. Use all of this Project: its files, its memory, and the past chats. Search the past chats for each system and each decision by name. Rules:
+    > - Record only what I said or decided, or what a document states. A suggestion from Claude is not a decision. If I did not confirm it, put it under "Suggested, not decided".
+    > - For each item, give the source: the chat title and date, or the file name and page.
+    > - When sources disagree, keep both and mark [CONFLICT]. When you are not sure, mark [VERIFY].
+    > - Give the latest state. Say what changed and when, for example "was X until <date>".
+    > - Do not invent a value. Leave a field empty when no source gives it.
+    >
+    > Format: <format from the table>.
+
+32. After each export, ask: `What did you leave out about <topic>?` Past-chat search returns parts of chats, so the first pass can miss items.
+33. Read each export. Ask yourself: "Is this what I decided, in my words?" Download it into `inbox/exports/`.
+
+### G4. Merge the exports (Claude Code, in the vessel repository)
+
+34. Write:
+
+    > Merge the files in `inbox/exports/` into `vessel/` and `knowledge/`, as `AGENTS.md` says. Keep each source. Link each source document to its `SRC-NNN` ID where you can. Put each [CONFLICT] and [VERIFY] item in `knowledge/notes/open-items.md`. Do not resolve a conflict. Run `make index` and `make check`. Open a pull request for this first import. Do not merge.
+
+35. Review the pull request. Resolve the conflicts yourself, then merge. After this import, agents use direct commits.
+
+### G5. Switch over
+
+36. In the commissioning Project, replace the docs with one pointer doc: "Source of truth: the private vessel repository. A chat is not a record." If you want the Project to keep context, add read-only copies of `knowledge/goals.md` and the decision list, each marked with the commit it came from (ADR-0003).
+37. For later boat and sailing-life conversations, use a Claude session that has the vessel folder connected (Claude desktop app, "Add folder"). The agent reads `AGENTS.md` and writes new decisions, goals, and plan changes in the same session. This is the light path: it works like Project memory, but with history.
+38. In a chat without the folder, end with: `Write the new decisions, goals, plans, and boat facts from this chat as an export file, with the rules from SETUP.md step 31.` Put the file in `inbox/exports/` and repeat step 34. A direct commit is enough for a small export.
+39. New documents (quotes, manuals, invoices) go in `inbox/`, then `make ingest`.
+40. First Mate data is a separate source (ADR-0012 rule 6). It comes later, as summaries or a read-only interface, not as commits to this repository. [STACK]
 
 ## After setup
 
