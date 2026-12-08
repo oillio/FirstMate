@@ -5,7 +5,7 @@ Date: 2026-12-08
 Door: Two-way
 Requirements: CORE-DP-02, CORE-DP-12, CORE-DP-13
 Depends on: ADR-0003, ADR-0011
-Issue: #ISSUE
+Issue: #46
 Rule: Do not build a store of sailing books or AI-development articles. Put boat facts, boat decisions, goals, and plans in the vessel repository, not here. Never write a First Mate observation into the vessel repository as a fact.
 
 ## Context
