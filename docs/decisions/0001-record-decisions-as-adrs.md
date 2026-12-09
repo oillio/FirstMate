@@ -6,6 +6,7 @@ Door: Two-way
 Requirements: none
 Depends on: none
 Issue: #24
+Rule: Record each decision that is hard to reverse, or that an agent could decide again, as an ADR. Do not change an Accepted ADR. Write a new ADR that supersedes it.
 
 ## Context
 
