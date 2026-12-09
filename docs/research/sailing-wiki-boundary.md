@@ -74,21 +74,6 @@ Plan-critical facts bypass the wiki entirely. The planner's depths, tides, and f
 Separation is architectural. The containment is the credential boundary. A prompt rule saying "don't use the wiki for navigation facts" is documentation, not a control.
 6. What may go into the wiki (content boundary)
 
-Knowledge sources must be appropriately licensed. Acceptable:
-
-Public-domain seamanship texts.
-Official / regulatory sources (e.g. COLREGs/IRPCS, NOAA and Admiralty publications, RYA/USCG materials).
-Manufacturer manuals for your own equipment.
-Knowledge you author or paraphrase yourself from your reading and experience.
-
-Not acceptable: wholesale ingestion of in-copyright sailing books into the store. "It's open-source" and "it's just for me" do not change that. Where a great book shapes your understanding, the wiki holds your restated knowledge, not the book's text.
-
-6.1 Who curates, and how (the Librarian)
-
-The wiki is the skipper's seamanship, externalized. Curation is human-led by design — not only for the content-boundary reasons above, but because authoring the entries is itself the exercise that keeps the skipper's domain judgment sharp. Delegating the authoring would recreate the book-fed RAG this document exists to prevent, one paraphrase at a time, and would feed the deskilling risk the dev-team doc guards against.
-
-One agent role assists: the Librarian (dev-team-structure.md §2.5), a clerk, not an author. It formats, links, and provenance-tags entries the human writes or dictates; validates citations against the source list in §6; flags contradictions between entries for human resolution; and may draft entries from official sources only (restating a COLREGs rule, tabulating a manual's service intervals) for human ratification. It never synthesizes judgment, never resolves contradictions itself, and never reorganizes the store unsupervised.
-
 Write access follows keys-not-prompts:
 
 Librarian identity: the only agent credential that can propose branches.
