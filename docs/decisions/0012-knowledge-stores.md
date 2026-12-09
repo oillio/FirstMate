@@ -18,7 +18,6 @@ Earlier design work (`docs/research/sailing-wiki-boundary.md`, `docs/research/de
 Facts that change the plan:
 
 - Current models know general seamanship well. COLREGs, anchoring, heavy weather, and passage planning are in the training data many times. A book store adds little that the model does not know. [VERIFY] Test this with Domain Reviewer questions before a spec depends on it.
-- In-copyright books must not go into the store (`sailing-wiki-boundary.md` section 6). A store of the skipper's own paraphrases costs much time.
 - The development wiki now exists in another form: `AGENTS.md`, the ADRs, `docs/process/`, and `docs/research/`.
 - The knowledge that a model cannot know is the skipper's: why each boat decision was made, the goals and priorities, and the plans. Today it is in a long claude.ai Project. A chat is not a record (ADR-0003).
 - First Mate will measure the boat. Its observations change with time and can be wrong. Boat facts from documents and from the skipper are a different kind of data.
