@@ -73,7 +73,10 @@ class AdrTests(unittest.TestCase):
 
 
 class AdrIndexTests(unittest.TestCase):
-    README = "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n"
+    README = (
+        "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n\n"
+        + check_docs.RULES_BEGIN + "\n" + check_docs.RULES_END + "\n"
+    )
 
     def test_missing_index_fails(self):
         root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR, "docs/decisions/README.md": self.README})
@@ -171,12 +174,15 @@ class AdrRuleTests(unittest.TestCase):
     def test_missing_rules_markers_fail_only_when_required(self):
         readme = "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n"
         root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR, "docs/decisions/README.md": readme})
-        check_docs.write_adr_index(root)
-        self.assertEqual(check_docs.run(root).errors, [])
         old = check_docs.REQUIRE_RULES_SECTION
-        check_docs.REQUIRE_RULES_SECTION = True
         try:
+            check_docs.REQUIRE_RULES_SECTION = False
+            check_docs.write_adr_index(root)
+            self.assertEqual(check_docs.run(root).errors, [])
+            check_docs.REQUIRE_RULES_SECTION = True
             self.assertIn("rules markers are missing", check_docs.run(root).errors[0])
+            with self.assertRaises(SystemExit):
+                check_docs.write_adr_index(root)
         finally:
             check_docs.REQUIRE_RULES_SECTION = old
 
