@@ -192,7 +192,7 @@ The light path is the direct commit. Git history is the record, so nothing is lo
 
     > Create a Google Sheet named "<boat> inventory". Make these tabs: Spares, Consumables, Provisioning, Tools. Columns: item, part number, fits (the equipment item in the vessel repository), quantity, minimum quantity, location aboard, supplier, notes. Put it in the vessel Drive folder. Give me the link.
 
-    Let the agent create the Sheet. The connector can usually change only files that it made [VERIFY]. Mark the Sheet "available offline".
+    You can also make the Sheet yourself. The Sheets connector can edit any Sheet that your Google account can edit. The Drive connector can move, rename, or trash only files that it made, so move a Sheet that you made yourself. Mark the Sheet "available offline".
 31. Add the Sheet name, its tabs, and its link to `inventory/sheets.csv` in the vessel repository. Commit.
 32. Keep the service and expiry dates of safety equipment out of the Sheet. Liferaft, flares, fire extinguishers, and EPIRB battery dates go in `vessel/` in git (ADR-0012 rule 8). The Sheet can hold the counts.
 

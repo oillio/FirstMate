@@ -21,7 +21,7 @@ Facts that change the plan:
 - The development wiki now exists in another form: `AGENTS.md`, the ADRs, `docs/process/`, and `docs/research/`.
 - The knowledge that a model cannot know is the skipper's: why each boat decision was made, the goals and priorities, and the plans. Today it is in a long claude.ai Project. A chat is not a record (ADR-0003).
 - First Mate will measure the boat. Its observations change with time and can be wrong. Boat facts from documents and from the skipper are a different kind of data.
-- The skipper wants photos and video of the installation. These files are large. Git is a bad store for them, and video quickly fills the GitHub large-file quota [VERIFY].
+- The skipper wants photos and video of the installation. These files are large. Git is a bad store for them. GitHub Free includes 10 GiB of Git LFS storage and 10 GiB of LFS download bandwidth each month. Without a payment method, pushes of new LFS files stop when the storage is full (GitHub Docs, "Git Large File Storage billing", checked 2026-12-09). Older GitHub documents give 1 GiB. Check the quota of the account in Settings, Billing. Video fills either quota quickly.
 - Inventory (spares, consumables, provisioning, locker locations) changes often. People edit it on a phone, sort it, and filter it. A spreadsheet does this better than Markdown in git.
 
 ## Options
@@ -69,7 +69,7 @@ Option B, with these rules.
 - The configuration zone is Markdown until ADR-0005 and the profile format (ADR-0011 rule 6). When First Mate loads the profile by machine, changes to safety values (CORE-DP-12) need a gate stronger than a direct commit. A private repository on GitHub Free has no branch rules. Decide the gate before First Mate loads the profile.
 - Drive and the Sheets need internet. Mark the vessel Drive folder and the Sheets "available offline" before a passage. Git works offline.
 - No check runs on a Sheet edit, and Sheet history is weaker than git history. That is acceptable for inventory only. Rule 8 keeps safety values out of the Sheets.
-- The Google Drive connector can usually change only files that it made. An agent that must edit a Sheet must create it. [VERIFY]
+- The Google Drive connector can rename, move, share, or trash only files that it made. The Google Sheets connector can edit any Sheet that the skipper's Google account can edit (Claude support, "Use Google Workspace connectors", checked 2026-12-09). So an agent can update the inventory Sheet even if the skipper made it.
 - Easier: the reasons for boat decisions survive, and any agent with the folder can read and add to them. Photos and inventory are easy to use from a phone.
 - Harder: the Domain Reviewer must say where a fact came from, because there is no curated store to cite.
 
