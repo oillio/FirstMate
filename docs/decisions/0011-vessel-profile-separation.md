@@ -36,12 +36,12 @@ Option B, with these rules.
 2. **One private repository per boat holds the vessel profile.** Working name: `firstmate-vessel-<boat>`. First Mate loads the profile at start-up from a configured path.
 3. **This repository holds a schema and an example profile.** The example is a fictional boat. Tests use it. The example contains no real personal data.
 4. **Every profile value carries its source and status.** Status values: `as-ordered`, `as-quoted`, `manufacturer-spec`, `measured`, `verified-aboard`. A safety value (CORE-DP-12) must be `measured` or `verified-aboard` before a rule that uses it can arm (CORE-DP-13).
-5. **Source documents stay in the profile repository**, unchanged: purchase order, options list, customisation quotes, manuals, survey. The structured profile cites them.
+5. **Original source documents stay unchanged in the vessel Drive folder**: purchase order, options list, customisation quotes, manuals, survey. Binary files, PDFs included, do not go in git. The profile repository holds an index of them (ID, Drive link, SHA-256) and a text copy of each. The structured profile cites them by ID (ADR-0012).
 6. The profile format comes after ADR-0005. Until then, the profile repository holds the source documents and a plain Markdown summary only.
 
 ## Consequences
 
-- Create the private profile repository now and put the source documents in it.
+- Create the private profile repository now. Upload the source documents to the vessel Drive folder, and index them in the profile repository.
 - The requirements document mixes generic and vessel-specific text (for example "Raymarine Axiom" in DEC-001, "RMI" in FR-CHART). The Librarian must split it: generic requirements here, vessel facts and flag-state rules in the profile. Flag-state rules can become a generic "flag-state rule set" with one set per flag.
 - `docs/aboard/` is vessel-specific. Move it to the profile repository after the first boarding.
 - A later CI check must block known vessel identifiers (boat name, MMSI) in generic code. [STACK]
