@@ -159,13 +159,13 @@ First Mate development needs the boat facts. It does not need the legal and pers
 
 - The agent account (`firstmate-crew`) gets **Write** access to `firstmate-vessel-nala`.
 - The agent account gets **no** access to `nala-admin`. The First Mate Claude Code sessions use that account (part D), so they cannot read it.
-- [VERIFY] The claude.ai project "Lagoon 46 Purchase" also connects to GitHub as `firstmate-crew`. So it reaches `nala-admin` only through the folder on the Mac (desktop app, "Add folder"), when the Mac is on. If that is not sufficient, connect the claude.ai project to GitHub with your own account. Keep `firstmate-crew` for Claude Code only.
+- [VERIFY] The claude.ai boat project also connects to GitHub as `firstmate-crew`. So it reaches `nala-admin` only through the folder on the Mac (desktop app, "Add folder"), when the Mac is on. If that is not sufficient, connect the claude.ai project to GitHub with your own account. Keep `firstmate-crew` for Claude Code only.
 
 #### Where the work happens
 
 | Work | Tool |
 |---|---|
-| Daily boat life: schedule, maintenance and upgrade research, inventory, email, calendar, shipments | The claude.ai project "Lagoon 46 Purchase". It works on the phone. It has the Gmail, Calendar, Drive, and Sheets connectors. It runs the shipment tracker task. It commits each new decision to the correct repository. |
+| Daily boat life: schedule, maintenance and upgrade research, inventory, email, calendar, shipments | The claude.ai boat project. It works on the phone. It has the Gmail, Calendar, Drive, and Sheets connectors. It runs the shipment tracker task. It commits each new decision to the correct repository. |
 | First Mate code and design | Claude Code on the Mac, in the FirstMate repository |
 | Large changes to a repository (tools, structure, imports) | Claude Code on the Mac |
 | A second opinion from another model | Any tool that reads Markdown. Give it the repository folder, or a copy of the files. |
@@ -203,7 +203,7 @@ A route plan in the vessel repository can give a limit from `nala-admin`, for ex
 
 ### G1. Build the repositories and their tools (Claude Code)
 
-26. Clone both private repositories to the Mac. Add both folders in the Claude desktop app ("Add folder"). Approve both folders for the claude.ai project "Lagoon 46 Purchase".
+26. Clone both private repositories to the Mac. Add both folders in the Claude desktop app ("Add folder"). Approve both folders for the claude.ai boat project.
 27. Open Claude Code desktop on `firstmate-vessel-nala`. Give it this task:
 
     > Build the vessel repository for a sailing yacht. It is private. It is the source of truth for the boat configuration and for the owner's decisions, goals, plans, and procedures. Original documents, photos, and video live in a Google Drive folder. Trackers live in Google Sheets. The repository indexes them. Read `SETUP.md` part G in the FirstMate repository (github.com/oillio/FirstMate) for the layout. Use Python with the standard library only, so the tools work offline aboard. Use `pdftotext` when it is installed. If it is not, skip the text copy and list the file.
@@ -267,7 +267,7 @@ A route plan in the vessel repository can give a limit from `nala-admin`, for ex
     In Drive for desktop, mark the folder "available offline". Share single files only, never the folder. Photos can show serial numbers, the boat name, and crew.
 
     The Drive connector can rename, move, or trash only files that it made. So let an agent upload the originals, or rename a file before you upload it yourself.
-31. In the claude.ai project "Lagoon 46 Purchase" (it has the Sheets connector), write:
+31. In the claude.ai boat project (it has the Sheets connector), write:
 
     > Create a Google Sheet named "Nala trackers" in the Drive folder `SV Nala/00 Trackers`. Make these tabs and columns:
     > - Spares, Consumables, Provisioning, Tools: item, part number, fits (the equipment item in the vessel repository), quantity, minimum quantity, location aboard, supplier, notes.
@@ -283,13 +283,13 @@ A route plan in the vessel repository can give a limit from `nala-admin`, for ex
 
 ### G3. Bring in the documents and media
 
-35. Collect the original documents. The Drive folder `2027 Lagoon 46` is the first source. The agent has read access only, so it copies files out and does not change them. When `SV Nala` is complete, delete `2027 Lagoon 46`. Also collect the purchase agreement, the options list, the quotes and the customisation emails, specifications, manuals, and email attachments. Put boat documents in `inbox/` of `firstmate-vessel-nala`. Put legal and administrative documents (entity formation, power of attorney, registration, visa, insurance) in `inbox/` of `nala-admin`.
+35. Collect the original documents. The old purchase folder in Drive is the first source. The agent has read access only, so it copies files out and does not change them. When `SV Nala` is complete, delete the old purchase folder. Also collect the purchase agreement, the options list, the quotes and the customisation emails, specifications, manuals, and email attachments. Put boat documents in `inbox/` of `firstmate-vessel-nala`. Put legal and administrative documents (entity formation, power of attorney, registration, visa, insurance) in `inbox/` of `nala-admin`.
 36. In Claude Code, in each repository, write: `Run make ingest. Fill in the type, vendor, and date that the tool could not find. Upload each file in upload/ to the matching subfolder of SV Nala, then write its Drive link in sources/index.csv. Commit.` You can upload the files yourself and give the agent the links. Check the list of files that it reports.
     Then, in `firstmate-vessel-nala`, write: `For each manual and technical document in sources/index.csv, write or update a reference note in reference/ from its text copy, as AGENTS.md says. Commit.` Start with the systems that you maintain most often.
 37. Upload photos and video to the correct subfolder of `SV Nala/03 Photos & video`. Then, in a session with the Drive connector and the vessel folder, write: `Add a line to media/index.csv for each new file in SV Nala/03 Photos & video. Ask me what a file shows when the name does not say. Commit.`
 38. If you already have inventory lists, put them in the Sheet. Then sync the trackers (step 53).
 
-### G4. Export the knowledge (claude.ai project "Lagoon 46 Purchase")
+### G4. Export the knowledge (claude.ai boat project)
 
 The project can read its earlier chats, its files, and its memory. It can also write to the repository folders on the Mac. So a thread in the project writes each export directly. You do not copy text by hand.
 
@@ -336,7 +336,7 @@ The project can read its earlier chats, its files, and its memory. It can also w
 
 ### G6. Switch over
 
-45. In the claude.ai project "Lagoon 46 Purchase", replace the project instructions with a short brief: the people, the hard constraints, the working style, and these lines:
+45. In the claude.ai boat project, replace the project instructions with a short brief: the people, the hard constraints, the working style, and these lines:
     - "Source of truth: `firstmate-vessel-nala` and `nala-admin`. A chat is not a record."
     - "Write each new decision in the correct repository in the same session, as its `AGENTS.md` says. A discussion or a recommendation goes in `knowledge/discussions/`, never in `knowledge/decisions/`."
     - "Project memory holds pointers and working state only."

@@ -654,7 +654,7 @@ Your equipment
 29. Which Yanmar gateway have you tested? Do engine alarms arrive? How are port and starboard told apart?
 
 Company
-30. How many boats run Zora 3? May I speak to an owner with a Lagoon and Raymarine equipment?
+30. How many boats run Zora 3? May I speak to an owner with Raymarine equipment?
 31. If iNav4U stops trading, can a unit be reinstalled or claimed without the cloud?
 
 9. What I need from you

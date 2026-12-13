@@ -2,7 +2,7 @@ Superseded in part by ADR-0012. The development knowledge now lives in AGENTS.md
 
 Dev Wiki — Design Doc (v0.1)
 
-Project: Lagoon 46 Digital Crew Member ("First Mate")
+Project: First Mate, a digital crew member for a sailing catamaran
 Status: Draft for review. Not adopted. Informs initial dev structure only.
 Scope of this doc: the developer-side knowledge store. The runtime sailing knowledge layer is a separate artifact — see sailing-wiki-boundary.md.
 
