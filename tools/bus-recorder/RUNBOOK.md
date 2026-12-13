@@ -22,6 +22,7 @@ Requirements: CORE-REC-01, CORE-REC-02, CORE-REC-06, Q-07, Q-08, Q-13. Decisions
 - WARNING: Do not install Signal K, a canboat writer, or any other software that claims an NMEA 2000 address on the recorder host. Those programs transmit.
 - CAUTION: Do not remove or add a terminator. Connect only to a free T-piece or a free drop.
 - CAUTION: Do not power the recorder from the bus unless you know the bus power budget. Use a fused house DC circuit (Q-13).
+- CAUTION: When you measure on a live bus, do not let a probe touch two pins. A short between NET-S and NET-C can blow the bus fuse and stop every instrument.
 
 ## Part 1: Before you start
 
@@ -58,15 +59,26 @@ Pass: about 60 ohm (two 120 ohm terminators). About 120 ohm: one terminator is m
 
 Pass: between 9 V and 16 V. [VERIFY] Confirm the range in the NMEA 2000 installation guide of your backbone maker.
 
+### 1.5 Host supply check (Q-13)
+
+1. Turn on the circuit that will supply the host.
+2. Measure the voltage at the end of the supply lead.
+3. Confirm that the voltage is in the input range of the host power supply or HAT.
+4. Write the value and the fuse rating in the test record.
+
 ## Part 2: Prepare the host software (ashore or aboard, no bus needed)
 
 1. Install the operating system on the SSD or the SD card.
-2. Set the host name. The capture file names will use it (ADR-0007).
+2. Set the host name. ADR-0007 asks for the host name in each capture file name. `candump -l` does not add it yet. Write it in each side file (part 8.2).
 3. Set the host time zone to UTC: `sudo timedatectl set-timezone UTC`.
 4. Install the tools: `sudo apt install can-utils chrony`.
-5. Copy `n2k-recorder.service` from this folder to `/etc/systemd/system/`.
-6. Make the capture folder: `sudo mkdir -p /var/lib/firstmate/captures`.
-7. Do not enable the service yet.
+5. Set up the time source. This depends on the hardware (ADR-0008). [VERIFY] each option against its documentation:
+   - A real-time clock: fit its battery. For example, the Raspberry Pi 5 has an RTC connector for a backup cell.
+   - A USB GPS receiver: install `gpsd` and add it as a `chrony` reference clock.
+   - Internet: `chrony` uses NTP servers when a connection is available.
+6. Copy `n2k-recorder.service` from this folder to `/etc/systemd/system/`.
+7. Make the capture folder: `sudo mkdir -p /var/lib/firstmate/captures`.
+8. Do not enable the service yet.
 
 ## Part 3: Connect the CAN interface
 
@@ -75,8 +87,22 @@ Pass: between 9 V and 16 V. [VERIFY] Confirm the range in the NMEA 2000 installa
 1. Turn off the host.
 2. Fit the CAN HAT, or plug in the USB CAN adapter.
 3. If the interface has a termination jumper or switch, set it to OFF. The bus already has its two terminators.
-4. Connect the drop cable from the interface to the free T-piece or port.
-5. Connect the host to its fused DC supply.
+4. Read the interface documentation. Find out if the CAN side is galvanically isolated from the host supply. Write the answer in the test record.
+5. Connect the drop cable conductors to the interface:
+
+   | Drop conductor | Connect to |
+   |---|---|
+   | CAN-H (white) | CAN-H |
+   | CAN-L (blue) | CAN-L |
+   | NET-C (black) | The CAN ground terminal, only as the interface documentation tells you |
+   | NET-S (red) | Nothing, unless the interface is powered from the bus and you know the bus power budget |
+   | Shield | Nothing at the interface. The shield connects at one point only, near the bus power insertion. |
+
+   [VERIFY] Confirm the colours and the shield rule in the NMEA 2000 installation guide of your backbone maker.
+
+6. STOP if the interface is not isolated and the host gets its power from the house DC supply. Then NET-C joins the house DC negative. This can make a ground loop and bus errors. Open an issue with the label `needs:skipper`. Options: an isolated interface, or power from the bus with a known budget.
+7. Connect the drop cable to the free T-piece or port.
+8. Connect the host to its fused DC supply.
 
 ### 3.2 Raspberry Pi with an MCP2515 HAT only
 
@@ -97,13 +123,26 @@ Pass: between 9 V and 16 V. [VERIFY] Confirm the range in the NMEA 2000 installa
 
 Do this part before you start the service.
 
-1. Bring up the interface in listen-only mode:
+A CAN controller in normal mode sends an ACK bit for each frame that it receives. No counter and no device list shows that bit. The `LISTEN-ONLY` flag (step 2) is the only proof that the controller does not drive the bus. Steps 4 and 5 prove other things: no program sent a frame, and no program claimed an address.
+
+Do not send a test frame to prove the mode. A frame on a live bus can reach other equipment.
+
+1. Bring up the interface in listen-only mode. If it is already up, first run `sudo ip link set can0 down`.
    `sudo ip link set can0 up type can bitrate 250000 listen-only on restart-ms 100`
-2. Run `ip -details link show can0`. Pass: the output shows `LISTEN-ONLY` and `bitrate 250000`.
-3. Run `candump -n 200 can0`. Pass: 200 frames show, then the command stops.
+2. Run `ip -details link show can0`. Pass: the output shows `LISTEN-ONLY` in the control mode list, and `bitrate 250000`. If `LISTEN-ONLY` is not shown, stop. The driver may not support it [VERIFY].
+3. Run `candump -n 200 can0`. Pass: 200 frames show, then the command stops. If no frames show, use the table "No frames" below.
 4. Run `ip -statistics link show can0`. Pass: the TX packets count is 0.
 5. Compare the chartplotter device list with the "before" list from part 1.2. Pass: no new device. A recorder in listen-only mode never claims an address.
 6. Confirm that no device shows a new bus error.
+
+No frames:
+
+| Check | Command or action | Likely fault |
+|---|---|---|
+| Driver loaded | `dmesg \| grep -i mcp251` | Wrong overlay, oscillator, or interrupt (part 3.2) |
+| Bit rate | `ip -details link show can0` shows 250000 | Wrong bit rate |
+| Error state | `ip -details -statistics link show can0` shows `ERROR-PASSIVE` or `BUS-OFF`, or RX errors rise | CAN-H and CAN-L swapped, or bad termination |
+| Bus power | Part 1.4 | Bus off or fuse blown |
 
 If a check fails, disconnect the drop cable. Do not continue. Open an issue.
 
@@ -131,12 +170,16 @@ Do these tests with the bus on and instruments on. Write each result, with the d
 
 ### 7.1 Power cut
 
-1. Write down the name and size of the current capture file.
-2. Turn off the host power at its breaker. Wait 30 seconds.
-3. Turn the power on. Wait 2 minutes.
-4. Run `systemctl status n2k-recorder` and `ls -l /var/lib/firstmate/captures/`.
+A power cut can corrupt an SD card (ADR-0008). Do this test on an SSD, or accept that risk on an SD card. Back up first.
 
-Pass: the service runs, with no action from you. A new file grows. The old file is readable with `tail`. Its last line can be cut short. This is acceptable.
+1. Copy all the captures to the backup drive.
+2. Write down the name and size of the current capture file.
+3. Turn off the host power at its breaker. Write down the time (UTC) to the second. Wait 30 seconds.
+4. Turn the power on. Wait 2 minutes.
+5. Run `systemctl status n2k-recorder` and `ls -l /var/lib/firstmate/captures/`.
+6. Run `tail -n 1` on the old file. Compare its timestamp with the time from step 3. Write down the difference. This is the data that a power cut loses.
+
+Pass: the service runs, with no action from you. A new file grows. The old file is readable with `tail`. Its last line can be cut short. The loss from step 6 is written in the test record. [VERIFY] The loss can be tens of seconds, because `candump` and the file system hold data in memory before they write it.
 
 Also check part 6, step 2 again. Write down the clock error after the power cut.
 
@@ -160,7 +203,7 @@ Pass: new frames arrive in a file after you plug in the cable. Write down if the
    ```
 
 3. In one terminal, run `candump -l vcan0`.
-4. In a second terminal, run `canplayer -I <capture file> vcan0=can0`.
+4. In a second terminal, run `canplayer -I <capture file> vcan0=can0`. The replay takes as long as the recording. Use a short file, or a 10-minute cut of a long file.
 5. When the replay stops, stop `candump`. Count the lines in both files with `wc -l`.
 
 Pass: the two counts are the same.
@@ -176,7 +219,9 @@ This test uses a small temporary disk. It does not fill the real disk.
 3. `cd /mnt/fulltest && timeout 120 candump -l can0; echo "exit $?"`
 4. `cd ~ && sudo umount /mnt/fulltest`
 
-Pass: `candump` stops with an error when the disk is full. The host stays responsive. The `n2k-recorder` service continues to record.
+Pass: the host stays responsive. The `n2k-recorder` service, which writes to the real disk, continues to record.
+
+Write down what `candump` did when the disk was full: it stopped with an error, or it continued and lost frames with no message. [VERIFY] It probably continues with no message. Then a full disk causes a silent loss of data.
 
 This test shows a gap: there is no warning before the disk fills (CORE-REC-06). Check the free space every day until a warning exists.
 
@@ -213,11 +258,16 @@ Record one labelled capture of at least 30 minutes in each state:
 
 The service records all the time. For a labelled capture, start a second `candump` in a separate folder. Two programs can read the bus at the same time. Neither transmits.
 
+Use `systemd-run`, so the capture continues if your SSH connection drops:
+
 ```text
 sudo mkdir -p /var/lib/firstmate/captures/q08
-cd /var/lib/firstmate/captures/q08
-sudo timeout 35m candump -l can0
+sudo systemd-run --unit=q08-a --working-directory=/var/lib/firstmate/captures/q08 timeout 35m candump -l can0
 ```
+
+Change the unit name for each capture (`q08-b`, `q08-c`). Check it with `systemctl status q08-a`.
+
+CAUTION: Do not restart `n2k-recorder` during a labelled capture. The restart takes `can0` down and stops the labelled capture too.
 
 ### 8.2 Side file for each capture
 
@@ -229,6 +279,7 @@ Start UTC:
 End UTC:
 Boat state:
 Devices on:
+Host name:
 Clock source (part 6):
 Clock error at start (seconds):
 Notes:
@@ -248,6 +299,8 @@ Keep the test record in the vessel profile, not in this repository (ADR-0011). G
 |---|---|---|---|
 | 1.3 Resistance CAN-H to CAN-L | | ohm | |
 | 1.4 Bus voltage | | V | |
+| 1.5 Host supply voltage and fuse | | V, A | |
+| 3.1 Interface isolated | | yes / no | |
 | 3.2 Driver found the chip | | pass / fail | |
 | 4 Listen-only, TX 0, no new device | | pass / fail | |
 | 5 File grows | | pass / fail | |
@@ -276,3 +329,5 @@ These gaps are in `README.md`. They do not stop the first install.
 - No disk-space warning (CORE-REC-06).
 - No health status.
 - No side file written by the recorder.
+- No host name in the capture file name (ADR-0007 asks for it).
+- The first file after a boot can have a wrong time, until the clock is set (part 6).
