@@ -15,8 +15,8 @@ CAUTION: Connect the recorder only to a free T-piece or drop. Do not remove a te
 ## Day 1: start the recording
 
 1. Connect the recorder (ADR-0008) to a free drop.
-2. Start the recorder. Follow `tools/bus-recorder/README.md`.
-3. Confirm that a file grows in `data/captures/`.
+2. Install, start, and test the recorder. Follow `tools/bus-recorder/RUNBOOK.md`.
+3. Confirm that a file grows in `/var/lib/firstmate/captures/`.
 4. Confirm that the recorder clock is correct (UTC).
 5. Pull the recorder power. Restore it. Confirm that recording starts again with no action.
 
