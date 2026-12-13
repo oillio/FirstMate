@@ -63,6 +63,7 @@ Each pull request needs one of these before you merge it:
 | Any pull request with the skipper's LGTM | Nothing more. The LGTM replaces the independent review. |
 
 - The skipper's LGTM is a review by the account `oillio`: an "Approve" review, or a review whose text starts with "LGTM". The review must be on the current head commit. A review by the agent account never counts. A later push, also a merge of `main`, needs a new LGTM. A later review by the skipper without "LGTM" replaces the LGTM.
+- After the skipper's LGTM, re-run the failed `adr-approval` run: `gh api -X POST repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs`. The check does not run again by itself on a review.
 - The reviewer uses [.agents/prompts/independent-review.md](.agents/prompts/independent-review.md). It posts its findings in the pull request, with its role and its exact model ID.
 - The author answers each finding. Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.

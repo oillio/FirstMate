@@ -167,6 +167,10 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('SKIPPER_ID: "205051"', text)
         self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", text)
         self.assertIn("pull_request_target:", text)
+        self.assertIn("persist-credentials: false", text)
+        # A pull_request_review or pull_request trigger would run the workflow file of the pull request.
+        self.assertNotIn("pull_request_review", text.split("on:", 1)[1].split("permissions:", 1)[0])
+        self.assertNotIn("\n  pull_request:", text)
 
 
 if __name__ == "__main__":

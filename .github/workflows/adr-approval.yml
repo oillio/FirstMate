@@ -9,17 +9,17 @@ name: adr-approval
 # the base branch. It checks out no pull request code to run: the pull request
 # commits are only read with git diff and git show.
 #
-# pull_request_review runs the check again when the skipper reviews. For that
-# event, GitHub takes the workflow file from the pull request. The merge audit
-# reports any change to this file.
-# [VERIFY] GitHub uses the latest "adr-approval" run on the head commit for the
-# required check.
+# There is no pull_request_review trigger on purpose: for that event GitHub
+# takes the workflow file from the pull request, so a pull request could
+# replace the check. After the skipper's LGTM, the author agent re-runs the
+# failed run with the API (AGENTS.md section 5):
+#   gh api -X POST repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs
+# The re-run uses the base workflow and reads the reviews again.
+# Needs a public repository: the fetch below uses no credentials.
 
 on:
   pull_request_target:
     types: [opened, synchronize, reopened, edited, ready_for_review]
-  pull_request_review:
-    types: [submitted, edited, dismissed]
 
 permissions:
   contents: read

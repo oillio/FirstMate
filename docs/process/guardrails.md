@@ -9,7 +9,7 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 | Layer | What it does | Enforced by | Strength |
 |---|---|---|---|
 | `checks` CI check | Runs `make check`: requirement IDs, ADR rules, the command-PGN tripwire, unit tests | GitHub Actions, required status check | Strong |
-| `adr-approval` CI check | Fails an ADR acceptance, a change to an Accepted ADR, a change to this check, or runtime code in `src/`, without the skipper's LGTM | GitHub Actions, required status check. The script runs from the base commit. | Strong, with one gap. See section 2. |
+| `adr-approval` CI check | Fails an ADR acceptance, a change to an Accepted ADR, a change to this check, or runtime code in `src/`, without the skipper's LGTM | GitHub Actions, required status check. The script runs from the base commit. | Strong. The script and the workflow come from the base branch. |
 | Branch ruleset | No direct push to `main`, no force push, no branch delete. Required checks must pass. | GitHub ruleset ([repository-settings.md](repository-settings.md)) | Strong |
 | Independent review | A different role (and a different model for larger changes) reviews each pull request before an agent merges it | `AGENTS.md` section 5, checked by the merge audit | Weak. The role and model are a claim. |
 | Merge audit | Checks each merged pull request after the fact. Opens an `audit:finding` issue for each problem. | Scheduled agent task ([.agents/roles/auditor.md](../../.agents/roles/auditor.md)) | Detection only, after the merge |
@@ -21,7 +21,8 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 
 - Hard rule 9 covers `src/` only. An alarm-path file outside `src/` is not detected. No such file exists now.
 - All agents use one GitHub account (`firstmate-crew`). A false review claim ("a different model reviewed this") is not detectable. The skipper accepts this in the planning phase. A later fix: one account for each agent family, and a check that the reviewer account differs from the author account.
-- The `adr-approval` script always runs from the base commit. But a run that a review starts takes the workflow file from the pull request. So a pull request that changes the workflow file can weaken that run. The merge audit reports each change to the check.
+- The `adr-approval` check does not run again by itself after a review. The author agent re-runs it after the skipper's LGTM. A review trigger would take the workflow file from the pull request, so a pull request could replace the check.
+- The check fetches the pull request with no credentials. It works only while the repository is public.
 - Hooks and `deny` rules are best-effort. Other agents (Codex, Grok) do not read `.claude/settings.json`. For them, only CI, the ruleset, and the audit apply.
 - The Stop hook lets Claude stop at the second attempt in one turn, to prevent a loop. Claude must then report the failure.
 - The skipper's own GitHub credentials are on the Mac. A determined agent on the Mac could use them.
@@ -33,4 +34,4 @@ The first pull request that adds runtime code or changes the alarm path brings b
 ## 4. Open checks
 
 1. Check the model-switch setting. `.claude/settings.json` has `"switchModelsOnFlag": false`. [VERIFY] Nobody has confirmed this key name. A wrong key is ignored with no error: an inert setting (SD-01). Open `/config` in Claude Code and confirm that the "switch models when a message is flagged" option shows "off" or "ask".
-2. [VERIFY] GitHub uses the latest `adr-approval` run on the head commit for the required check, after the skipper's review starts a new run.
+2. [VERIFY] A re-run of a failed `adr-approval` run clears the required check. A test pull request proves it after the merge.
