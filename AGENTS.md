@@ -125,17 +125,17 @@ Rules:
 
 1. **Claim.** Before you work, remove `ready`, add `claimed`, and comment `Claimed: <exact model ID>, <role>, <UTC time>`. Then read the comments again. If another `Claimed:` comment came before yours and after the last release, that claim wins. Comment `Backed off`, and stop.
 2. **Stale claim.** A claim is stale when 24 hours passed with no commit and no comment from the claimer. Then any allowed agent can take it over. Comment `Taken over: <model ID>, <role>, <UTC time>. Old claim: <link>`.
-3. **Limits.** Take only an item whose `agent:` label names you, or `agent:any`. Skip an item with `needs:skipper`. Check this again after you claim. Never set `Status: Accepted`. Never merge a pull request that you did not write. Never close an item with `needs:skipper`, except with rule 7.
-4. **No self-review.** Before you review, read the `Model:` trailers of the pull request. Skip the review if one of them is your exact model ID. For a major change, also skip it if your company made one of those models.
+3. **Limits.** Take only an item whose `agent:` label names you, or `agent:any`. Skip an item with `needs:skipper`, except with rule 7. Check this again after you claim. Set `Status: Accepted` only when the skipper asked for it in an issue or a comment. Merge only a pull request whose review request (rule 5) names your agent label as the author agent. Never close an item with `needs:skipper`, except with rule 7.
+4. **No self-review.** Before you review, read the `Model:` and `Session-Models:` trailers of the pull request. Skip the review if one of them is your exact model ID. For a major change, also skip it if your company made one of those models. If a commit has no trailer, or the trailer says `unknown`, use the author model in the review request. If that is also missing, skip the review and comment why.
 5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a major change, that is `agent:chatgpt` or `agent:grok`. The author comments `Review request: author <model ID>, <role>, agent:<label>. Kind: major | larger | minor`.
 6. **Hand back.** After the review, the reviewer removes `claimed`, `role:verifier`, and its `agent:` label. It puts back the author's `role:` and `agent:` labels from the review request, and `ready`.
    - CHANGES NEEDED or BLOCK: the author claims, fixes, answers each finding, and asks for the next round with rule 5.
    - NO FINDINGS: the author claims and merges. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
-7. **After the skipper's LGTM.** A pull request with `needs:skipper`, an LGTM on its head commit, and your `agent:` label is yours again. Re-run `adr-approval` (section 5), merge, and remove `needs:skipper`.
+7. **After the skipper's LGTM.** A pull request with `needs:skipper` and an LGTM on its head commit goes back to the author agent: the agent label in its review request. Re-run `adr-approval` (section 5). When all checks are green, merge, and remove `needs:skipper`. A new push needs a new LGTM.
 8. **Issue to pull request.** When you open a pull request for a claimed issue, put `in-review` on the issue and remove `claimed`. When an item closes, remove its state labels.
 9. **Release.** When you stop before the work is done, remove `claimed`, put `ready` back, and comment what is left.
 10. **One claim at a time** in each scheduled run. Finish it, or release it.
-11. **No reviewer.** If a review request gets no claim in 48 hours, open a `needs:skipper` issue that links the pull request.
+11. **Nobody takes it.** Any agent that sees an item with `ready` and no claim for 48 hours, whatever its `agent:` label, opens one `needs:skipper` issue that links the item. First check that no such issue exists. The same applies to a pull request with an LGTM that the author agent has not merged in 48 hours.
 
 Board columns follow the state labels: `ready` is "Ready", `claimed` is "In progress", `in-review` is "In review". [VERIFY] The board does not move cards on a label change by itself. The agent moves the card when its tools can. The labels are the record.
 
