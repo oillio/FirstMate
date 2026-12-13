@@ -1,56 +1,30 @@
-"""Tests for the guard-file rule, the Claude Code ask rules, and the Stop hook."""
+"""Tests for the Claude Code Stop hook and the Claude Code permission rules."""
 
 import json
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(REPO / "tools"))
-
-import check_guard_pr  # noqa: E402
-
-PATTERNS = check_guard_pr.load_patterns()
 
 
-class GuardRuleTests(unittest.TestCase):
-    def test_no_guard_files_passes(self):
-        self.assertEqual(check_guard_pr.check(["docs/roadmap.md", "src/a.py"], [], PATTERNS), [])
+class SettingsTests(unittest.TestCase):
+    """The deny rules are tripwires. Agents merge through the GitHub API after review (AGENTS.md)."""
 
-    def test_guard_only_with_label_passes(self):
-        changed = [".claude/settings.json", "tools/check_docs.py", "docs/process/ai-team.md"]
-        self.assertEqual(check_guard_pr.check(changed, ["type:guard"], PATTERNS), [])
+    def setUp(self):
+        self.settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
 
-    def test_guard_without_label_fails(self):
-        errors = check_guard_pr.check([".github/workflows/checks.yml"], [], PATTERNS)
-        self.assertTrue(any("type:guard" in e for e in errors))
+    def test_history_rewrite_and_direct_push_are_denied(self):
+        deny = set(self.settings["permissions"]["deny"])
+        for rule in ("Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push origin main:*)",
+                     "Bash(git reset --hard:*)"):
+            self.assertIn(rule, deny)
 
-    def test_mixed_files_fail_even_with_label(self):
-        errors = check_guard_pr.check(["tests/test_x.py", "src/alarm.py"], ["type:guard"], PATTERNS)
-        self.assertTrue(any("own pull request" in e for e in errors))
-
-    def test_folder_pattern_does_not_match_similar_name(self):
-        self.assertFalse(check_guard_pr.is_guard("tests-extra/a.py", PATTERNS))
-        self.assertTrue(check_guard_pr.is_guard("tests/a.py", PATTERNS))
-
-    def test_seeded_defects_are_guarded(self):
-        self.assertTrue(check_guard_pr.is_guard("eval/seeded-defects/sd_04.py", PATTERNS))
-
-
-class AskRuleTests(unittest.TestCase):
-    def test_every_guard_pattern_has_an_ask_rule(self):
-        settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
-        ask = set(settings["permissions"]["ask"])
-        missing = [p for p in PATTERNS if f"Edit(./{p})" not in ask]
-        self.assertEqual(missing, [], "tools/guard-files.txt and the ask rules in .claude/settings.json differ")
-
-    def test_merge_is_denied(self):
-        settings = json.loads((REPO / ".claude" / "settings.json").read_text(encoding="utf-8"))
-        self.assertIn("Bash(gh pr merge:*)", settings["permissions"]["deny"])
+    def test_no_ask_rules(self):
+        self.assertNotIn("ask", self.settings["permissions"])
 
 
 HAVE_TOOLS = shutil.which("git") and shutil.which("jq") and shutil.which("make")

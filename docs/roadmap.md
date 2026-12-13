@@ -73,7 +73,7 @@ Measure: time to build, defects that the reviewer finds, how easily the skipper 
 | Add the advisory-phase guard for the chosen language (no command PGNs in code) | Implementer, Verifier | CI job |
 | Write the first Agent Specification: CORE (from requirements section 3) | Architect | `docs/specs/core.md` |
 | Bench-test the recorder: power cycle, disk full, clock, file rotation | Skipper | Test notes |
-| Write the recorder runbook | Librarian | `tools/bus-recorder/README.md` |
+| Write the recorder runbook | Auditor | `tools/bus-recorder/README.md` |
 
 ### Week 4 (13 Dec to boarding): Ready to go aboard
 

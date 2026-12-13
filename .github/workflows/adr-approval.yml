@@ -1,0 +1,54 @@
+name: adr-approval
+
+# An ADR acceptance, a change to an Accepted ADR, a change to this check, or
+# runtime code (src/) needs the skipper's LGTM. See tools/check_adr_approval.py
+# and AGENTS.md. Make "adr-approval" a required status check on main.
+#
+# The script runs from the BASE commit, so a pull request cannot change the
+# check that judges it. pull_request_target also takes this workflow file from
+# the base branch. It checks out no pull request code to run: the pull request
+# commits are only read with git diff and git show.
+#
+# There is no pull_request_review trigger on purpose: for that event GitHub
+# takes the workflow file from the pull request, so a pull request could
+# replace the check. After the skipper's LGTM, the author agent re-runs the
+# failed run with the API (AGENTS.md section 5):
+#   gh api -X POST repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs
+# The re-run uses the base workflow and reads the reviews again.
+# Needs a public repository: the fetch below uses no credentials.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  adr-approval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch the pull request commits (read only)
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: git fetch --no-tags origin "+refs/pull/${NUMBER}/head:refs/remotes/pr/head"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: ADR acceptance needs the skipper's LGTM
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          # The skipper's personal account "oillio", by numeric user ID. Never the agent account.
+          SKIPPER_ID: "205051"
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python tools/check_adr_approval.py

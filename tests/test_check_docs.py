@@ -64,6 +64,28 @@ class AdrTests(unittest.TestCase):
         root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR, "README.md": "See ADR-0042.\n"})
         self.assertIn("unknown ADR-0042", check_docs.run(root).errors[0])
 
+    def test_reference_to_archived_adr_passes(self):
+        root = make_repo({
+            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
+            "README.md": "See ADR-0001.\n",
+        })
+        self.assertEqual(check_docs.run(root).errors, [])
+
+    def test_archived_adr_must_be_superseded(self):
+        root = make_repo({
+            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: none\n",
+        })
+        self.assertIn("Superseded by", check_docs.run(root).errors[0])
+
+    def test_archived_adr_number_must_be_unique(self):
+        root = make_repo({
+            "docs/decisions/0001-y.md": "# ADR-0001: Y\n\nStatus: Accepted\nRule: none\n",
+            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0001\n",
+        })
+        self.assertIn("used again", check_docs.run(root).errors[0])
+
     def test_superseded_status_passes(self):
         root = make_repo({
             "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
@@ -94,25 +116,14 @@ class AdrIndexTests(unittest.TestCase):
         (root / "docs/decisions/0001-x.md").write_text("# ADR-0001: Something\n\nStatus: Rejected\n")
         self.assertIn("out of date", check_docs.run(root).errors[0])
 
-    def test_issue_line_required_when_enabled(self):
-        root = make_repo({"docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Proposed\n"})
-        old = check_docs.REQUIRE_ADR_ISSUE
-        check_docs.REQUIRE_ADR_ISSUE = True
-        try:
-            self.assertIn("Issue: #N", check_docs.run(root).errors[0])
-            (root / "docs/decisions/0001-x.md").write_text("# ADR-0001: X\n\nStatus: Proposed\nIssue: #12\n")
-            self.assertEqual(check_docs.run(root).errors, [])
-        finally:
-            check_docs.REQUIRE_ADR_ISSUE = old
-
-    def test_template_is_exempt_from_issue_line(self):
-        root = make_repo({"docs/decisions/0000-template.md": "# ADR-0000: Title\n\nStatus: Proposed\nIssue: #N\n"})
-        old = check_docs.REQUIRE_ADR_ISSUE
-        check_docs.REQUIRE_ADR_ISSUE = True
-        try:
-            self.assertEqual(check_docs.run(root).errors, [])
-        finally:
-            check_docs.REQUIRE_ADR_ISSUE = old
+    def test_deferred_status_passes_and_does_not_bind(self):
+        root = make_repo({
+            "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Deferred\nRule: Guard the files.\n",
+            "docs/decisions/README.md": self.README,
+        })
+        check_docs.write_adr_index(root)
+        self.assertEqual(check_docs.run(root).errors, [])
+        self.assertNotIn("Guard the files", (root / "docs/decisions/README.md").read_text())
 
 
 class AdrRuleTests(unittest.TestCase):

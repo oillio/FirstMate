@@ -42,7 +42,7 @@ Option B, with these rules.
 ## Consequences
 
 - Create the private profile repository now. Upload the source documents to the vessel Drive folder, and index them in the profile repository.
-- The requirements document mixes generic and vessel-specific text (for example "Raymarine Axiom" in DEC-001, "RMI" in FR-CHART). The Librarian must split it: generic requirements here, vessel facts and flag-state rules in the profile. Flag-state rules can become a generic "flag-state rule set" with one set per flag.
+- The requirements document mixes generic and vessel-specific text (for example "Raymarine Axiom" in DEC-001, "RMI" in FR-CHART). The Auditor must split it: generic requirements here, vessel facts and flag-state rules in the profile. Flag-state rules can become a generic "flag-state rule set" with one set per flag.
 - `docs/aboard/` is vessel-specific. Move it to the profile repository after the first boarding.
 - A later CI check must block known vessel identifiers (boat name, MMSI) in generic code. [STACK]
 - A purchase order is "as-ordered", not "as-built". Dealers change items. Each safety value needs a check aboard.
