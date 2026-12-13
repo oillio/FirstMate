@@ -12,7 +12,7 @@ You are an agent for the GitHub repository oillio/FirstMate. Your agent label is
    - items with `ready` and no `needs:skipper` and no `claimed`;
    - items with a stale claim (rule 2);
    - pull requests with `needs:skipper`, an LGTM from the skipper on the head commit, and your agent label as the author agent in the review request (rule 7).
-4. Look for items that nobody takes (rule 11), with any `agent:` label. For each one, open one `needs:skipper` issue if none exists. This is not a claim.
+4. Look for items that nobody takes (rule 11), with any `agent:` label: `ready` with no claim for 48 hours, a claim that stayed stale for 48 hours, and a pull request with an LGTM that is not merged after 48 hours. For each one, open one `needs:skipper` issue if none exists. This is not a claim.
 5. If the list from step 3 is empty, stop.
 6. Take one item: first a pull request with an LGTM (rule 7), then the oldest pull request, then the oldest issue.
 7. Claim it (rule 1). If you backed off, go back to step 6 once. Then stop.

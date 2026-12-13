@@ -135,7 +135,7 @@ Rules:
 8. **Issue to pull request.** When you open a pull request for a claimed issue, put `in-review` on the issue and remove `claimed`. When an item closes, remove its state labels.
 9. **Release.** When you stop before the work is done, remove `claimed`, put `ready` back, and comment what is left.
 10. **One claim at a time** in each scheduled run. Finish it, or release it.
-11. **Nobody takes it.** Any agent that sees an item with `ready` and no claim for 48 hours, whatever its `agent:` label, opens one `needs:skipper` issue that links the item. First check that no such issue exists. The same applies to a pull request with an LGTM that the author agent has not merged in 48 hours.
+11. **Nobody takes it.** Any agent that sees an item with `ready` and no claim for 48 hours, whatever its `agent:` label, opens one `needs:skipper` issue that links the item. First check that no such issue exists. The same applies to a claim that stayed stale (rule 2) for 48 hours, and to a pull request with an LGTM that the author agent has not merged in 48 hours.
 
 Board columns follow the state labels: `ready` is "Ready", `claimed` is "In progress", `in-review` is "In review". [VERIFY] The board does not move cards on a label change by itself. The agent moves the card when its tools can. The labels are the record.
 
