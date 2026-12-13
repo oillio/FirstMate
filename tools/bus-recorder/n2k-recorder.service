@@ -1,13 +1,18 @@
-# DRAFT, NOT TESTED. See README.md in this folder.
+# DRAFT, NOT TESTED. See README.md and RUNBOOK.md in this folder.
 # Records raw CAN frames from can0 in candump log format (ADR-0007).
+# The interface is listen-only. The recorder never transmits (AGENTS.md hard rule 2).
 
 [Unit]
 Description=First Mate raw NMEA 2000 bus recorder
-After=network.target
+Wants=sys-subsystem-net-devices-can0.device
+After=sys-subsystem-net-devices-can0.device
 
 [Service]
 Type=simple
-ExecStartPre=/sbin/ip link set can0 up type can bitrate 250000
+# The bit rate cannot change while the interface is up. "-" ignores an error if it is already down.
+ExecStartPre=-/sbin/ip link set can0 down
+ExecStartPre=/sbin/ip link set can0 type can bitrate 250000 listen-only on restart-ms 100
+ExecStartPre=/sbin/ip link set can0 up
 WorkingDirectory=/var/lib/firstmate/captures
 # -l writes a log file named with the start time. Each line has a UNIX timestamp.
 ExecStart=/usr/bin/candump -l can0

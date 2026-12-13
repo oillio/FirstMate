@@ -1,6 +1,6 @@
 # Bus recorder
 
-Status: DRAFT, NOT TESTED. Test on the bench before you take it aboard (roadmap week 3).
+Status: DRAFT, NOT TESTED. There is no bench test. Install and test the recorder on the boat with [RUNBOOK.md](RUNBOOK.md).
 
 The recorder writes the raw NMEA 2000 bus to disk from the first day aboard (CORE-REC-01, ADR-0007). It uses standard Linux tools only. It has no project code, so it does not wait for ADR-0005.
 
@@ -13,7 +13,7 @@ The recorder writes the raw NMEA 2000 bus to disk from the first day aboard (COR
 ## Install
 
 1. Install can-utils: `sudo apt install can-utils`.
-2. Bring up the interface at the NMEA 2000 bit rate (250 kbit/s): `sudo ip link set can0 up type can bitrate 250000`.
+2. Bring up the interface at the NMEA 2000 bit rate (250 kbit/s), in listen-only mode: `sudo ip link set can0 up type can bitrate 250000 listen-only on restart-ms 100`. Listen-only mode makes sure that the recorder never transmits (AGENTS.md hard rule 2).
 3. Check that frames arrive: `candump can0`. Stop it with Ctrl-C.
 4. Copy `n2k-recorder.service` to `/etc/systemd/system/`.
 5. Make the capture folder: `sudo mkdir -p /var/lib/firstmate/captures`.
@@ -24,15 +24,9 @@ The recorder writes the raw NMEA 2000 bus to disk from the first day aboard (COR
 - `systemctl status n2k-recorder` shows "active (running)".
 - A new file grows in `/var/lib/firstmate/captures/`.
 
-## Bench tests (before boarding)
+## Tests aboard
 
-| Test | Pass when |
-|---|---|
-| Power cut during a recording | After power returns, recording starts with no action. Old files are readable. |
-| Disk full | The service does not crash the host. [VERIFY] Add a disk-space check. |
-| No internet | The file times are correct. Needs a GPS time source or a real-time clock. |
-| Bus disconnect | Recording continues after the bus returns. |
-| Replay | `canplayer -I <file>` replays a capture to a virtual CAN interface (`vcan0`). |
+The tests are in [RUNBOOK.md](RUNBOOK.md), parts 4 to 7: no transmission, power cut, bus disconnect, replay, disk full, data rate, and a 24-hour run.
 
 ## Known gaps
 
