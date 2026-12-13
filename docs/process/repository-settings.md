@@ -23,6 +23,18 @@ This page lists the GitHub settings that the process depends on. The merge audit
 
 `CODEOWNERS` names the skipper for `docs/decisions/` only. GitHub then asks for the skipper's review on ADR pull requests. The ruleset does not require it. `adr-approval` requires the LGTM where it is needed.
 
+## Actions policy ("Settings → Actions → Policies")
+
+Since 2 Dec 2026, GitHub blocks `pull_request_target` in public repositories by default. The check `adr-approval` needs it.
+
+| Setting | Value |
+|---|---|
+| Target | Workflow files that match `adr-approval.yml` |
+| Restrict events | On. The default events, plus `pull_request_target` |
+| Enforcement | Active (not "Evaluate") |
+
+Tested 13 Dec 2026 with PR #54: `adr-approval` ran and failed an ADR acceptance with no LGTM, as intended.
+
 ## Board
 
 The GitHub Project "First Mate" ([ADR-0010](../decisions/0010-review-queue-on-github.md)). Project workflows: auto-add issues and pull requests, item closed to Done, pull request merged to Done.
