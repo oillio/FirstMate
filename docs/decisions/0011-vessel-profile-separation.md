@@ -10,7 +10,7 @@ Rule: Keep code and requirements boat-agnostic. Put vessel facts and personal da
 
 ## Context
 
-First Mate must work on boats other than the first one. The first boat is a Lagoon 46 with Raymarine electronics, two Yanmar engines, and a Marshall Islands flag. If these facts get into generic code, a second boat needs a code change, and a wrong value can hide in code where nobody reviews it.
+First Mate must work on boats other than the first one. The facts of the first boat (its make, electronics, engines, and flag) are in its private vessel repository. If such facts get into generic code, a second boat needs a code change, and a wrong value can hide in code where nobody reviews it.
 
 Some vessel data is personal or commercial: MMSI, call sign, crew list, emergency contacts, purchase prices, supplier quotes. This repository is open-source and public. That data must not go in it.
 

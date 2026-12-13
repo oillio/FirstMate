@@ -2,7 +2,7 @@ Superseded in part by ADR-0012 (no book stores). The L, M, and R tier ideas stay
 
 Sailing Wiki — Boundaries & App Interaction (v0.2)
 
-Project: Lagoon 46 Digital Crew Member ("First Mate")
+Project: First Mate, a digital crew member for a sailing catamaran
 Status: Draft for review. Not adopted.
 v0.2 change: adds §6.1, the curation process — human-authored, with the Librarian role (defined in dev-team-structure.md §2.5) as the single agent write path.
 Companion doc: dev-wiki-design.md (the separate developer-side store).

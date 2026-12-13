@@ -1,6 +1,6 @@
 # First Mate
 
-First Mate is an open-source digital crew member for a Lagoon 46 sailing catamaran.
+First Mate is an open-source digital crew member for a sailing catamaran. The code and the requirements are boat-agnostic. The facts of each boat live in a private vessel repository (ADR-0011).
 
 It monitors the boat sensors, keeps watch at anchor, looks for hazards, keeps the log, and tracks maintenance. It gives advice. It does not control the boat.
 
