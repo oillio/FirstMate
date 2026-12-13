@@ -1,6 +1,6 @@
 # ADR-0001: Record decisions as ADRs
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: Two-way
 Requirements: none
