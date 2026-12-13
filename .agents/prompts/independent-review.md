@@ -1,6 +1,6 @@
 # Prompt: independent review
 
-Use this prompt with a reviewer that did not write the change, in a different role and a new session. For a larger change (`AGENTS.md` section 5), use a different model from the author. For tier R, use a different model family.
+Use this prompt with a reviewer that did not write the change, in a different role and a new session. For a larger change (`AGENTS.md` section 5), use a different model from the author. For a major change, use a model from a different company (ChatGPT or Grok).
 
 ---
 

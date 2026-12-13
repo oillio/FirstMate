@@ -58,12 +58,14 @@ Each pull request needs one of these before you merge it:
 | Pull request | Needed before merge |
 |---|---|
 | ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, or runtime code in `src/` (hard rule 9) | The skipper's LGTM |
-| Larger: tier M or above, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement | An independent review by a different role AND a different model |
+| Major: tier R or R+, a change to the hard rules (section 2), a change to this "Review and merge" section, or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
+| Larger: tier M, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement, and not major | An independent review by a different role AND a different model. A different Claude model is enough. |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
 | Any pull request with the skipper's LGTM | Nothing more. The LGTM replaces the independent review. |
 
 - The skipper's LGTM is a review by the account `oillio`: an "Approve" review, or a review whose text starts with "LGTM". The review must be on the current head commit. A review by the agent account never counts. A later push, also a merge of `main`, needs a new LGTM. A later review by the skipper without "LGTM" replaces the LGTM.
 - After the skipper's LGTM, re-run the failed `adr-approval` run: `gh api -X POST repos/{owner}/{repo}/actions/runs/{run_id}/rerun-failed-jobs`. The check does not run again by itself on a review.
+- A cloud session cannot run a model from another company. For a major change, the author prepares the review prompt in the pull request. The skipper, or a session on the Mac, runs it with Codex CLI, ChatGPT, or Grok. The author posts the result in the pull request, with the model and the tool. See `docs/process/ai-team.md` section 3.
 - The reviewer uses [.agents/prompts/independent-review.md](.agents/prompts/independent-review.md). It posts its findings in the pull request, with its role and its exact model ID.
 - The author answers each finding: a fix, or a reason not to fix it.
 - When the verdict is BLOCK or CHANGES NEEDED, the review has not passed. Send the fixes and the reasons back to a reviewer of the same kind for a new round. Repeat until the verdict is NO FINDINGS, or the reviewer accepts each reason. Only the reviewer closes a finding.

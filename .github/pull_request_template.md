@@ -25,7 +25,7 @@ $ make check
 ## Review
 
 - [ ] Author is human / model: <!-- name the model ID and the role -->
-- [ ] Review kind (AGENTS.md section 5): <!-- skipper LGTM / larger: different role and model / minor: different role -->
+- [ ] Review kind (AGENTS.md section 5): <!-- skipper LGTM / major: different company / larger: different model / minor: different role -->
 - [ ] Independent reviewer: <!-- role, exact model ID, link to the review comment. Not needed with the skipper's LGTM. -->
 - [ ] Domain review (tier M and above)
 - [ ] Docs updated

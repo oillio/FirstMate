@@ -9,7 +9,7 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and `docs/process/repository-setti
 1. Find the open issue with the title "Merge audit log". If it does not exist, make it and pin it. Read its last comment. It gives the last pull request number that was audited.
 2. List the pull requests merged into `main` after that one. Use the REST API: `gh api "repos/{owner}/{repo}/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=100&page=N"`, and keep the merged ones. If there are none, write a one-line comment "No merges since #N" and stop.
 3. For each merged pull request, check:
-   1. Review. Classify it as ADR, larger, or minor (`AGENTS.md` section 5). Find the evidence: the skipper's LGTM (a review by `oillio` on the merged head commit), or a review comment that names a role and an exact model ID. For a larger change, the model must differ from the author's `Model:` trailers. The reviewer role must differ from the author role.
+   1. Review. Classify it as ADR, major, larger, or minor (`AGENTS.md` section 5). Find the evidence: the skipper's LGTM (a review by `oillio` on the merged head commit), or a review comment that names a role and an exact model ID. For a larger change, the model must differ from the author's `Model:` trailers. For a major change, the model must come from a different company (not Claude). The reviewer role must differ from the author role.
    2. ADRs. An ADR acceptance, a change to an Accepted ADR, or a compaction had the skipper's LGTM. No Accepted ADR changed in any other way.
    3. Checks. `checks` and `adr-approval` were green on the merged head commit.
    4. The check itself. Report every change to `tools/check_adr_approval.py` or `.github/workflows/adr-approval.yml`, with or without an LGTM.
