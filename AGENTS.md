@@ -22,7 +22,7 @@ CI enforces these rules. Do not try to work around a check. If a check is wrong,
 6. Do not push to `main`. Open a pull request. Merge it yourself only after the review in section 5, "Review and merge", passes and CI is green. An ADR acceptance, a change to an Accepted ADR, and a compaction need the skipper's LGTM. The CI check `adr-approval` enforces this.
 7. Do not invent sensor readings, test results, or sources. If you did not run a command, do not report its output.
 8. Keep code and requirements boat-agnostic. Vessel facts go in the private vessel profile, never in this repository ([ADR-0011](docs/decisions/0011-vessel-profile-separation.md)). No personal data (MMSI, call sign, crew, contacts, prices) in this repository.
-9. The first pull request that adds runtime code (`src/`) or changes the alarm path brings back the skipper's review gate. Before you open it, open an issue with the label `needs:skipper`. Do not merge it without the skipper's LGTM. The deferred guard design ([ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md)) is assessed again at that time.
+9. The first pull request that adds runtime code (`src/`) or changes the alarm path brings back the skipper's review gate. Before you open it, open an issue with the label `needs:skipper`. Do not merge it without the skipper's LGTM. The check `adr-approval` enforces this for `src/`. The deferred guard design ([ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md)) is assessed again at that time.
 
 Read [docs/principles.md](docs/principles.md) before you propose a design change.
 
@@ -57,12 +57,12 @@ Each pull request needs one of these before you merge it:
 
 | Pull request | Needed before merge |
 |---|---|
-| ADR acceptance, a change to an Accepted ADR, a compaction, or a change to the `adr-approval` check | The skipper's LGTM |
+| ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, or runtime code in `src/` (hard rule 9) | The skipper's LGTM |
 | Larger: tier M or above, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement | An independent review by a different role AND a different model |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
 | Any pull request with the skipper's LGTM | Nothing more. The LGTM replaces the independent review. |
 
-- The skipper's LGTM is a review by the account `oillio`: an "Approve" review, or a review whose text starts with "LGTM". The review must be on the current head commit. A review by the agent account never counts.
+- The skipper's LGTM is a review by the account `oillio`: an "Approve" review, or a review whose text starts with "LGTM". The review must be on the current head commit. A review by the agent account never counts. A later push, also a merge of `main`, needs a new LGTM. A later review by the skipper without "LGTM" replaces the LGTM.
 - The reviewer uses [.agents/prompts/independent-review.md](.agents/prompts/independent-review.md). It posts its findings in the pull request, with its role and its exact model ID.
 - The author answers each finding. Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.

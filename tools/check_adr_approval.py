@@ -1,26 +1,30 @@
 #!/usr/bin/env python3
 """CI check "adr-approval". Standard library only.
 
-An ADR acceptance needs the skipper's LGTM (AGENTS.md hard rule 6).
+An ADR acceptance needs the skipper's LGTM (AGENTS.md hard rules 6 and 9).
 This check fails a pull request when all of these are true:
 
   1. The pull request changes a protected file. Protected files:
      - an ADR whose status changes to Accepted, or a new ADR with the status Accepted;
      - an ADR that was Accepted before the change (an edit, a move, or a delete,
        for example a compaction);
-     - the files of this check: this script and its workflow.
+     - the files of this check: this script and its workflow;
+     - runtime code: any file in src/ (hard rule 9, until a later ADR changes it).
   2. The skipper has no valid LGTM on the pull request.
 
 A valid LGTM is a review by the skipper account (matched by its numeric user ID,
 never by name) on the current head commit, that is:
   - an "Approve" review, or
   - a review of any other kind, except "Request changes", whose text starts with "LGTM".
-The latest review of the skipper on the head commit decides. A later push needs a new LGTM.
+The latest review of the skipper on the head commit decides. A later push, also a merge
+of main into the branch, needs a new LGTM. A later review without LGTM replaces the LGTM.
 A pull request comment does not count. A review by the agent account never counts.
 
 Inputs (environment): BASE_SHA, HEAD_SHA, PR_NUMBER, REPO (owner/name),
 SKIPPER_ID (numeric user ID), GITHUB_TOKEN. Run from the repository root,
-with the full history fetched.
+with the full history fetched. The workflow runs this script from the base
+commit, not from the pull request, so a pull request cannot change the check
+that judges it.
 
 Exit code 0 when the check passes, 1 when it fails.
 """
@@ -36,7 +40,8 @@ import urllib.request
 
 ADR_PATH = re.compile(r"^docs/decisions/(?:archive/)?(\d{4})-[a-z0-9-]+\.md$")
 SELF_PATHS = ("tools/check_adr_approval.py", ".github/workflows/adr-approval.yml")
-STATUS = re.compile(r"^Status:\s*(\S+)", re.MULTILINE)
+STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
+RUNTIME = "src/"
 
 
 def status(text: str | None) -> str:
@@ -55,6 +60,9 @@ def reasons(changes: list[tuple[str, str | None, str | None]]) -> list[str]:
     for path, before, after in changes:
         if path in SELF_PATHS:
             out.append(f"{path}: changes the adr-approval check")
+            continue
+        if path.startswith(RUNTIME):
+            out.append(f"{path}: runtime code (AGENTS.md hard rule 9)")
             continue
         match = ADR_PATH.match(path)
         if not match or match.group(1) == "0000":

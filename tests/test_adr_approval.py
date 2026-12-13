@@ -50,6 +50,21 @@ class ReasonTests(unittest.TestCase):
     def test_other_files_need_nothing(self):
         self.assertEqual(c.reasons([("docs/roadmap.md", "a", "b"), ("docs/decisions/README.md", "a", "b")]), [])
 
+    def test_accepted_with_trailing_text_needs_lgtm(self):
+        self.assertEqual(len(c.reasons([(ADR, PROPOSED, "# ADR-0005: X\n\nStatus: Accepted.\n")])), 1)
+
+    def test_superseding_an_accepted_adr_needs_lgtm(self):
+        superseded = "# ADR-0005: X\n\nStatus: Superseded by ADR-0009\n"
+        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, superseded)])), 1)
+
+    def test_compaction_move_to_archive_needs_lgtm(self):
+        archived = "docs/decisions/archive/0005-x.md"
+        superseded = "# ADR-0005: X\n\nStatus: Superseded by ADR-0009\n"
+        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, None), (archived, None, superseded)])), 1)
+
+    def test_runtime_code_needs_lgtm(self):
+        self.assertIn("hard rule 9", c.reasons([("src/core/alarm.rs", None, "fn main() {}")])[0])
+
     def test_template_is_ignored(self):
         self.assertEqual(c.reasons([("docs/decisions/0000-template.md", None, ACCEPTED)]), [])
 
@@ -83,6 +98,22 @@ class LgtmTests(unittest.TestCase):
     def test_dismissed_approval_fails(self):
         self.assertFalse(c.has_lgtm([review(SKIPPER, "DISMISSED")], SKIPPER, HEAD))
 
+    def test_later_comment_without_lgtm_replaces_the_lgtm(self):
+        reviews = [review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
+                   review(SKIPPER, "COMMENTED", "One question", at="2026-12-13T11:00:00Z")]
+        self.assertFalse(c.has_lgtm(reviews, SKIPPER, HEAD))
+
+    def test_pending_review_is_ignored(self):
+        reviews = [review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
+                   review(SKIPPER, "PENDING", at="2026-12-13T11:00:00Z")]
+        self.assertTrue(c.has_lgtm(reviews, SKIPPER, HEAD))
+
+    def test_review_of_deleted_account_is_ignored(self):
+        self.assertFalse(c.has_lgtm([{"user": None, "state": "APPROVED", "commit_id": HEAD}], SKIPPER, HEAD))
+
+    def test_lgtm_with_leading_space_passes(self):
+        self.assertTrue(c.has_lgtm([review(SKIPPER, "COMMENTED", "  LGTM")], SKIPPER, HEAD))
+
     def test_no_reviews_fails(self):
         self.assertFalse(c.has_lgtm([], SKIPPER, HEAD))
 
@@ -113,6 +144,14 @@ class GitDiffTests(unittest.TestCase):
         head = self.commit(ADR, ACCEPTED)
         self.assertEqual(len(c.reasons(c.changed_files(base, head))), 1)
 
+    def test_rename_of_accepted_adr_is_found(self):
+        base = self.commit(ADR, ACCEPTED)
+        subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
+        subprocess.run(["git", "mv", ADR, "docs/decisions/0005-y.md"], check=True)
+        subprocess.run(["git", "commit", "-qm", "move"], check=True)
+        head = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+        self.assertTrue(any("removes or moves" in r for r in c.reasons(c.changed_files(base, head))))
+
     def test_change_on_main_after_the_branch_is_not_counted(self):
         base = self.commit(ADR, PROPOSED)
         subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
@@ -120,6 +159,14 @@ class GitDiffTests(unittest.TestCase):
         subprocess.run(["git", "checkout", "-q", "main"], check=True)
         new_base = self.commit(ADR, ACCEPTED)
         self.assertEqual(c.reasons(c.changed_files(new_base, head)), [])
+
+
+class WorkflowTests(unittest.TestCase):
+    def test_workflow_runs_the_check_from_the_base_commit_for_the_skipper(self):
+        text = (Path(__file__).resolve().parent.parent / ".github/workflows/adr-approval.yml").read_text()
+        self.assertIn('SKIPPER_ID: "205051"', text)
+        self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", text)
+        self.assertIn("pull_request_target:", text)
 
 
 if __name__ == "__main__":
