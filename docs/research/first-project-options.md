@@ -56,7 +56,7 @@ Consequence: AW gets real eval data last. Options that use dock data get real ev
 
 From the vessel repository goals and adopted procedures:
 
-- Batteries, alternators, and solar supply all energy. There is no generator. Energy is a critical system.
+- Energy is a critical system. Know each charging source and how it fails.
 - Reliability and redundancy for critical systems. Know the failure modes.
 - Baseline measurements of the boat as built, as the reference for later checks.
 - Written procedures with periodic checks against that baseline. Example: a DC-DC charger can hold up a start battery and hide a failed alternator. The adopted procedure finds this by hand, monthly, against the commissioning baseline.
@@ -91,7 +91,7 @@ Scope: the CORE data plane and recorder (phases 1 and 2), plus a report on top. 
 
 Scope: record the commissioning baseline for each condition (engine speed, load, temperature). Compare each new reading against it. Detect: alternator output that fell, a start battery that a DC-DC charger holds up, idle load that grows, cell spread that grows, and solar yield that is low for the conditions. Give a daily energy balance. The deterministic rules come from the adopted electrical procedures.
 
-- Value now: high. On a boat with no generator, a charging fault that nobody sees is a real failure mode. The procedures already describe it. The GX device and VRM use fixed thresholds [VERIFY]. This option changes monthly manual checks into a daily automatic check.
+- Value now: high. A charging fault that nobody sees is a real failure mode. The procedures already describe it. The GX device and VRM use fixed thresholds [VERIFY]. This option changes monthly manual checks into a daily automatic check.
 - Process and CORE test: high for the data plane, vessel state (engine running or not), and the logbook. As a report, it does not test the alarm bus. If its rules raise warnings on the alarm bus, the full alarm bus must exist first (see 2.4).
 - Data: from the first day at the dock for loads and solar. The alternator rules need engine runs [ABOARD].
 - Dependency: which Victron values reach First Mate, and how. Options: the values that the GX device sends on NMEA 2000, or a local network link to the GX device [STACK] [VERIFY]. Q-04 applies.
