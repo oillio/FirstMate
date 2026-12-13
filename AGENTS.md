@@ -70,6 +70,7 @@ Each pull request needs one of these before you merge it:
 - The author answers each finding: a fix, or a reason not to fix it.
 - When the verdict is BLOCK or CHANGES NEEDED, the review has not passed. Send the fixes and the reasons back to a reviewer of the same kind for a new round. Repeat until the verdict is NO FINDINGS, or the reviewer accepts each reason. Only the reviewer closes a finding.
 - Ask the skipper for an LGTM only after the review passes.
+- Tier R and R+: after the independent review passes, the Coordinator (Claude Opus) does a final review before the merge or the skipper's LGTM. If the Coordinator wrote the change, the skipper's LGTM is needed.
 - Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.
 - Known weakness: all agents use one GitHub account. So the role and the model of a review are a claim that nothing verifies. The scheduled merge audit finds a missing claim, not a false one. The skipper accepts this in the planning phase. A later fix is one GitHub account for each agent family.
@@ -111,12 +112,13 @@ Put questions, findings, decisions, and status in issues and pull request commen
 
 ### Agent work queue
 
-Each agent (Claude, ChatGPT, Grok) can run a scheduled task that looks for work in this repository. The skipper sets up each task. They use [.agents/prompts/work-pickup.md](.agents/prompts/work-pickup.md). Labels tell each agent what to do. Each open item for an agent has one label from each group:
+Each agent (Claude, ChatGPT, Grok) can run a scheduled task that looks for work in this repository. The skipper sets up each task. The Coordinator (Claude Opus, `.agents/roles/coordinator.md`) plans the work and sets the labels. Fable has no scheduled task: the skipper starts it by hand with `.agents/prompts/fable-session.md`. They use [.agents/prompts/work-pickup.md](.agents/prompts/work-pickup.md). Labels tell each agent what to do. Each open item for an agent has one label from each group:
 
 | Group | Labels | Meaning |
 |---|---|---|
 | Who | `agent:claude`, `agent:chatgpt`, `agent:grok`, `agent:any` | The agent that does the work. `agent:any`: the first agent that claims it. |
-| Role | `role:architect`, `role:implementer`, `role:verifier`, `role:domain-reviewer`, `role:auditor` | The role file in `.agents/roles/` to follow |
+| Model | `model:opus`, `model:sonnet`, `model:fable` | Only with `agent:claude`. The Claude model that does the work. No label: Sonnet. Routing: `docs/process/ai-team.md` section 2. |
+| Role | `role:coordinator`, `role:architect`, `role:implementer`, `role:verifier`, `role:domain-reviewer`, `role:auditor` | The role file in `.agents/roles/` to follow |
 | State | `ready`, `claimed`, `in-review` | `ready`: free to claim. `claimed`: an agent works on it. `in-review`: a pull request waits for review. Done: the issue or pull request is closed. |
 
 `needs:skipper` is the skipper's only queue. An item with `needs:skipper` is not agent work. Do not put `ready` on it.
@@ -125,13 +127,13 @@ Rules:
 
 1. **Claim.** Before you work, remove `ready`, add `claimed`, and comment `Claimed: <exact model ID>, <role>, <UTC time>`. Then read the comments again. If another `Claimed:` comment came before yours and after the last release, that claim wins. Comment `Backed off`, and stop.
 2. **Stale claim.** A claim is stale when 24 hours passed with no commit and no comment from the claimer. Then any allowed agent can take it over. Comment `Taken over: <model ID>, <role>, <UTC time>. Old claim: <link>`.
-3. **Limits.** Take only an item whose `agent:` label names you, or `agent:any`. Skip an item with `needs:skipper`, except with rule 7. Check this again after you claim. Set `Status: Accepted` only when the skipper asked for it in an issue or a comment. Merge only a pull request whose review request (rule 5) names your agent label as the author agent. Never close an item with `needs:skipper`, except with rule 7.
+3. **Limits.** Take only an item whose `agent:` label names you, or `agent:any`. A Claude agent also takes only an item whose `model:` label names its model (no `model:` label means Sonnet). Skip an item with `needs:skipper`, except with rule 7. Check this again after you claim. Set `Status: Accepted` only when the skipper asked for it in an issue or a comment. Merge only a pull request whose review request (rule 5) names your `agent:` label, and for Claude your `model:` label, as the author's. Never close an item with `needs:skipper`, except with rule 7.
 4. **No self-review.** Before you review, read the `Model:` and `Session-Models:` trailers of the pull request. Skip the review if one of them is your exact model ID. For a major change, also skip it if your company made one of those models. If a commit has no trailer, or the trailer says `unknown`, use the author model in the review request. If that is also missing, skip the review and comment why.
-5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a major change, that is `agent:chatgpt` or `agent:grok`. The author comments `Review request: author <model ID>, <role>, agent:<label>. Kind: major | larger | minor`.
-6. **Hand back.** After the review, the reviewer removes `claimed`, `role:verifier`, and its `agent:` label. It puts back the author's `role:` and `agent:` labels from the review request, and `ready`.
+5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a Claude reviewer, the author also puts its `model:` label. For a major change, that is `agent:chatgpt` or `agent:grok`. The author removes its own `agent:` and `model:` labels. The author comments `Review request: author <model ID>, <role>, agent:<label>, model:<label or none>. Kind: major | larger | minor`.
+6. **Hand back.** After the review, the reviewer removes `claimed`, `role:verifier`, and its `agent:` and `model:` labels. It puts back the author's `role:`, `agent:`, and `model:` labels from the review request, and `ready`.
    - CHANGES NEEDED or BLOCK: the author claims, fixes, answers each finding, and asks for the next round with rule 5.
    - NO FINDINGS: the author claims and merges. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
-7. **After the skipper's LGTM.** A pull request with `needs:skipper` and an LGTM on its head commit goes back to the author agent: the agent label in its review request. Re-run `adr-approval` (section 5). When all checks are green, merge, and remove `needs:skipper`. A new push needs a new LGTM.
+7. **After the skipper's LGTM.** A pull request with `needs:skipper` and an LGTM on its head commit goes back to the author: the `agent:` and `model:` labels in its review request. Re-run `adr-approval` (section 5). When all checks are green, merge, and remove `needs:skipper`. A new push needs a new LGTM.
 8. **Issue to pull request.** When you open a pull request for a claimed issue, put `in-review` on the issue and remove `claimed`. When an item closes, remove its state labels.
 9. **Release.** When you stop before the work is done, remove `claimed`, put `ready` back, and comment what is left.
 10. **One claim at a time** in each scheduled run. Finish it, or release it.

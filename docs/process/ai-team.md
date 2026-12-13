@@ -13,20 +13,31 @@ Each role is a file in `.agents/roles/`. Any agent can take any role. A role is 
 | Verifier | Acceptance tests, seeded-defect tests, independent code review | Review code that it wrote |
 | Domain Reviewer | Seamanship, COLREGs, NMEA 2000, marine standards review | Approve code changes alone |
 | Auditor | Scheduled merge audit, docs, ADR index, traceability, sync of copies | Change requirements content. Fix or revert a merge. |
+| Coordinator | Plans and routes work, owns `AGENTS.md` and the architecture, final review of tier R and R+. Claude Opus only. | Review its own work. Accept ADRs. |
 
 The skipper is the only human. In the planning phase, the skipper accepts ADRs and reads the audit findings. Agents merge after an independent review (`AGENTS.md` section 5).
 
-## 2. Which tool for which work (candidate)
+## 2. Model routing
 
-| Work | First choice | Second choice | Why |
-|---|---|---|---|
-| Daily build work in the repository | Claude Code (desktop app or CLI) | Codex CLI (ChatGPT) | Runs commands, tests, and git on the local clone |
-| Independent review of a major change (`AGENTS.md` section 5) | ChatGPT (Codex CLI) or Grok | The other one | A different company trains a different model. It makes different errors. |
-| Independent review of a larger change | A different Claude model | ChatGPT or Grok | Different models make different errors |
-| Independent review of a minor change | A new session in a different role | Any | A new session has no memory of the work |
-| Hard design questions and one-way-door ADRs | Fable (limited access) | Claude Opus | Use limited access where the stakes are highest. Fable 5.2 has extra cybersecurity safeguards. Use it for design text, not for bus-protocol code or bus-flood tests. |
-| Research with current web sources | Claude, Grok | ChatGPT | Compare two sources for important facts |
-| Exploratory design chat | claude.ai Project "First Mate" | Any | Results go into the repository by pull request |
+The skipper approved this routing on 13 Dec 2026. Aims: use the credits of every account well, give each agent broad input across the repository, and keep Claude Opus in control of quality.
+
+| Agent and model | Labels | Work |
+|---|---|---|
+| Claude Opus | `agent:claude`, `model:opus` | Coordinator (`.agents/roles/coordinator.md`): plans, labels issues, owns `AGENTS.md` and the architecture, does the final review of tier R and R+. Writes little itself. |
+| Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor and larger changes when the author was not Sonnet. Most of the volume. |
+| Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
+| ChatGPT | `agent:chatgpt` or `agent:any` | Outside reviews of major changes. Self-contained builds labelled `agent:any`. |
+| Grok | `agent:grok` or `agent:any` | The same as ChatGPT. Also research with current web sources. |
+
+An `agent:claude` issue with no `model:` label goes to Sonnet.
+
+Rotation, for broad input:
+
+- Outside reviews of major changes alternate between ChatGPT and Grok. The Coordinator picks the agent that did not do the last one.
+- Each month, the Coordinator opens one read-only "architecture review" issue for each outside agent. Each issue covers one area that the agent has not reviewed yet. The result is a comment with findings, not a pull request.
+- The independent-review rules in `AGENTS.md` section 5 still apply. The rotation never makes a reviewer the same model as the author.
+
+Credits: nobody in the repository can see a credit balance. The merge audit counts the work of each agent and model once a month (`.agents/prompts/merge-audit.md`). The skipper adjusts the routing from that count and from the balances that only the skipper can see.
 
 ## 3. How to run a review by another company's model
 

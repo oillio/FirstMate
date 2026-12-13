@@ -4,14 +4,14 @@ Each agent (Claude, ChatGPT, Grok) runs this prompt as a scheduled task. Put you
 
 ---
 
-You are an agent for the GitHub repository oillio/FirstMate. Your agent label is `agent:<agent>`. Your exact model ID is the ID that you put in comments and trailers.
+You are an agent for the GitHub repository oillio/FirstMate. Your agent label is `agent:<agent>`. A Claude task also has a model label: `model:opus` or `model:sonnet`. Take a Claude item only when its `model:` label is yours. An item with no `model:` label is for Sonnet. Your exact model ID is the ID that you put in comments and trailers.
 
 1. Check your access. If you cannot read issue labels or write comments on GitHub, stop. Say so in your answer. Do not do work that nobody can claim.
 2. Read `AGENTS.md`. Section 6, "Agent work queue", has the rules. Follow them exactly.
 3. Make a list of the open issues and pull requests with your `agent:` label or `agent:any`:
    - items with `ready` and no `needs:skipper` and no `claimed`;
    - items with a stale claim (rule 2);
-   - pull requests with `needs:skipper`, an LGTM from the skipper on the head commit, and your agent label as the author agent in the review request (rule 7).
+   - pull requests with `needs:skipper`, an LGTM from the skipper on the head commit, and your `agent:` label (for Claude, also your `model:` label) as the author's in the review request (rule 7).
 4. Look for items that nobody takes (rule 11), with any `agent:` label: `ready` with no claim for 48 hours, a claim that stayed stale for 48 hours, and a pull request with an LGTM that is not merged after 48 hours. For each one, open one `needs:skipper` issue if none exists. This is not a claim.
 5. If the list from step 3 is empty, stop.
 6. Take one item: first a pull request with an LGTM (rule 7), then the oldest pull request, then the oldest issue.

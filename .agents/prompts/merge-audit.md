@@ -21,4 +21,5 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and `docs/process/repository-setti
    10. Boat facts. No boat name, make and model, crew, or personal data was added (hard rule 8).
 4. For each failed check, open one issue: label `audit:finding` and `source:agent`, column Inbox. Title: "Audit: #N <the rule>". Body: the evidence, with links, and what a fix needs. Do not fix it.
 5. Write one comment on "Merge audit log": the date, the range of pull requests, the number checked, the findings with links, and the last pull request number audited.
-6. Mark each claim that you did not confirm with [VERIFY], and say where you looked. A review claim (role and model) is not verifiable. Report a missing claim, not a doubt about a claim that is present.
+6. On the first run of each month, also count the last month's work. For each agent and each model (from the `Model:` trailers and the review comments), count the merged pull requests, the commits, and the reviews. Put the table in a comment on "Merge audit log". The Coordinator reads it.
+7. Mark each claim that you did not confirm with [VERIFY], and say where you looked. A review claim (role and model) is not verifiable. Report a missing claim, not a doubt about a claim that is present.
