@@ -43,8 +43,11 @@ The GitHub Project "First Mate" ([ADR-0010](../decisions/0010-review-queue-on-gi
 
 `type:task`, `type:adr`, `type:approval`, `type:aboard`, `needs:skipper`, `source:agent`, `audit:finding`, `tier:L`, `tier:M`, `tier:R`.
 
+Agent work queue (`AGENTS.md` section 6): `agent:claude`, `agent:chatgpt`, `agent:grok`, `agent:any`, `model:opus`, `model:sonnet`, `model:fable`, `role:coordinator`, `role:architect`, `role:implementer`, `role:verifier`, `role:domain-reviewer`, `role:auditor`, `ready`, `claimed`, `in-review`, `final-review`.
+
 ## Scheduled tasks
 
 | Task | Schedule | Prompt |
 |---|---|---|
 | Merge audit | Daily | [.agents/prompts/merge-audit.md](../../.agents/prompts/merge-audit.md) |
+| Work pickup, one task for each agent that the skipper sets up | Set by the skipper in each tool | [.agents/prompts/work-pickup.md](../../.agents/prompts/work-pickup.md) |

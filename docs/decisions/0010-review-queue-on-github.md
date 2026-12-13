@@ -45,7 +45,7 @@ Option B, with these rules.
 **Board**
 
 5. Columns: Inbox, Needs skipper, Ready, In progress, In review, Done.
-6. Labels: `type:task`, `type:adr`, `type:approval`, `type:aboard`, `needs:skipper`, `source:agent`, `audit:finding`, `tier:L`, `tier:M`, `tier:R`.
+6. Labels: `type:task`, `type:adr`, `type:approval`, `type:aboard`, `needs:skipper`, `source:agent`, `audit:finding`, `tier:L`, `tier:M`, `tier:R`. The agent work queue (`AGENTS.md` section 6) adds four groups: who (`agent:claude`, `agent:chatgpt`, `agent:grok`, `agent:any`), model (`model:opus`, `model:sonnet`, `model:fable`), role (`role:<role file name>`), and state (`ready`, `claimed`, `in-review`, `final-review`). `AGENTS.md` section 6 is the full list. The Ready, In progress, and In review columns follow the state labels.
 7. Agents can open issues and put them in Inbox or Needs skipper. An agent closes a `needs:skipper` issue only when the skipper answered it, and links the answer.
 8. `docs/plan/skipper-todo.md` is retired and deleted (13 Dec 2026). The board is the one list.
 
