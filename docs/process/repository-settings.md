@@ -50,4 +50,4 @@ Agent work queue (`AGENTS.md` section 6): `agent:claude`, `agent:chatgpt`, `agen
 | Task | Schedule | Prompt |
 |---|---|---|
 | Merge audit | Daily | [.agents/prompts/merge-audit.md](../../.agents/prompts/merge-audit.md) |
-| Work pickup (ChatGPT, Grok; Claude when the skipper agrees) | Set by the skipper in each tool | [.agents/prompts/work-pickup.md](../../.agents/prompts/work-pickup.md) |
+| Work pickup, one task for each agent that the skipper sets up | Set by the skipper in each tool | [.agents/prompts/work-pickup.md](../../.agents/prompts/work-pickup.md) |
