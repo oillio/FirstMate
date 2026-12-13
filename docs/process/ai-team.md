@@ -34,6 +34,7 @@ A cloud session (Claude Code on the web, a claude.ai project thread) can run Cla
 
 1. The author writes the review request in the pull request: the link, the tier, the requirement IDs, and the text of `.agents/prompts/independent-review.md`. For a new round, it also links the earlier findings and responses.
 2. Run it with one of these:
+   - The scheduled work-pickup task of ChatGPT or Grok. Label the pull request `ready`, `role:verifier`, and `agent:chatgpt` or `agent:grok` (`AGENTS.md` section 6).
    - Codex CLI on the Mac, in the repository folder. It reads `AGENTS.md`. Ask: "Review pull request #N. Follow .agents/prompts/independent-review.md." [VERIFY] Codex CLI is installed (issue #10).
    - ChatGPT or Grok in a chat. Paste the request. The repository is public, so a model with web access can read the pull request. Otherwise paste the diff.
 3. Post the result in the pull request. Start it with `Reviewer: Verifier, <exact model ID>, run by <person or tool>`.
