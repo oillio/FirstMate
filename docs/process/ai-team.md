@@ -42,7 +42,7 @@ One runner for each agent label. Two scheduled tasks with the same `agent:` labe
 | Agent label | Runner |
 |---|---|
 | `agent:claude` | Claude Code scheduled task (when the skipper sets it up) |
-| `agent:grok` | Cursor project with a Grok model [VERIFY] |
+| `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
 
 The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false.
