@@ -72,6 +72,20 @@ class AdrTests(unittest.TestCase):
         })
         self.assertEqual(check_docs.run(root).errors, [])
 
+    def test_archived_adr_must_be_superseded(self):
+        root = make_repo({
+            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: none\n",
+        })
+        self.assertIn("Superseded by", check_docs.run(root).errors[0])
+
+    def test_archived_adr_number_must_be_unique(self):
+        root = make_repo({
+            "docs/decisions/0001-y.md": "# ADR-0001: Y\n\nStatus: Accepted\nRule: none\n",
+            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0001\n",
+        })
+        self.assertIn("used again", check_docs.run(root).errors[0])
+
     def test_superseded_status_passes(self):
         root = make_repo({
             "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",

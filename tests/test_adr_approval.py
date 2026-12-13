@@ -161,6 +161,66 @@ class GitDiffTests(unittest.TestCase):
         self.assertEqual(c.reasons(c.changed_files(new_base, head)), [])
 
 
+class FakeResponse:
+    def __init__(self, data):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self, *args):
+        import json
+        return json.dumps(self.data).encode()
+
+
+class MainTests(unittest.TestCase):
+    """main() and fetch_reviews() with git and the GitHub API replaced by stubs."""
+
+    def setUp(self):
+        self.saved = (c.changed_files, c.urllib.request.urlopen, dict(os.environ))
+        os.environ.update({"BASE_SHA": "b", "HEAD_SHA": HEAD, "PR_NUMBER": "7", "REPO": "o/r",
+                           "SKIPPER_ID": str(SKIPPER), "GITHUB_TOKEN": "t"})
+        self.urls = []
+
+    def tearDown(self):
+        c.changed_files, c.urllib.request.urlopen, env = self.saved
+        os.environ.clear()
+        os.environ.update(env)
+
+    def serve(self, pages):
+        def urlopen(request, timeout=None):
+            self.urls.append(request.full_url)
+            return FakeResponse(pages[len(self.urls) - 1])
+        c.urllib.request.urlopen = urlopen
+
+    def test_no_protected_change_passes_without_api_call(self):
+        c.changed_files = lambda base, head: [("docs/roadmap.md", "a", "b")]
+        self.serve([])
+        self.assertEqual(c.main(), 0)
+        self.assertEqual(self.urls, [])
+
+    def test_acceptance_with_lgtm_passes(self):
+        c.changed_files = lambda base, head: [(ADR, PROPOSED, ACCEPTED)]
+        self.serve([[review(SKIPPER, "APPROVED")]])
+        self.assertEqual(c.main(), 0)
+
+    def test_acceptance_without_lgtm_fails(self):
+        c.changed_files = lambda base, head: [(ADR, PROPOSED, ACCEPTED)]
+        self.serve([[review(AGENT, "APPROVED")]])
+        self.assertEqual(c.main(), 1)
+
+    def test_reviews_are_read_from_all_pages(self):
+        c.changed_files = lambda base, head: [(ADR, PROPOSED, ACCEPTED)]
+        first = [review(AGENT, "COMMENTED", "x")] * 100
+        self.serve([first, [review(SKIPPER, "APPROVED")]])
+        self.assertEqual(c.main(), 0)
+        self.assertEqual(len(self.urls), 2)
+        self.assertIn("page=2", self.urls[1])
+
+
 class WorkflowTests(unittest.TestCase):
     def test_workflow_runs_the_check_from_the_base_commit_for_the_skipper(self):
         text = (Path(__file__).resolve().parent.parent / ".github/workflows/adr-approval.yml").read_text()

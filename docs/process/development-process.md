@@ -39,7 +39,7 @@ A change is done when:
 
 - `make check` passes in CI.
 - The pull request lists the commands that the author ran and their output.
-- The review findings are answered.
+- The review passed: the last round ended with NO FINDINGS, or the reviewer accepted each reason.
 - The docs match the change.
 - It was merged after the review in `AGENTS.md` section 5.
 

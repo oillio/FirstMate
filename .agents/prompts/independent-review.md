@@ -17,6 +17,8 @@ Review pull request <number or branch>. Its tier is <tier>. The requirement IDs 
 7. For tier R, give a failing test for each blocker and each major finding. Before ADR-0005, give a test case: inputs, state, expected result, actual result. A finding with no test is a question.
 8. Mark each claim that you did not confirm with [VERIFY], and say where you looked.
 
+For a new round, also read the earlier findings and the author's responses. For each earlier finding, say: closed (fixed), closed (reason accepted), or open (with the reason). An open finding keeps the verdict at CHANGES NEEDED or BLOCK.
+
 Start your review comment with one line: `Reviewer: <role>, <exact model ID>`. The merge audit looks for it.
 
 End with one line: BLOCK, CHANGES NEEDED, or NO FINDINGS.

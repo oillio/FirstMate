@@ -157,11 +157,26 @@ def check_adrs(root: Path, report: Report) -> None:
             report.error(str(readme.relative_to(root)), "ADR current rules are out of date. Run: make adr-index")
 
     # A compaction moves superseded ADRs to archive/. References to them stay valid.
+    # Each archived ADR has a valid name and title, the status "Superseded by ADR-NNNN",
+    # and a number that no active ADR uses.
     known = set(numbers)
     for path in sorted((adr_dir / "archive").glob("*.md")):
+        where = str(path.relative_to(root))
         file_match = ADR_FILE.match(path.name)
-        if file_match:
-            known.add(file_match.group(1))
+        if not file_match:
+            report.error(where, "ADR file name must be NNNN-lowercase-title.md")
+            continue
+        number = file_match.group(1)
+        if number in known:
+            report.error(where, f"ADR number {number} is used again")
+        known.add(number)
+        lines = path.read_text(encoding="utf-8").splitlines()
+        title = ADR_TITLE.match(lines[0]) if lines else None
+        if not title or title.group(1) != number:
+            report.error(where, f"first line must be '# ADR-{number}: Title'")
+        statuses = [line for line in lines if line.startswith("Status:")]
+        if len(statuses) != 1 or not re.match(r"^Status: Superseded by ADR-\d{4}\b", statuses[0]):
+            report.error(where, "an archived ADR must have one 'Status: Superseded by ADR-NNNN' line")
 
     for path in markdown_files(root):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):

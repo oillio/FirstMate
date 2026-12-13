@@ -15,9 +15,10 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and `docs/process/repository-setti
    4. The check itself. Report every change to `tools/check_adr_approval.py` or `.github/workflows/adr-approval.yml`, with or without an LGTM.
    5. Hard rule 9. No pull request added runtime code (`src/`) or changed the alarm path without the skipper's LGTM.
    6. Trailers. Each agent commit has a `Model:` trailer. Report each `Session-Models:` trailer that the pull request did not mention.
-   7. Template. The pull request gives its tier, the checks run with output, and the review block.
-   8. `needs:skipper`. Each `needs:skipper` issue that closed since the last run has a link to the skipper's answer.
-   9. Boat facts. No boat name, make and model, crew, or personal data was added (hard rule 8).
+   7. Review rounds. The last review verdict before the merge was NO FINDINGS, or each open finding was closed by the reviewer. A fix after the last review was reviewed again.
+   8. Template. The pull request gives its tier, the checks run with output, and the review block.
+   9. `needs:skipper`. Each `needs:skipper` issue that closed since the last run has a link to the skipper's answer.
+   10. Boat facts. No boat name, make and model, crew, or personal data was added (hard rule 8).
 4. For each failed check, open one issue: label `audit:finding` and `source:agent`, column Inbox. Title: "Audit: #N <the rule>". Body: the evidence, with links, and what a fix needs. Do not fix it.
 5. Write one comment on "Merge audit log": the date, the range of pull requests, the number checked, the findings with links, and the last pull request number audited.
 6. Mark each claim that you did not confirm with [VERIFY], and say where you looked. A review claim (role and model) is not verifiable. Report a missing claim, not a doubt about a claim that is present.
