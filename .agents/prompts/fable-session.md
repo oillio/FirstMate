@@ -20,9 +20,10 @@ First Mate is a safety-critical, advisory AI system for a sailing catamaran. A w
 
 1. List the open issues and pull requests that have the labels `agent:claude`, `model:fable`, and `ready`, and do not have `needs:skipper` or `claimed`.
 2. Also list the items with `model:fable` and a stale claim (`AGENTS.md` section 6, rule 2).
-3. If the skipper named an item when they started this session, take that item.
-4. Otherwise take the oldest pull request, then the oldest issue.
-5. If the list is empty, tell the skipper and stop. Do not look for other work. Do not take an item for Sonnet or Opus.
+3. Also list the pull requests with `needs:skipper`, an LGTM from the skipper (account `oillio`) on the head commit, and `agent:claude` and `model:fable` as the author's labels in the review request (rule 7). Take these first.
+4. If the skipper named an item when they started this session, take that item.
+5. Otherwise take the oldest pull request, then the oldest issue.
+6. If the list is empty, tell the skipper and stop. Do not look for other work. Do not take an item for Sonnet or Opus.
 
 ## 3. Claim
 
@@ -44,7 +45,7 @@ Follow `AGENTS.md` section 6, rule 1:
 
 ## 5. Limits
 
-- Merge only as `AGENTS.md` section 6, rules 6 and 7, say. A review takes time, so your pull request usually waits for the next Fable session. Find it in section 2 of this prompt: it has `model:fable` and `ready`. Rule 11 tells the skipper after 48 hours.
+- Merge only as `AGENTS.md` section 6, rules 6 and 7, say. A review takes time, so your pull request usually waits for the next Fable session. Section 2 of this prompt finds it. Rule 11 tells the skipper after 7 days.
 - Do not set an ADR to Accepted. Only the skipper's LGTM accepts an ADR.
 - Do not write bus-protocol code or bus-flood tests. Write design text.
 - Stop and open a `needs:skipper` issue before any step in `AGENTS.md` section 5, "When to continue and when to stop".

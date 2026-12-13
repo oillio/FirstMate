@@ -70,7 +70,7 @@ Each pull request needs one of these before you merge it:
 - The author answers each finding: a fix, or a reason not to fix it.
 - When the verdict is BLOCK or CHANGES NEEDED, the review has not passed. Send the fixes and the reasons back to a reviewer of the same kind for a new round. Repeat until the verdict is NO FINDINGS, or the reviewer accepts each reason. Only the reviewer closes a finding.
 - Ask the skipper for an LGTM only after the review passes.
-- Tier R and R+: after the independent review passes, the Coordinator (Claude Opus) does a final review before the merge or the skipper's LGTM. If the Coordinator wrote the change, the skipper's LGTM is needed.
+- Tier R and R+: after the independent review passes, the Coordinator (Claude Opus) does a final review before the merge or the skipper's LGTM (section 6, rule 6). If a Claude Opus session wrote the change, the skipper's LGTM replaces the final review.
 - Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.
 - Known weakness: all agents use one GitHub account. So the role and the model of a review are a claim that nothing verifies. The scheduled merge audit finds a missing claim, not a false one. The skipper accepts this in the planning phase. A later fix is one GitHub account for each agent family.
@@ -132,12 +132,13 @@ Rules:
 5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a Claude reviewer, the author also puts its `model:` label. For a major change, that is `agent:chatgpt` or `agent:grok`. The author removes its own `agent:` and `model:` labels. The author comments `Review request: author <model ID>, <role>, agent:<label>, model:<label or none>. Kind: major | larger | minor`.
 6. **Hand back.** After the review, the reviewer removes `claimed`, `role:verifier`, and its `agent:` and `model:` labels. It puts back the author's `role:`, `agent:`, and `model:` labels from the review request, and `ready`.
    - CHANGES NEEDED or BLOCK: the author claims, fixes, answers each finding, and asks for the next round with rule 5.
-   - NO FINDINGS: the author claims and merges. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
+   - NO FINDINGS on tier R or R+: the author asks for the Coordinator's final review (section 5). The author puts `ready`, `agent:claude`, `model:opus`, and `role:coordinator`, removes its own labels, and comments `Final review request: author <model ID>, <role>, agent:<label>, model:<label or none>`. The Coordinator posts its final review and hands back as this rule says. A finding in the final review is the same as CHANGES NEEDED.
+   - NO FINDINGS, and the final review passed if the change needs one: the author claims and merges. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
 7. **After the skipper's LGTM.** A pull request with `needs:skipper` and an LGTM on its head commit goes back to the author: the `agent:` and `model:` labels in its review request. Re-run `adr-approval` (section 5). When all checks are green, merge, and remove `needs:skipper`. A new push needs a new LGTM.
 8. **Issue to pull request.** When you open a pull request for a claimed issue, put `in-review` on the issue and remove `claimed`. When an item closes, remove its state labels.
 9. **Release.** When you stop before the work is done, remove `claimed`, put `ready` back, and comment what is left.
 10. **One claim at a time** in each scheduled run. Finish it, or release it.
-11. **Nobody takes it.** Any agent that sees an item with `ready` and no claim for 48 hours, whatever its `agent:` label, opens one `needs:skipper` issue that links the item. First check that no such issue exists. The same applies to a claim that stayed stale (rule 2) for 48 hours, and to a pull request with an LGTM that the author agent has not merged in 48 hours.
+11. **Nobody takes it.** Any agent that sees an item with `ready` and no claim for 48 hours, whatever its `agent:` label, opens one `needs:skipper` issue that links the item. First check that no such issue exists. The same applies to a claim that stayed stale (rule 2) for 48 hours, and to a pull request with an LGTM that the author has not merged in 48 hours. For an item with `model:fable`, the limit is 7 days, because the skipper starts each Fable session by hand.
 
 Board columns follow the state labels: `ready` is "Ready", `claimed` is "In progress", `in-review` is "In review". [VERIFY] The board does not move cards on a label change by itself. The agent moves the card when its tools can. The labels are the record.
 

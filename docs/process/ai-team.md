@@ -19,12 +19,12 @@ The skipper is the only human. In the planning phase, the skipper accepts ADRs a
 
 ## 2. Model routing
 
-The skipper approved this routing on 13 Dec 2026. Aims: use the credits of every account well, give each agent broad input across the repository, and keep Claude Opus in control of quality.
+The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). Aims: use the credits of every account well, give each agent broad input across the repository, and keep Claude Opus in control of quality.
 
 | Agent and model | Labels | Work |
 |---|---|---|
 | Claude Opus | `agent:claude`, `model:opus` | Coordinator (`.agents/roles/coordinator.md`): plans, labels issues, owns `AGENTS.md` and the architecture, does the final review of tier R and R+. Writes little itself. |
-| Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor and larger changes when the author was not Sonnet. Most of the volume. |
+| Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. Most of the volume. |
 | Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
 | ChatGPT | `agent:chatgpt` or `agent:any` | Outside reviews of major changes. Self-contained builds labelled `agent:any`. |
 | Grok | `agent:grok` or `agent:any` | The same as ChatGPT. Also research with current web sources. |
