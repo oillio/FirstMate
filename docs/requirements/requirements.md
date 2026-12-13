@@ -1,12 +1,13 @@
 # First Mate — Requirements (Draft)
 
-Status: DRAFT, version 0.4. This is the initial requirements document. It is not complete.
+Status: DRAFT, version 0.5. This is the initial requirements document. It is not complete.
 
 Change history:
 - 0.1 (18 Nov 2026): FR-CHART added.
 - 0.2 (18 Nov 2026): CORE subsystem added. DEC-001 recorded. Zora teardown findings added as design inputs. Questions to answer aboard added.
 - 0.3 (19 Nov 2026): CORE-PRN (degraded-mode paper record) added as section 3.10. AC-CORE-8 to AC-CORE-13 and Silent Drift risks added. Print items in 5.4 and 5.6 moved to CORE-PRN. Questions Q-13 and Q-14 added. AC-CORE-6 reference corrected from section 6.6 to section 5.7.
 - 0.4 (21 Nov 2026): Moved from the claude.ai Project into the repository (ADR-0003). DEC-001 recorded as ADR-0002. No change to requirement text.
+- 0.5 (13 Dec 2026): Requirements audit (`docs/requirements/audit-2026-12-13.md`). Section 2 now points to ADR-0002 and does not repeat it. CORE-DP-15 to CORE-DP-18 and CORE-AB-17 to CORE-AB-18 added. CORE-OUT-01 scope made clear. [VERIFY] tags added where a value is missing. Open questions OQ-CORE-1 to OQ-CORE-8 added as section 3.11. Stale references corrected.
 
 Conventions:
 - Each requirement has an ID, a subsystem owner, and a stakes tier.
@@ -46,16 +47,9 @@ Status: ACCEPTED by the skipper, 18 Nov 2026. Recorded as ADR-0002.
 
 Decision: First Mate can transmit alarm messages on the NMEA 2000 bus. This is the only exception to read-only advisory.
 
-Reason: The Raymarine Axiom and its buzzer become a second sounder that the First Mate host does not control. This gives an alarm path that continues if the First Mate display or speaker fails.
+Reason: The Raymarine Axiom and its buzzer become an additional alarm path that the First Mate host does not control. It is not one of the two sounders in CORE-AB-04. This gives an alarm path that continues if the First Mate display or speaker fails.
 
-Limits:
-- First Mate must transmit only standard alert messages. [VERIFY] Confirm the PGNs that the Axiom shows (candidate: NMEA 2000 alert PGNs 126983 to 126988).
-- First Mate must not transmit any other message type. This includes autopilot commands, routes, switching commands, and radar settings.
-- First Mate must use its own device identity on the bus. It must not use the identity of another device.
-- First Mate must limit the transmit rate. [VERIFY] Set the limit after a bus load test.
-- One configuration switch must turn off all bus transmission. The change must go in the log.
-- A failure to transmit on the bus must not stop or delay the local alarm.
-- [ABOARD] Test that the Axiom shows and sounds each alarm level.
+Limits: [ADR-0002](../decisions/0002-nmea2000-alarm-transmit.md) holds the limits. This document does not repeat them, so that the decision has one home. See OQ-CORE-1 for an open conflict in the limits.
 
 Door type: one-way door. First Mate writes to a shared safety bus. Any extension of this exception needs a new decision.
 
@@ -72,17 +66,21 @@ Logic type: all CORE functions are deterministic code. The agent layer reads COR
 - CORE-DP-01. First Mate must have its own connection to the NMEA 2000 bus. It must not depend on Zora or any other system to stay up. [STACK]
 - CORE-DP-02. Each value must carry provenance through every layer, including agent output. Provenance is: source device identity, sensor time (when the sensor sends it), receive time, replay flag, and quality flags.
 - CORE-DP-03. First Mate must identify devices by their announced identity, not by bus address. The skipper must be able to block a source.
+- CORE-DP-15. First Mate must reject a value whose source has no announced identity yet. Example: a value that carries only a bus address before the address claim arrives. (Source: Signal K gap analysis, PR #62.)
 - CORE-DP-04. Each value must have a source priority list and a timeout. When the preferred source stops, First Mate must use the next source.
 - CORE-DP-05. Coupled values must switch source together. Example: position, course over ground, speed over ground, and GPS time come from one receiver at a time.
 - CORE-DP-06. First Mate must return to the preferred source only after a stable period. Default: 3 minutes of good data.
 - CORE-DP-07. A source failover must raise an audible warning. A silent failover is not permitted.
 - CORE-DP-08. First Mate must not change a priority order that the skipper set, unless the skipper approves.
 - CORE-DP-09. Each value must have a plausibility range. A value outside the range is invalid. First Mate must flag it, raise a warning, and not show it as valid. Example: a fixed depth of 504 m from a plotter with no transducer.
-- CORE-DP-10. Each value must have a maximum age. First Mate must flag a value that is older than this age as stale. No consumer may use a stale value as valid.
+- CORE-DP-10. Each value must have a maximum age. [VERIFY] Set the age for each value (OQ-CORE-4). First Mate must flag a value that is older than this age as stale. No consumer may use a stale value as valid.
 - CORE-DP-11. Each value can have a calibration offset. First Mate must log each calibration change.
 - CORE-DP-12. First Mate must keep vessel geometry: draft, air draft, sounder-to-keel offset, GPS antenna position relative to the bow and centreline, bow roller height, chain length, and bridle length.
 - CORE-DP-13. A rule that needs a geometry value must not arm while that value is missing. First Mate must not use a hidden default. (Zora uses a 2.5 m draft when none is set.)
-- CORE-DP-14. First Mate must detect a flood of messages from one source and protect itself from it. Example: a gateway that puts internet AIS targets on the bus.
+- CORE-DP-14. First Mate must detect a flood of messages from one source and protect itself from it. Example: a gateway that puts internet AIS targets on the bus. [VERIFY] Set the flood threshold and the protective action (OQ-CORE-3).
+- CORE-DP-16. Each First Mate component that only reads the bus must connect on a read-only path: a listen-only CAN interface, a receive-only gateway, or recorded files. A test must prove it, as in `tools/bus-recorder/RUNBOOK.md` part 4.
+- CORE-DP-17. Only one First Mate component can transmit on the bus. It transmits only what ADR-0002 permits, from an allowlist in code. No third-party software (for example a data server or a plugin) can transmit on the bus. (Source: Signal K gap analysis, PR #62: Signal K claims an address and answers requests by default.)
+- CORE-DP-18. First Mate must calculate the age of a value (CORE-DP-10) from a clock that cannot jump. A change of the system time must not make a stale value look fresh. First Mate must log each change of the system time. When a sensor time is present, First Mate must flag a value whose sensor time and receive time differ by more than a set limit. [VERIFY] Set the limit.
 
 ### 3.2 Recorder and replay
 
@@ -91,7 +89,7 @@ Logic type: all CORE functions are deterministic code. The agent layer reads COR
 - CORE-REC-03. Replay must set the replay flag on every value. The flag must reach every display, every log entry, and every agent output.
 - CORE-REC-04. Replay data and live data must not feed the alarm bus at the same time. This is a hard interlock.
 - CORE-REC-05. Every screen must show a persistent banner while replay runs.
-- CORE-REC-06. First Mate must warn at three levels as storage fills, and raise an alarm on a storage fault.
+- CORE-REC-06. First Mate must warn at three levels as storage fills, and raise an alarm on a storage fault. [VERIFY] Set the three levels.
 
 ### 3.3 Vessel state
 
@@ -103,25 +101,27 @@ Logic type: all CORE functions are deterministic code. The agent layer reads COR
 ### 3.4 Alarm bus
 
 - CORE-AB-01. Alarm levels: information, warning, alarm, emergency.
-- CORE-AB-02. A safety alarm must latch until a person acknowledges it. When the condition clears, the alarm changes to "cleared, not acknowledged". It does not go away by itself. (The Zora drag alarm clears itself.)
+- CORE-AB-02. A safety alarm (OQ-CORE-2) must latch until a person acknowledges it. When the condition clears, the alarm changes to "cleared, not acknowledged". It does not go away by itself. (The Zora drag alarm clears itself.)
 - CORE-AB-03. A safety alarm with no acknowledgement must escalate on a timer: louder sound, then the second sounder, then a second person or device. [VERIFY] Set timer values by test. Starting value: 30 seconds per step.
 - CORE-AB-04. First Mate must have two independent sounders. Sounder 1: driven by the First Mate host. Sounder 2: an independent device that sounds when the host heartbeat stops. The Axiom (DEC-001) is an additional path, not one of the two.
-- CORE-AB-05. An independent hardware watchdog must monitor the host heartbeat. Test each failure mode with a pulled-plug test.
+- CORE-AB-05. An independent hardware watchdog must monitor the host heartbeat. Test each failure mode with a pulled-plug test. [VERIFY] Set the watchdog time that AC-CORE-2 uses (OQ-CORE-4).
 - CORE-AB-06. First Mate must show one status: "Can the boat wake me?" It lists each alarm path, its state, and the time of its last self-test.
-- CORE-AB-07. First Mate must test each sounder at start-up, and at a fixed interval. A failed test is an alarm on the remaining paths.
-- CORE-AB-08. A safety alarm must have a maximum silence time. "Silence until cleared" is not permitted for safety alarms.
+- CORE-AB-07. First Mate must test each sounder at start-up, and at a fixed interval. [VERIFY] Set the interval (OQ-CORE-4). A failed test is an alarm on the remaining paths.
+- CORE-AB-08. A safety alarm must have a maximum silence time. [VERIFY] Set the time (OQ-CORE-4). "Silence until cleared" is not permitted for safety alarms.
 - CORE-AB-09. Sound policy is central, not per screen. A screen reload must not change it.
 - CORE-AB-10. Each armed rule must declare its inputs. Loss, staleness, or invalidity of an input must raise its own alarm. First Mate must not lower the level of a sensor-loss alarm while underway.
 - CORE-AB-11. First Mate must group many alarms from one source. The agent can suggest a probable root cause. The grouping must not hide a safety alarm.
-- CORE-AB-12. A change to an alarm setting must take effect at once, and First Mate must confirm it on screen. A restart must not be necessary.
+- CORE-AB-12. A change to an alarm setting must take effect at once [VERIFY: set a maximum time, OQ-CORE-4], and First Mate must confirm it on screen. A restart must not be necessary.
 - CORE-AB-13. All alarms must work when the agent layer or the language model is not available.
 - CORE-AB-14. Each alarm event must go in the log with a correlation ID. The record includes the input values and their provenance.
 - CORE-AB-15. First Mate transmits alarms on the NMEA 2000 bus as DEC-001 permits.
 - CORE-AB-16. Remote alerts (email, SMS, push) are a later addition. They need internet. They must not be the only path for a crew that sleeps aboard.
+- CORE-AB-17. A host restart must not lose an alarm. Each alarm that is active, or cleared but not acknowledged, must come back after a restart in the same state. (Source: Signal K gap analysis, PR #62: Signal K keeps alarms in memory only.)
+- CORE-AB-18. An alarm or notification from third-party software is only an input to the alarm bus. The alarm bus owns latch, escalation, silence, and sound for it (CORE-AB-02 to CORE-AB-09). Third-party software must not clear a First Mate alarm. (Source: Signal K gap analysis, PR #62: plugin notifications clear by themselves.)
 
 ### 3.5 Output safety
 
-- CORE-OUT-01. Every First Mate output must stop when its input becomes stale. (Zora stops sending navigation data to the pilot after 5 seconds without a new calculation.)
+- CORE-OUT-01. Every First Mate output of data values to other equipment must stop when its input becomes stale. This does not apply to alarms: a stale input raises an alarm (CORE-AB-10). A display shows a stale value with its flag (CORE-DP-10). (Zora stops sending navigation data to the pilot after 5 seconds without a new calculation.)
 - CORE-OUT-02. Every future actuation must need a deliberate action, for example a long press. A short tap must do nothing. (Input for DK.)
 
 ### 3.6 Logbook and trips
@@ -149,7 +149,7 @@ Logic type: all CORE functions are deterministic code. The agent layer reads COR
 - AC-CORE-4. With replay running, no replayed value reaches the live alarm bus.
 - AC-CORE-5. With the language model off, every alarm test still passes.
 - AC-CORE-6. Seeded-defect suite (section 5.7) passes.
-- AC-CORE-7. 30 nights of use aboard with the alarm bus armed, with every false alarm and every missed event reviewed.
+- AC-CORE-7. 30 nights of use aboard with the alarm bus armed, with every false alarm and every missed event reviewed. [VERIFY] The pass limits are not set (OQ-CORE-5).
 - AC-CORE-8. Paper-out test: remove the paper. The alarm bus raises a print-fault warning within 60 seconds. Repeat for a printer cable disconnect and a printer power loss.
 - AC-CORE-9. Print isolation test: block the print queue and disconnect the printer. Run AC-CORE-1 again. Every alarm test still passes, with no added delay.
 - AC-CORE-10. Pulled-plug test (paper): run underway or in replay-to-print test mode, then remove host power. The last fix record on paper is not older than the configured fix interval.
@@ -238,6 +238,19 @@ The paper record is one part of a layered fallback. It does not replace the inde
 - OQ-PRN-2. Does RMI accept a printed log as the official log, or must the official log be a bound book? [VERIFY] Ask with OQ-CHART-1.
 - OQ-PRN-3. Which printer and paper meet CORE-PRN-17, CORE-PRN-22, CORE-PRN-23, and CORE-PRN-24? [STACK] Candidate: a 12 V or 24 V thermal printer with status reports (for example ESC/POS) and long-life thermal paper.
 - OQ-PRN-4. What are the final fix intervals and the event print limit? Set them after tests at sea.
+
+### 3.11 Open questions (CORE)
+
+From the requirements audit of 13 Dec 2026 (`docs/requirements/audit-2026-12-13.md`). Decision: skipper.
+
+- OQ-CORE-1. ADR-0002 permits "only standard alert messages" and "its own device identity". An NMEA 2000 device that transmits must claim an address (PGN 60928), answer ISO requests (PGN 59904), and send product information (PGN 126996). These are not alert messages. Thus the two limits conflict. Recommendation: write a new ADR that adds these network-management messages to the allowlist, and nothing more. It needs the skipper's LGTM.
+- OQ-CORE-2. Which alarms are "safety alarms" (CORE-AB-02, CORE-AB-03, CORE-AB-08)? The term has no definition. Recommendation: every alarm at the levels alarm and emergency, every sensor-loss alarm of an armed rule (CORE-AB-10), and every warning that a requirement says must latch (for example CORE-PRN-18).
+- OQ-CORE-3. What is a flood (CORE-DP-14), and what does First Mate do with it: drop the source, rate-limit it, or alarm only? Recommendation: rate-limit the source, raise a warning, and never drop a source that an armed rule uses without an alarm.
+- OQ-CORE-4. Starting values for the watchdog time, the sounder self-test interval, the maximum silence time, and the maximum age for each value. Recommendation: set starting values in a new table in this section, mark each [VERIFY], and tune them at sea.
+- OQ-CORE-5. What pass limits apply to AC-CORE-7 (30 nights)? Recommendation: zero missed events, and a false-alarm limit per night that the skipper sets.
+- OQ-CORE-6. Section 6 asks about vessel equipment. Section 4 names the cruising countries. ADR-0011 puts vessel facts in the vessel profile. Do these lists move to the vessel profile? Recommendation: keep the flag rules (FR-CHART) here. Move the equipment questions and the country list to the vessel repository.
+- OQ-CORE-7. CORE-AB-03 escalates to "a second person or device". CORE-AB-16 says remote alerts need internet and come later. Which device is the last step at anchor with no internet? Recommendation: a device on the boat network, for example a phone in the cabin, that does not need internet.
+- OQ-CORE-8. Silent Drift: the project scope asks for quantified floors per subsystem. CORE has only AC-CORE-1 (100%). Do other CORE functions (failover, stale detection, print) need a floor and a monitor now, or only after the methodology decision?
 
 ---
 
@@ -336,7 +349,7 @@ Source: Fable teardown of iNav4U Zora (`docs/research/zora-teardown.md`). These 
 - GPS glitch handling: gate on reported accuracy, require persistence across several samples, compare two receivers when present.
 - Loss of position or heading while the watch is armed is an alarm, not a fallback. (Zora places the anchor at the boat position when there is no heading.)
 - The drag alarm uses the CORE alarm bus: latch, escalation, two sounders.
-- Your spec also requires watching other vessels that drag or swing toward you. Zora does not do this.
+- The project scope also requires watching other vessels that drag or swing toward you. Zora does not do this.
 - Candidate trust criteria (estimate, not sourced): 30 or more anchored nights in 3 or more conditions; staged drags; zero missed drags in replay; 1 false alarm in 10 nights or fewer.
 
 ### 5.2 Hazard lookout (HL)
@@ -422,7 +435,7 @@ Equipment facts:
 
 Bus tests (first week aboard):
 
-- Q-08. Record a full bus capture in three states: shore power, engines running, instruments and autopilot in standby. Keep the raw files as test data.
+- Q-08. Record a full bus capture in three states: shore power, engines running, instruments and autopilot in standby. Keep the raw files as test data. Use `tools/bus-recorder/RUNBOOK.md`.
 - Q-09. List which messages decode with standard tools and which are proprietary Raymarine messages.
 - Q-10. Does the Axiom send radar target data on the bus?
 - Q-11. Which alert PGNs does the Axiom show and sound (DEC-001)?
@@ -440,7 +453,7 @@ Paper record:
 
 ## 7. Open items
 
-- Zora purchase: OPEN. Current recommendation: do not buy unless iNav4U gives good answers on API access, licence terms, V2 support, and data export. Reasons: no independent owner evidence, subscription plan terms not clear, strong vendor-cloud dependence, and the teardown already gives most of the design value. Zora is not a safe primary drag alarm (no escalation, server sounder off by default). If bought: enable the server speaker, keep an independent anchor alarm, and give First Mate its own bus connection.
+- Zora purchase: OPEN. Current recommendation: do not buy unless iNav4U gives good answers on API access, licence terms, V2 support, and data export. Reasons: no independent owner evidence, subscription plan terms not clear, strong vendor-cloud dependence, and the teardown already gives most of the design value. Zora is not a safe primary drag alarm (no escalation, server sounder off by default). If bought: enable the server speaker, keep an independent anchor alarm, and give First Mate its own bus connection. The first-project options study (`docs/research/first-project-options.md`, section 7) keeps this question open.
 - Effort estimate (Fable, not sourced): code complete for CORE plus AW, HL (no radar, no look-ahead), MT, RN, ST, and the agent layer is about 26 to 40 calendar weeks at 10 to 15 hours a week. Trusted at sea: one to two seasons. The bottleneck is verification and sea time, not code.
 - Paper record hourly log mode: OPEN (OQ-PRN-1). Skipper decision.
 
