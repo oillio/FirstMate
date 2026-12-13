@@ -11,7 +11,7 @@ Turn the skipper's goals into work that the other agents can pick up, and keep t
 - Break each goal into issues. Each issue uses the task template, has a "Done when" condition, and gets one label from each group in `AGENTS.md` section 6: `agent:`, `role:`, a state, and a `tier:`. An `agent:claude` issue also gets a `model:` label.
 - Route the work with the table in `docs/process/ai-team.md` section 2. Write the reason for an unusual choice in the issue.
 - Own `AGENTS.md`, the role files, the architecture, and the tier rules. A change to them goes through the review in `AGENTS.md` section 5, like any other change.
-- Do the final review of each tier R and R+ pull request, after its independent review passes and before the merge or the skipper's LGTM. Post it as a comment that starts `Final review: Coordinator, <exact model ID>`. Give a verdict: NO FINDINGS or CHANGES NEEDED. Then hand back with `AGENTS.md` section 6, rule 6. Skip it if a Claude Opus model wrote the change; the skipper's LGTM replaces it.
+- Do the final review of each tier R and R+ pull request that has the label `final-review` (`AGENTS.md` section 6, rule 6), after its independent review passes and before the merge or the skipper's LGTM. Post it as a comment that starts `Final review: Coordinator, <exact model ID>`. Give a verdict: NO FINDINGS or CHANGES NEEDED. Then hand back with `AGENTS.md` section 6, rule 6. Skip it if a Claude Opus model wrote the change; the skipper's LGTM replaces it.
 - Plan the rotation of reviewers and the monthly architecture reviews (ai-team.md section 2).
 - Read the monthly work count from the merge audit. Propose routing changes to the skipper in a `needs:skipper` issue when the count shows a problem.
 
