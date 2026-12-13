@@ -37,6 +37,16 @@ Rotation, for broad input:
 - Each month, the Coordinator opens one read-only "architecture review" issue for each outside agent. Each issue covers one area that the agent has not reviewed yet. The result is a comment with findings, not a pull request.
 - The independent-review rules in `AGENTS.md` section 5 still apply. The rotation never makes a reviewer the same model as the author.
 
+One runner for each agent label. Two scheduled tasks with the same `agent:` label race on the claim rule. The skipper runs one pickup task for each agent label:
+
+| Agent label | Runner |
+|---|---|
+| `agent:claude` | Claude Code scheduled task (when the skipper sets it up) |
+| `agent:grok` | Cursor project with a Grok model [VERIFY] |
+| `agent:chatgpt` | Not set up yet [VERIFY] |
+
+The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false.
+
 Credits: nobody in the repository can see a credit balance. The merge audit counts the work of each agent and model once a month (`.agents/prompts/merge-audit.md`). The skipper adjusts the routing from that count and from the balances that only the skipper can see.
 
 ## 3. How to run a review by another company's model
