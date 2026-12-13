@@ -172,7 +172,7 @@ In paths 1 to 3, AW moves later. Path 4 keeps it in phase 5.
 3. Do you still plan to buy Zora? It changes the overlap for options A, D, and F.
 4. Do you want First Mate to read the Victron system directly, or only what reaches the NMEA 2000 bus? This is a [STACK] question for option C.
 5. Is the other-vessel drag watch a real need in the anchorages that you plan to use?
-6. This study names equipment makes and the skipper's energy constraint from the private vessel repository. Can that level of detail stay in this public repository (hard rule 8)?
+6. This study names equipment makes from the private vessel repository. Can that level of detail stay in this public repository (hard rule 8)? The skipper removed the energy constraint on 2026-12-13.
 
 ## Sources
 
