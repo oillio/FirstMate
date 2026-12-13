@@ -8,7 +8,7 @@ Status: DRAFT. Several parts are candidates, not decisions. They are marked.
 2. **Specification.** The Architect writes an Agent Specification for the subsystem in `docs/specs/`. In the planning phase, an independent review is enough. The skipper's approval of specifications comes back with the first runtime code (`AGENTS.md` hard rule 9).
 3. **Tests first.** The Verifier writes the acceptance tests and the seeded-defect tests from the specification, before the code.
 4. **Build.** The Implementer writes the code on a branch and opens a pull request.
-5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change (`AGENTS.md` section 5). For tier R and R+, the reviewer comes from a different model family.
+5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change, and a different role and a model from a different company for a major change, which includes tier R and R+ (`AGENTS.md` section 5).
 6. **Domain review.** The Domain Reviewer checks seamanship and marine standards, for tier M and above.
 7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. For runtime and alarm-path code, the skipper's gate comes back (hard rule 9): the skipper reads the specification, the tests, and the review findings.
 8. **Audit.** The Auditor checks each merge after the fact, and keeps the docs, the ADR index, and the traceability current.
