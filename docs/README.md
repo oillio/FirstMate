@@ -5,13 +5,12 @@ The repository is the single source of truth for this project ([ADR-0003](decisi
 | Folder | Content | Who changes it |
 |---|---|---|
 | [roadmap.md](roadmap.md) | Plan and phases | Skipper ratifies |
-| [requirements/](requirements/) | Requirements with stable IDs | Pull request, skipper approves |
-| [decisions/](decisions/) | ADRs. Accepted ADRs do not change. | New ADR supersedes an old one |
-| [specs/](specs/) | Agent Specifications, one per subsystem | Architect drafts, skipper approves |
-| [process/](process/) | How we build: process, AI team, writing style | Skipper |
+| [requirements/](requirements/) | Requirements with stable IDs | Pull request, independent review |
+| [decisions/](decisions/) | ADRs. Accepted ADRs do not change. | Pull request. The skipper's LGTM accepts an ADR. |
+| [specs/](specs/) | Agent Specifications, one per subsystem | Architect drafts, independent review. Skipper approves when runtime code starts. |
+| [process/](process/) | How we build: process, AI team, writing style, repository settings | Pull request, independent review by a different model |
 | [research/](research/) | Inputs: teardowns, guidance summaries. Not binding. | Any |
 | [aboard/](aboard/) | Checklists and runbooks for work on the boat | Skipper |
-| [plan/](plan/) | Current to-do lists | Skipper |
 
 ## Document status values
 

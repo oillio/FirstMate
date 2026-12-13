@@ -6,7 +6,7 @@ Door: Two-way
 Requirements: none
 Depends on: ADR-0001, ADR-0003, ADR-0004
 Issue: #32
-Rule: Track tasks and approvals on the GitHub Project board. Never close an issue with the label needs:skipper, and never remove that label.
+Rule: Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer.
 
 ## Context
 
@@ -39,27 +39,29 @@ Option B, with these rules.
 
 1. ADR files stay in one folder. The `Status:` line is the only record of status.
 2. A proposed ADR is a pull request with the label `type:adr`. Merging the PR that sets `Status: Accepted` is the acceptance.
-3. Each Proposed ADR has an `Issue: #N` line that links its board card. CI enforces this after the board exists.
+3. The ADR pull request is the board card of the ADR. A separate issue is not necessary. (Until 13 Dec 2026, each Proposed ADR had an `Issue: #N` line. Existing lines stay as links.)
 4. A tool generates the ADR index in `docs/decisions/README.md` from the ADR files. CI fails if the index is out of date.
 
 **Board**
 
 5. Columns: Inbox, Needs skipper, Ready, In progress, In review, Done.
-6. Labels: `type:task`, `type:adr`, `type:approval`, `type:aboard`, `needs:skipper`, `source:agent`, `tier:L`, `tier:M`, `tier:R`.
-7. Agents can open issues and put them in Inbox or Needs skipper. Agents never close, or remove the label from, an issue with `needs:skipper`.
-8. `docs/plan/skipper-todo.md` is retired when its items move to issues. There is one list.
+6. Labels: `type:task`, `type:adr`, `type:approval`, `type:aboard`, `needs:skipper`, `source:agent`, `audit:finding`, `tier:L`, `tier:M`, `tier:R`.
+7. Agents can open issues and put them in Inbox or Needs skipper. An agent closes a `needs:skipper` issue only when the skipper answered it, and links the answer.
+8. `docs/plan/skipper-todo.md` is retired and deleted (13 Dec 2026). The board is the one list.
 
 **Enforcement**
 
-9. The board is a view, not a gate. The gates are branch protection and `CODEOWNERS`: only the skipper merges to `main`.
-10. A GitHub Action reopens a `needs:skipper` issue that anybody other than the repository owner closes. It puts the label back if anybody other than the owner removes it.
-11. Rule 10 works only if agents use a GitHub identity that is not the skipper's. Agents use a separate machine account with write access. The skipper uses his own account. [VERIFY] Confirm that the GitHub terms allow one machine account per person.
+9. The board is a view, not a gate. The gates are the branch ruleset and the required CI checks (`checks`, `adr-approval`). Agents merge after the review in `AGENTS.md` section 5. An ADR acceptance needs the skipper's LGTM.
+10. A scheduled merge audit checks each merge after the fact. It opens an issue with the label `audit:finding` for each problem. The skipper sees only the findings.
+11. Agents use a separate machine account with write access. The skipper uses his own account. The check `adr-approval` accepts an LGTM only from the skipper's account. [VERIFY] Confirm that the GitHub terms allow one machine account per person.
+
+Until 13 Dec 2026, only the skipper merged, and a GitHub Action reopened a `needs:skipper` issue that an agent closed. That design is deferred in ADR-0013.
 
 ## Consequences
 
 - Agents need `gh` and a token for the machine account.
-- The review queue is the "Needs skipper" column plus the open PRs that request the skipper's review.
-- Until the machine account exists, agent actions look like skipper actions. Rule 10 then gives no protection. The skipper must know this.
+- The review queue is the "Needs skipper" column, the open PRs with the label `type:adr`, and the issues with the label `audit:finding`.
+- All agents share the machine account. So the role and the model of an independent review are a claim that nothing verifies. The skipper accepts this in the planning phase.
 - Work aboard with no internet uses the local clone. Board updates wait for a connection.
 
 ## Review

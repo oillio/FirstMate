@@ -1,2 +1,5 @@
-# The skipper owns every file. Branch protection can require this review.
-* @oillio
+# GitHub asks the skipper to review each pull request that changes an ADR.
+# The ruleset does not require a code-owner review. The CI check adr-approval
+# requires the skipper's LGTM only for an ADR acceptance or a change to an
+# Accepted ADR (AGENTS.md, hard rule 6).
+/docs/decisions/ @oillio

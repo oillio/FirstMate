@@ -1,6 +1,6 @@
 # Prompt: independent review
 
-Use this prompt with a reviewer that did not write the change. For tier R, use a model family different from the author.
+Use this prompt with a reviewer that did not write the change, in a different role and a new session. For a larger change (`AGENTS.md` section 5), use a different model from the author. For tier R, use a different model family.
 
 ---
 
@@ -16,5 +16,7 @@ Review pull request <number or branch>. Its tier is <tier>. The requirement IDs 
 6. Do not comment on style.
 7. For tier R, give a failing test for each blocker and each major finding. Before ADR-0005, give a test case: inputs, state, expected result, actual result. A finding with no test is a question.
 8. Mark each claim that you did not confirm with [VERIFY], and say where you looked.
+
+Start your review comment with one line: `Reviewer: <role>, <exact model ID>`. The merge audit looks for it.
 
 End with one line: BLOCK, CHANGES NEEDED, or NO FINDINGS.

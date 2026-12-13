@@ -27,3 +27,5 @@ Status: DRAFT. Moved from the claude.ai Project memory on 21 Nov 2026. The skipp
 15. **Minimal viable intelligence stack.** Do not build orchestration or parallel infrastructure before a measured need exists.
 16. **Candidate frameworks are not commitments.** Four Pillars, Agent Specifications, and similar methods stay candidates until an ADR accepts them.
 17. **Files are storage; folders are organisation.** Files are durable and carry the content. Folder structure is a convenience.
+18. **No control before the thing that it protects exists.** A guard for alarm tests starts with the first alarm test (ADR-0013).
+19. **Each new process rule names the real incident that caused it.** "An agent could" is not an incident. Count process pull requests against product pull requests each month. If process is larger, cut process.

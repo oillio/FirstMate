@@ -12,7 +12,7 @@ labels: ["type:task"]
 
 - Tier: <!-- L, M, R, or R+ -->
 - Requirement IDs and ADRs: <!-- Example: CORE-AB-02, ADR-0002 -->
-- Role: <!-- Architect, Implementer, Verifier, Domain Reviewer, Librarian -->
+- Role: <!-- Architect, Implementer, Verifier, Domain Reviewer, Auditor -->
 
 ## Done when
 

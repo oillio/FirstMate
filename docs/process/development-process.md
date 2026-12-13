@@ -5,15 +5,15 @@ Status: DRAFT. Several parts are candidates, not decisions. They are marked.
 ## 1. The flow of work
 
 1. **Requirement.** The skipper and the Architect write or change a requirement in `docs/requirements/`. Each requirement has a stable ID.
-2. **Specification.** The Architect writes an Agent Specification for the subsystem in `docs/specs/`. The skipper approves it.
+2. **Specification.** The Architect writes an Agent Specification for the subsystem in `docs/specs/`. In the planning phase, an independent review is enough. The skipper's approval of specifications comes back with the first runtime code (`AGENTS.md` hard rule 9).
 3. **Tests first.** The Verifier writes the acceptance tests and the seeded-defect tests from the specification, before the code.
 4. **Build.** The Implementer writes the code on a branch and opens a pull request.
-5. **Independent review.** A reviewer that did not write the code reviews it. For tier R and R+, the reviewer comes from a different model family.
+5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change (`AGENTS.md` section 5). For tier R and R+, the reviewer comes from a different model family.
 6. **Domain review.** The Domain Reviewer checks seamanship and marine standards, for tier M and above.
-7. **Human gate.** The skipper reads the specification, the tests, and the review findings. The skipper merges.
-8. **Record.** The Librarian updates the docs, the ADR index, and the traceability.
+7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. For runtime and alarm-path code, the skipper's gate comes back (hard rule 9): the skipper reads the specification, the tests, and the review findings.
+8. **Audit.** The Auditor checks each merge after the fact, and keeps the docs, the ADR index, and the traceability current.
 
-The skipper concentrates attention on steps 2, 3, and 7. The skipper does not need to read every line of code. The skipper must read every test for tier R and R+.
+In the planning phase, the skipper reviews ADR acceptances and the audit findings only. When runtime code starts, the skipper concentrates attention on steps 2, 3, and 7. The skipper does not need to read every line of code. The skipper must read every test for tier R and R+.
 
 ## 2. Stakes tiers (candidate)
 
@@ -41,7 +41,7 @@ A change is done when:
 - The pull request lists the commands that the author ran and their output.
 - The review findings are answered.
 - The docs match the change.
-- The skipper merged it.
+- It was merged after the review in `AGENTS.md` section 5.
 
 ## 5. Candidate disciplines (not adopted)
 

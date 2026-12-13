@@ -16,7 +16,6 @@ It monitors the boat sensors, keeps watch at anchor, looks for hazards, keeps th
 
 | You want to | Read |
 |---|---|
-| Finish the one-time setup | [SETUP.md](SETUP.md) |
 | Understand the project | [docs/README.md](docs/README.md) |
 | See the plan | [docs/roadmap.md](docs/roadmap.md) |
 | Read the requirements | [docs/requirements/requirements.md](docs/requirements/requirements.md) |

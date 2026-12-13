@@ -4,11 +4,12 @@ One file for each decision. Use [0000-template.md](0000-template.md). The review
 
 ## Rules
 
-- File name: `NNNN-short-title.md`. Title line: `# ADR-NNNN: Title`. All ADRs stay in this folder.
-- Each ADR has one `Status:` line. Values: Proposed, Accepted, Rejected, Deprecated, Superseded by ADR-NNNN. The `Status:` line is the only record of status.
-- A proposed ADR is a pull request with the label `type:adr`. The skipper accepts it by merging the pull request that sets `Status: Accepted`.
-- Each Proposed ADR has an `Issue: #N` line that links its card on the board.
-- Do not edit an Accepted ADR. Write a new ADR and set the old one to "Superseded by ADR-NNNN".
+- File name: `NNNN-short-title.md`. Title line: `# ADR-NNNN: Title`. All ADRs stay in this folder. Only a compaction moves an ADR to `archive/`.
+- Each ADR has one `Status:` line. Values: Proposed, Accepted, Deferred, Rejected, Deprecated, Superseded by ADR-NNNN. Deferred: a design that is off now, with the event that brings it back. A Deferred ADR does not bind agents. The `Status:` line is the only record of status.
+- A proposed ADR is a pull request with the label `type:adr`. The pull request is its card on the board. Edit a Proposed ADR freely.
+- The skipper accepts an ADR with an LGTM on the pull request that sets `Status: Accepted`. Then the agent merges it. The CI check `adr-approval` fails without the LGTM.
+- Do not edit an Accepted ADR. Write a new ADR and set the old one to "Superseded by ADR-NNNN". That change to the old ADR also needs the skipper's LGTM.
+- Compaction: when many Accepted ADRs cover one subject, write one summary ADR. Set the old ADRs to "Superseded by ADR-NNNN" and move them to `archive/`. The skipper's LGTM accepts the summary.
 - Each ADR has a `Rule:` line before the skipper accepts it. The line says what an agent must do or must not do, or "none". `make adr-index` copies the rules of Accepted ADRs into "Current rules".
 - Give the door type. A one-way door is hard to reverse. It needs more evidence and an independent review.
 
@@ -33,7 +34,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 
 ## What needs review
 
-Open the board column "Needs skipper", or the open pull requests with the label `type:adr`.
+Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. Only an ADR acceptance needs the skipper.
 
 ## Index
 
@@ -54,4 +55,5 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Proposed | Two-way |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Proposed | One-way (it sets the shape of all code and data) |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Proposed | Two-way |
+| [0013](0013-guard-files-and-approval-guard.md) | Guard files and approval guard | Deferred | Two-way |
 <!-- adr-index:end -->
