@@ -145,6 +145,8 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 | P2 | O15 | A cut over 1 MiB is refused unless forced. | Change one constant. |
 | P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
 | P4 | O15 | Not stated in the brief, but implied: cuts go to `eval/fixtures/` in this repository. Wrong: this repository is public, and a real capture holds the boat position, MMSI, and device serials. Where cuts live is question #128 for the skipper. | Change the tool default to a path outside this repository. Do not commit a real cut here. |
+| P5 | O15 | Choices made by the PR #124 author: the window is START <= t < END; `--force` is needed to overwrite a file; the fixture name is checked; `--out-dir` is required (no default path). | Change the option in the tool. |
+| P6 | O15 | Privacy guard (PR #124 author, from #128): the tool refuses identity and position PGNs when the output is inside this public repository, unless `--allow-personal-data` is given. | Keep it until the skipper answers #128. Then adjust the guard to the answer. |
 | Q1 | O16 | The captures exist as RUNBOOK part 8 names them, with side files. | Edit the file names in the checklist. |
 | Q2 | O16 | Each answer goes to its existing question or issue. | Nothing to throw away. |
 | R1 | O17 | The goal is CORE-DP-16 and core.md B5. ADR-0006 does not change. | Nothing to throw away. |
