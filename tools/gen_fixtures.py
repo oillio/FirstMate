@@ -33,6 +33,7 @@ PGN_ADDRESS_CLAIM = 60928
 PGN_DEPTH = 128267
 PGN_POSITION_RAPID = 129025
 PGN_COG_SOG_RAPID = 129026
+PGN_SYSTEM_TIME = 126992
 PGN_WIND = 130306
 PGN_AIS_B_POSITION = 129039
 
@@ -108,7 +109,7 @@ def position_frame(t: float, source: int, lat_deg: float, lon_deg: float, raw: t
 def wind_frame(t: float, source: int, sid: int, speed_ms: float, angle_rad: float, raw_speed: int | None = None) -> Frame:
     """Wind data (PGN 130306): SID, speed 0.01 m/s, angle 0.0001 rad, reference (apparent). Single frame."""
     speed = raw_speed if raw_speed is not None else round(speed_ms * 100)
-    data = bytes([sid & 0xFF]) + u(speed, 2) + u(round(angle_rad * 10000), 2) + bytes([0x02, 0xFF, 0xFF])
+    data = bytes([sid & 0xFF]) + u(speed, 2) + u(round(angle_rad * 10000), 2) + bytes([0xFA, 0xFF, 0xFF])
     return (t, can_id(PGN_WIND, source, priority=2), data)
 
 
@@ -117,6 +118,13 @@ def cog_sog_frame(t: float, source: int, sid: int, cog_rad: float, sog_ms: float
     sog = raw_sog if raw_sog is not None else round(sog_ms * 100)
     data = bytes([sid & 0xFF, 0xFC]) + u(round(cog_rad * 10000), 2) + u(sog, 2) + b"\xff\xff"
     return (t, can_id(PGN_COG_SOG_RAPID, source, priority=2), data)
+
+
+def system_time_frame(t: float, source: int, sid: int, sec_of_day: float) -> Frame:
+    """System time (PGN 126992): SID, time source (0 = GPS) + reserved, date in days, time 0.0001 s. Single frame.
+    The date is invented (day 20000 since 1970-01-01)."""
+    data = bytes([sid & 0xFF, 0xF0]) + u(20000, 2) + u(round(sec_of_day * 10000), 4)
+    return (t, can_id(PGN_SYSTEM_TIME, source, priority=3), data)
 
 
 def ais_class_b_frames(t: float, source: int, counter: int, mmsi: int, lat: float, lon: float) -> list[Frame]:
@@ -310,13 +318,16 @@ def sc_gnss_failover(rng: random.Random) -> Scenario:
         t = T0 + 1.0 + sec
         frames.append(position_frame(t + 0.250, SA_GNSS2, MID_LAT + sec * 1e-5, MID_LON + sec * 1e-5))
         frames.append(cog_sog_frame(t + 0.650, SA_GNSS2, sec, 1.2, 2.5))
+        frames.append(system_time_frame(t + 0.700, SA_GNSS2, sec, 43200.0 + sec))
         if sec < 20 or sec >= 40:
             frames.append(cog_sog_frame(t + 0.600, SA_GNSS, sec, 1.2, 2.5))
+            frames.append(system_time_frame(t + 0.680, SA_GNSS, sec, 43200.0 + sec))
     return Scenario("gnss-failover", "Two GNSS sources with different NAMEs (0x10 and 0x11). Source 0x10 stops at t+20 s. It comes back at t+40 s and stays.",
-                    "Position, COG, SOG, and GNSS time switch to source 0x11 together, with an audible warning (CORE-DP-05, CORE-DP-07). "
-                    "[VERIFY] Candidate: the return to 0x10 comes only after the stable period (CORE-DP-06). The file is 60 s long, so it cannot show the default of 3 minutes.",
+                    "Position (PGN 129025), COG and SOG (129026), and GNSS time (system time, 126992) switch to source 0x11 together, with an audible warning (CORE-DP-05, CORE-DP-07). "
+                    "The preferred source is 0x10. A replay test sets that as configuration (CORE-DP-04). "
+                    "This file cannot test CORE-DP-06: it is 60 s long, so it cannot show the stable period of 3 minutes.",
                     [],
-                    "Baseline with a second GNSS device. Source 0x10 sends nothing from t+20 s to t+40 s. The claim of 0x10 stays valid.", frames)
+                    "Baseline with a second GNSS device. Both sources send position, COG and SOG, and system time at 1 Hz. Source 0x10 sends none of them from t+20 s to t+40 s. The claim of 0x10 stays valid.", frames)
 
 
 def position_frame_pair(source: int, start: int) -> list[Frame]:
@@ -364,7 +375,7 @@ REQUIREMENTS = {
     "gps-single-bad-fix": [],
     "no-name-source": ["CORE-DP-15", "AC-CS-7"],
     "bus-silence": ["AC-CORE-1"],
-    "gnss-failover": ["CORE-DP-05", "CORE-DP-06", "CORE-DP-07", "AC-CS-5"],
+    "gnss-failover": ["CORE-DP-05", "CORE-DP-07", "AC-CS-5"],
     "stale-each-input": ["CORE-DP-10", "AC-CORE-1"],
     "implausible-each-input": ["CORE-DP-09", "AC-CORE-1"],
 }

@@ -94,6 +94,7 @@ Existing fixtures: `baseline`, `bus-silence`, `clock-jump`, `duplicate-source`, 
 |---|---|---|
 | `bus-off` | CAN error counters rise, then the interface goes "bus off". This may need a harness, not a file. | AC-CORE-1 |
 | `stale-each-input` and `implausible-each-input` (rest) | One stale and one implausible case for the input types in core.md section 4 that the built fixtures do not cover: position, heading, battery, tank, AIS. The built fixtures cover wind, SOG (and depth, in `stale-source` and `out-of-range`). | AC-CORE-1 |
+| `gnss-failover-stable-period` | Two GNSS sources. The preferred one stops, returns, and stays stable for the full period of CORE-DP-06 (default 3 minutes). `gnss-failover` is 60 s long and cannot test this. | CORE-DP-06 |
 | `gnss-jump` | Position and SOG jump past the vessel-profile limit on one source | AC-CORE-1, CORE-DP-09 |
 | `radar-standby` | A radar that claims an address and reports standby, with no targets | SD-10 |
 | `replay-to-print` | A short recording with stale, invalid, and replayed values, and a stored expected print result | AC-CORE-10, AC-CORE-11, AC-CS-9 |

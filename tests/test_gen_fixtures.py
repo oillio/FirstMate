@@ -145,13 +145,16 @@ class ContentTests(unittest.TestCase):
         sc = scenario("gnss-failover")
         names = {d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) in (g.SA_GNSS, g.SA_GNSS2)}
         self.assertEqual(len(names), 2)
-        for pgn in (g.PGN_POSITION_RAPID, g.PGN_COG_SOG_RAPID):
+        for pgn in (g.PGN_POSITION_RAPID, g.PGN_COG_SOG_RAPID, g.PGN_SYSTEM_TIME):
             a = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == pgn and source_of(cid) == g.SA_GNSS]
             b = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == pgn and source_of(cid) == g.SA_GNSS2]
             self.assertFalse([t for t in a if 21 < t < 40], pgn)
             self.assertTrue([t for t in a if t >= 40], pgn)
             self.assertTrue([t for t in a if t < 20], pgn)
             self.assertGreater(len(b), 55, pgn)  # the second source never stops
+
+    def test_gnss_failover_does_not_claim_dp06(self):
+        self.assertNotIn("CORE-DP-06", scenario("gnss-failover").requirements)
 
     def test_stale_each_input_stops_at_different_times(self):
         sc = scenario("stale-each-input")
