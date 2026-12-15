@@ -7,7 +7,9 @@
 //!
 //! The pipeline has no transmit path. It does not own a bus handle.
 
-use canboat::ids::field::{cog_sog_rapid_update, water_depth, wind_data};
+use canboat::ids::field::{
+    cog_sog_rapid_update, position_rapid_update, vessel_heading, water_depth, wind_data,
+};
 use canboat::schema::PacketType;
 use canboat::{
     Database, DecodedPgn, FieldValue, Frame, FramePacketType, Reassembled, Reassembler, Units,
@@ -21,11 +23,17 @@ use crate::measurement::Measurement;
 use crate::provenance::{IsoName, Origin, Provenance, QualityFlags, SourceId};
 
 const PGN_ADDRESS_CLAIM: u32 = 60928;
+const PGN_VESSEL_HEADING: u32 = 127250;
 const PGN_WATER_DEPTH: u32 = 128267;
 const PGN_COG_SOG_RAPID: u32 = 129026;
+const PGN_POSITION_RAPID: u32 = 129025;
 const PGN_WIND_DATA: u32 = 130306;
 /// Wind reference "Apparent" in PGN 130306 (canboat lookup value).
 const WIND_REF_APPARENT: u64 = 2;
+/// Direction reference "True" in PGN 127250 (canboat lookup DIRECTION_REFERENCE).
+const DIR_REF_TRUE: u64 = 0;
+/// Direction reference "Magnetic" in PGN 127250.
+const DIR_REF_MAGNETIC: u64 = 1;
 
 /// Why a frame produced no value.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -177,10 +185,10 @@ impl Pipeline {
             return self.handle_claim(d, mono);
         }
         let extracted = match d.pgn {
-            PGN_WATER_DEPTH => Some((
+            PGN_WATER_DEPTH => vec![Extract::Number(
                 Quantity::DepthBelowTransducer,
                 number(d, &water_depth::DEPTH),
-            )),
+            )],
             PGN_WIND_DATA => {
                 let apparent = matches!(
                     d.field(wind_data::REFERENCE).map(|f| &f.value),
@@ -190,23 +198,56 @@ impl Pipeline {
                     })
                 );
                 // Only the apparent wind has a kind in this slice.
-                apparent.then(|| {
-                    (
+                if apparent {
+                    vec![Extract::Number(
                         Quantity::ApparentWindSpeed,
                         number(d, &wind_data::WIND_SPEED),
-                    )
-                })
+                    )]
+                } else {
+                    Vec::new()
+                }
             }
-            PGN_COG_SOG_RAPID => Some((
+            PGN_COG_SOG_RAPID => vec![Extract::Number(
                 Quantity::SpeedOverGround,
                 number(d, &cog_sog_rapid_update::SOG),
-            )),
-            _ => None,
+            )],
+            // One message, two values. Latitude and longitude have separate
+            // kinds: each has its own range, and a "not available" field in one
+            // does not remove the other. The sign is kept as sent (CORE-PRN-08).
+            PGN_POSITION_RAPID => vec![
+                Extract::Number(
+                    Quantity::Latitude,
+                    number(d, &position_rapid_update::LATITUDE),
+                ),
+                Extract::Number(
+                    Quantity::Longitude,
+                    number(d, &position_rapid_update::LONGITUDE),
+                ),
+            ],
+            PGN_VESSEL_HEADING => {
+                // canboat gives radians. The value is kept in degrees.
+                // The reference stays on the kind. There is no conversion
+                // between true and magnetic: this slice has no variation source.
+                let reference = match d.field(vessel_heading::REFERENCE).map(|f| &f.value) {
+                    Some(FieldValue::Lookup { value, .. }) => Some(*value),
+                    _ => None,
+                };
+                let heading = number(d, &vessel_heading::HEADING).map(f64::to_degrees);
+                match reference {
+                    Some(DIR_REF_TRUE) => vec![Extract::Number(Quantity::HeadingTrue, heading)],
+                    Some(DIR_REF_MAGNETIC) => {
+                        vec![Extract::Number(Quantity::HeadingMagnetic, heading)]
+                    }
+                    // "Error" or "not available" reference: the sender gives no usable heading.
+                    _ => vec![Extract::NoValue],
+                }
+            }
+            _ => Vec::new(),
         };
-        let Some((quantity, value)) = extracted else {
+        if extracted.is_empty() {
             self.stats.unmapped += 1;
             return Vec::new();
-        };
+        }
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
         let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
@@ -219,24 +260,32 @@ impl Pipeline {
                 return vec![self.reject(d, reason)];
             }
         };
-        let Some(value) = value else {
-            return vec![self.reject(d, RejectReason::NoValue)];
-        };
-        let mut quality = QualityFlags::NONE;
-        if !self.limits.get(quantity).is_plausible(value) {
-            quality = quality.with(QualityFlags::OUT_OF_RANGE);
-            self.stats.out_of_range += 1;
+        let mut events = Vec::new();
+        for item in extracted {
+            let (quantity, value) = match item {
+                Extract::Number(q, Some(v)) => (q, v),
+                Extract::Number(_, None) | Extract::NoValue => {
+                    events.push(self.reject(d, RejectReason::NoValue));
+                    continue;
+                }
+            };
+            let mut quality = QualityFlags::NONE;
+            if !self.limits.get(quantity).is_plausible(value) {
+                quality = quality.with(QualityFlags::OUT_OF_RANGE);
+                self.stats.out_of_range += 1;
+            }
+            let provenance = Provenance {
+                source,
+                pgn: d.pgn,
+                sensor_time: None,
+                receive_wall_us: wall_us,
+                receive_mono: mono,
+                origin: self.origin,
+                quality,
+            };
+            events.push(Event::Value(Measurement::new(quantity, value, provenance)));
         }
-        let provenance = Provenance {
-            source,
-            pgn: d.pgn,
-            sensor_time: None,
-            receive_wall_us: wall_us,
-            receive_mono: mono,
-            origin: self.origin,
-            quality,
-        };
-        vec![Event::Value(Measurement::new(quantity, value, provenance))]
+        events
     }
 
     fn handle_claim(&mut self, d: &DecodedPgn, mono: MonoNanos) -> Vec<Event> {
@@ -266,6 +315,14 @@ impl Pipeline {
             reason,
         })
     }
+}
+
+/// What a PGN gives before the identity check.
+enum Extract {
+    /// A kind with its number. `None`: the field was "not available", "out of range" or "reserved".
+    Number(Quantity, Option<f64>),
+    /// The message says that it has no value.
+    NoValue,
 }
 
 /// A field as a finite number. `None` for a sentinel or another kind of value.

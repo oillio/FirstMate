@@ -16,7 +16,7 @@ Status: draft. Needs the skipper's review before merge (AGENTS.md hard rule 9).
 | Plausibility range | `src/limits.rs`, `src/measurement.rs` | CORE-DP-09 |
 | Maximum age, monotonic clock | `src/limits.rs`, `src/clock.rs` | CORE-DP-10, CORE-DP-18 |
 
-Values decoded: water depth (PGN 128267), apparent wind speed (130306), speed over ground (129026).
+Values decoded: water depth (PGN 128267), apparent wind speed (130306), speed over ground (129026), position (129025: latitude and longitude, degrees, west and south negative), vessel heading (127250: degrees, true or magnetic, no conversion between them).
 
 ## Run
 
@@ -29,6 +29,7 @@ cargo run --bin dp-replay -- data/captures/some.log
 
 - No live SocketCAN input. [STACK] The live monotonic clock comes with it.
 - No source priority, failover, or flood protection (CORE-DP-04 to DP-08, DP-14).
+- No jump filter or "one bad fix" filter for position (SD-05). It needs a vessel-profile value. No conversion of magnetic heading to true: there is no variation source.
 - No sensor time. The PGNs in this slice carry none. `time_skew_exceeds` exists and has a test, but nothing calls it yet. The skew limit is `[VERIFY]`.
 - No replay and live interlock (CORE-REC-04).
 - No decompression. Pipe a compressed hour through `zcat`.
@@ -36,4 +37,4 @@ cargo run --bin dp-replay -- data/captures/some.log
 
 ## Placeholders
 
-Every range and maximum age in `src/limits.rs` is a `[VERIFY]` placeholder. The skipper sets the real values (OQ-CORE-4). The test data is synthetic. It is built in `tests/pipeline.rs` and is not a recording.
+Every maximum age in `src/limits.rs` is a `[VERIFY]` placeholder. So are the depth, wind and speed ranges. The latitude (-90 to 90), longitude (-180 to 180) and heading (0 to 360, 360 excluded) ranges are the physical limits of the unit, not placeholders. The skipper sets the real values (OQ-CORE-4). The test data is synthetic. It is built in `tests/pipeline.rs` and is not a recording.

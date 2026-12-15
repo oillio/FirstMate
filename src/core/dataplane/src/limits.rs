@@ -14,15 +14,40 @@ pub enum Quantity {
     ApparentWindSpeed,
     /// Speed over ground, metres per second (PGN 129026).
     SpeedOverGround,
+    /// Latitude, degrees, north positive (PGN 129025).
+    Latitude,
+    /// Longitude, degrees, east positive. West is negative (PGN 129025).
+    Longitude,
+    /// Vessel heading, degrees, reference true (PGN 127250).
+    HeadingTrue,
+    /// Vessel heading, degrees, reference magnetic (PGN 127250). Not corrected for deviation or variation.
+    HeadingMagnetic,
 }
 
 impl Quantity {
     /// All kinds, in a fixed order.
-    pub const ALL: [Quantity; 3] = [
+    pub const ALL: [Quantity; 7] = [
         Quantity::DepthBelowTransducer,
         Quantity::ApparentWindSpeed,
         Quantity::SpeedOverGround,
+        Quantity::Latitude,
+        Quantity::Longitude,
+        Quantity::HeadingTrue,
+        Quantity::HeadingMagnetic,
     ];
+
+    /// Position of the kind in [`Quantity::ALL`].
+    fn index(self) -> usize {
+        match self {
+            Quantity::DepthBelowTransducer => 0,
+            Quantity::ApparentWindSpeed => 1,
+            Quantity::SpeedOverGround => 2,
+            Quantity::Latitude => 3,
+            Quantity::Longitude => 4,
+            Quantity::HeadingTrue => 5,
+            Quantity::HeadingMagnetic => 6,
+        }
+    }
 
     /// Name for logs and output.
     pub fn name(self) -> &'static str {
@@ -30,6 +55,10 @@ impl Quantity {
             Quantity::DepthBelowTransducer => "depth_below_transducer_m",
             Quantity::ApparentWindSpeed => "apparent_wind_speed_mps",
             Quantity::SpeedOverGround => "speed_over_ground_mps",
+            Quantity::Latitude => "latitude_deg",
+            Quantity::Longitude => "longitude_deg",
+            Quantity::HeadingTrue => "heading_true_deg",
+            Quantity::HeadingMagnetic => "heading_magnetic_deg",
         }
     }
 }
@@ -39,8 +68,10 @@ impl Quantity {
 pub struct QuantityLimits {
     /// Smallest plausible value, inclusive.
     pub min: f64,
-    /// Largest plausible value, inclusive.
+    /// Largest plausible value.
     pub max: f64,
+    /// True if `max` itself is plausible. False for a circular angle: 360 degrees is 0 degrees.
+    pub max_inclusive: bool,
     /// Maximum age in nanoseconds. A value that is older is stale.
     pub max_age_ns: u64,
 }
@@ -48,31 +79,25 @@ pub struct QuantityLimits {
 impl QuantityLimits {
     /// True if `v` is a finite number inside the range. NaN and infinity are not plausible.
     pub fn is_plausible(&self, v: f64) -> bool {
-        v.is_finite() && v >= self.min && v <= self.max
+        v.is_finite() && v >= self.min && (v < self.max || (self.max_inclusive && v == self.max))
     }
 }
 
 /// Limits for every kind of value. Build it with [`Limits::new`].
 #[derive(Debug, Clone, PartialEq)]
 pub struct Limits {
-    depth: QuantityLimits,
-    wind: QuantityLimits,
-    sog: QuantityLimits,
+    by_quantity: [QuantityLimits; Quantity::ALL.len()],
     claim_contest_window_ns: u64,
 }
 
 impl Limits {
-    /// Make a set of limits from explicit values.
+    /// Make a set of limits from explicit values. `by_quantity` follows the order of [`Quantity::ALL`].
     pub fn new(
-        depth: QuantityLimits,
-        wind: QuantityLimits,
-        sog: QuantityLimits,
+        by_quantity: [QuantityLimits; Quantity::ALL.len()],
         claim_contest_window_ns: u64,
     ) -> Self {
         Self {
-            depth,
-            wind,
-            sog,
+            by_quantity,
             claim_contest_window_ns,
         }
     }
@@ -85,38 +110,40 @@ impl Limits {
 
     /// Limits for one kind.
     pub fn get(&self, q: Quantity) -> &QuantityLimits {
-        match q {
-            Quantity::DepthBelowTransducer => &self.depth,
-            Quantity::ApparentWindSpeed => &self.wind,
-            Quantity::SpeedOverGround => &self.sog,
-        }
+        // The array has one entry for each kind, so `index` is always in range.
+        #[allow(clippy::indexing_slicing)]
+        &self.by_quantity[q.index()]
     }
 
     /// Placeholder limits so that the pipeline and the tests can run.
     ///
-    /// `[VERIFY]` Every value below is a guess. The skipper has not set it.
-    /// Do not use this set on a boat. Do not copy it into a requirement.
+    /// `[VERIFY]` The maximum ages and the speed and depth ranges are guesses.
+    /// The skipper has not set them. Do not use this set on a boat.
+    /// Do not copy it into a requirement.
     pub fn placeholder_unverified() -> Self {
         const SECOND: u64 = 1_000_000_000;
+        let q = |min, max, max_inclusive| QuantityLimits {
+            min,
+            max,
+            max_inclusive,
+            max_age_ns: 5 * SECOND,
+        };
         Self {
-            // [VERIFY] range 0 to 300 m, max age 5 s
-            depth: QuantityLimits {
-                min: 0.0,
-                max: 300.0,
-                max_age_ns: 5 * SECOND,
-            },
-            // [VERIFY] range 0 to 100 m/s, max age 5 s
-            wind: QuantityLimits {
-                min: 0.0,
-                max: 100.0,
-                max_age_ns: 5 * SECOND,
-            },
-            // [VERIFY] range 0 to 40 m/s, max age 5 s
-            sog: QuantityLimits {
-                min: 0.0,
-                max: 40.0,
-                max_age_ns: 5 * SECOND,
-            },
+            by_quantity: [
+                // [VERIFY] range 0 to 300 m, max age 5 s
+                q(0.0, 300.0, true),
+                // [VERIFY] range 0 to 100 m/s, max age 5 s
+                q(0.0, 100.0, true),
+                // [VERIFY] range 0 to 40 m/s, max age 5 s
+                q(0.0, 40.0, true),
+                // Range is the physical limit of latitude. Max age 5 s is [VERIFY] (OQ-CORE-4).
+                q(-90.0, 90.0, true),
+                // Range is the physical limit of longitude. Max age 5 s is [VERIFY] (OQ-CORE-4).
+                q(-180.0, 180.0, true),
+                // Range is a full circle, 360 excluded. Max age 5 s is [VERIFY] (OQ-CORE-4).
+                q(0.0, 360.0, false),
+                q(0.0, 360.0, false),
+            ],
             // [VERIFY] contest window 1 s. ISO 11783-5 gives a shorter time [VERIFY].
             claim_contest_window_ns: SECOND,
         }
@@ -137,6 +164,22 @@ mod tests {
         assert!(!d.is_plausible(-0.001));
         assert!(!d.is_plausible(f64::NAN));
         assert!(!d.is_plausible(f64::INFINITY));
+    }
+
+    #[test]
+    fn heading_range_excludes_360_and_position_range_includes_its_ends() {
+        let l = Limits::placeholder_unverified();
+        let h = l.get(Quantity::HeadingTrue);
+        assert!(h.is_plausible(0.0));
+        assert!(h.is_plausible(359.99));
+        assert!(!h.is_plausible(360.0));
+        assert!(!h.is_plausible(-0.01));
+        let lat = l.get(Quantity::Latitude);
+        assert!(lat.is_plausible(90.0) && lat.is_plausible(-90.0));
+        assert!(!lat.is_plausible(90.0001));
+        let lon = l.get(Quantity::Longitude);
+        assert!(lon.is_plausible(-180.0) && lon.is_plausible(180.0));
+        assert!(!lon.is_plausible(-180.0001));
     }
 
     #[test]
