@@ -1,0 +1,17 @@
+{
+  "name": "no-name-source",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 202,
+  "fault": "The depth source at address 0x23 never sends an address claim. The other sources claim as usual.",
+  "expected_detection": "Depth values from 0x23 do not reach consumers: the source has no announced identity (CORE-DP-15, AC-CS-7).",
+  "requirements": [
+    "CORE-DP-15",
+    "AC-CS-7"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline without the address claim of the depth device. Depth frames go on for the whole file."
+}

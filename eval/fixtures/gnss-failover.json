@@ -1,0 +1,19 @@
+{
+  "name": "gnss-failover",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 344,
+  "fault": "Two GNSS sources with different NAMEs (0x10 and 0x11). Source 0x10 stops at t+20 s. It comes back at t+40 s and stays.",
+  "expected_detection": "Position, COG, SOG, and GNSS time switch to source 0x11 together, with an audible warning (CORE-DP-05, CORE-DP-07). [VERIFY] Candidate: the return to 0x10 comes only after the stable period (CORE-DP-06). The file is 60 s long, so it cannot show the default of 3 minutes.",
+  "requirements": [
+    "CORE-DP-05",
+    "CORE-DP-06",
+    "CORE-DP-07",
+    "AC-CS-5"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline with a second GNSS device. Source 0x10 sends nothing from t+20 s to t+40 s. The claim of 0x10 stays valid."
+}

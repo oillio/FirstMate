@@ -126,6 +126,57 @@ class ContentTests(unittest.TestCase):
         outliers = [v for v in lats if abs(v - round(g.MID_LAT * 1e7)) > 100_000]
         self.assertEqual(len(outliers), 1)
 
+    def test_no_name_source_has_no_depth_claim(self):
+        sc = scenario("no-name-source")
+        self.assertEqual(self.count(sc, g.PGN_ADDRESS_CLAIM, g.SA_DEPTH), 0)
+        self.assertGreater(self.count(sc, g.PGN_DEPTH, g.SA_DEPTH), 50)
+        self.assertEqual(self.count(sc, g.PGN_ADDRESS_CLAIM), 2)
+
+    def test_bus_silence_gap(self):
+        sc = scenario("bus-silence")
+        times = [f[0] for f in sc.frames]
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        self.assertGreaterEqual(max(gaps), 14.5)
+        self.assertGreater(max(times) - g.T0, 55)
+        start = times[gaps.index(max(gaps))]
+        self.assertAlmostEqual(start - g.T0, 20, delta=1.5)
+
+    def test_gnss_failover_sources(self):
+        sc = scenario("gnss-failover")
+        names = {d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) in (g.SA_GNSS, g.SA_GNSS2)}
+        self.assertEqual(len(names), 2)
+        for pgn in (g.PGN_POSITION_RAPID, g.PGN_COG_SOG_RAPID):
+            a = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == pgn and source_of(cid) == g.SA_GNSS]
+            b = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == pgn and source_of(cid) == g.SA_GNSS2]
+            self.assertFalse([t for t in a if 21 < t < 40], pgn)
+            self.assertTrue([t for t in a if t >= 40], pgn)
+            self.assertTrue([t for t in a if t < 20], pgn)
+            self.assertGreater(len(b), 55, pgn)  # the second source never stops
+
+    def test_stale_each_input_stops_at_different_times(self):
+        sc = scenario("stale-each-input")
+        last_wind = max(t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_WIND) - g.T0
+        last_sog = max(t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_COG_SOG_RAPID) - g.T0
+        self.assertLess(last_wind, 27)
+        self.assertGreater(last_sog, 38)
+        self.assertLess(last_sog, 42)
+        self.assertEqual(self.count(sc, g.PGN_ADDRESS_CLAIM, g.SA_WIND), 1)
+        last_pos = max(t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID)
+        self.assertGreater(last_pos - g.T0, 55)
+
+    def test_implausible_each_input_one_bad_value_each(self):
+        sc = scenario("implausible-each-input")
+        winds = [int.from_bytes(d[1:3], "little") for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_WIND]
+        sogs = [int.from_bytes(d[4:6], "little") for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_COG_SOG_RAPID]
+        self.assertEqual([w for w in winds if w > 10000], [30000])
+        self.assertEqual([v for v in sogs if v > 10000], [20000])
+
+    def test_new_fixtures_leave_existing_ones_unchanged(self):
+        # G4: new scenarios come last, so each older scenario keeps its seed and its frames.
+        names = [s.name for s in g.build(1)]
+        self.assertEqual(names[:9], ["baseline", "stale-source", "silent-integration", "flood", "out-of-range",
+                                     "clock-jump", "duplicate-source", "western-longitude", "gps-single-bad-fix"])
+
     def test_all_frames_are_valid_can(self):
         for sc in g.build(1):
             for _, cid, d in sc.frames:
@@ -147,7 +198,8 @@ class OutputTests(unittest.TestCase):
         g.parse_line(lines[0])
 
     def test_requirement_ids_exist(self):
-        text = "\n".join(p.read_text() for p in (ROOT / "docs/requirements").glob("*.md"))
+        files = list((ROOT / "docs/requirements").glob("*.md")) + [ROOT / "docs/specs/core.md"]  # AC-CS IDs live in the spec
+        text = "\n".join(p.read_text() for p in files)
         for sc in g.build(1):
             for rid in sc.requirements:
                 self.assertIn(f"- {rid}.", text, rid)
