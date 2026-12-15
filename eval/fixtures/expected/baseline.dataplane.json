@@ -1,0 +1,29 @@
+{
+  "fixture": "baseline",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "frames_parsed": 203,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 3,
+  "values_replay_flag": 60,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "decode_errors": 0,
+    "frames": 203,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 80
+  },
+  "values_by_pgn_and_source": {
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 60
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {},
+  "state_of_newest_value_at_end": {
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable"
+  }
+}
