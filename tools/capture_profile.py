@@ -9,7 +9,7 @@ Questions it answers:
   #90 item 1   Does each device send an address claim (PGN 60928) at a regular interval?
   OQ-CS-9      What is the nominal interval of each PGN? What maximum age follows
                from the rule "three times the median interval, minimum 2 s"?
-  CORE-DP-15   Which address sends values but never claims?
+  CORE-DP-15   Which address sends values with no claim seen in this capture?
 
 Assumptions, all [VERIFY] against the first capture with a decoder:
   J1  The PGN comes from the 29 bit ID by the J1939 rule. For PF below 240 the PS byte is a destination, not part of the PGN.
@@ -52,6 +52,7 @@ FAST_PACKET_PGNS = frozenset(
 
 MIN_MAX_AGE_S = 2.0  # OQ-CS-9 rule: minimum of the candidate maximum age
 MAX_AGE_FACTOR = 3.0  # OQ-CS-9 rule: three times the median interval
+JUMP_S = 60.0  # a gap between two frames in file order above this value is reported as a possible clock step
 
 LINE = re.compile(r"^\s*\(([0-9]+(?:\.[0-9]*)?)\)\s+(\S+)\s+([0-9A-Fa-f]{8})#([0-9A-Fa-f]*)\s*$")
 
@@ -134,10 +135,26 @@ def profile(lines):
         "claims": [],
         "pgns": [],
         "silent_claimers": [],
+        "backward_steps": 0,
+        "forward_jumps": 0,
+        "warnings": [],
         "notes": [],
     }
     if not frames:
         return report
+    # Keep the file order. A clock step shows as a negative gap or as one very large gap.
+    for (a, *_), (b, *_) in zip(frames, frames[1:]):
+        if b < a:
+            report["backward_steps"] += 1
+        elif b - a > JUMP_S:
+            report["forward_jumps"] += 1
+    if report["backward_steps"] or report["forward_jumps"]:
+        report["warnings"].append(
+            f"Time is not reliable: {report['backward_steps']} step(s) back in time and "
+            f"{report['forward_jumps']} gap(s) above {JUMP_S:.0f} s between frames in file order. "
+            "A clock step or a silent bus can cause this. Do not use the duration, rate, or interval columns "
+            "(and so the candidate max age) as they are. Check the side file for clock events."
+        )
     t_first = min(f[0] for f in frames)
     t_last = max(f[0] for f in frames)
     duration = t_last - t_first
@@ -167,7 +184,7 @@ def profile(lines):
             message_times[(source, pgn)].append(t)
 
     for source in sorted(claims):
-        times = [c[0] for c in sorted(claims[source])]
+        times = [c[0] for c in claims[source]]
         names = sorted({c[1] for c in claims[source] if c[1]})
         entry = {
             "source": source,
@@ -178,7 +195,7 @@ def profile(lines):
         report["claims"].append(entry)
 
     for (source, pgn) in sorted(message_times):
-        times = sorted(message_times[(source, pgn)])
+        times = message_times[(source, pgn)]  # file order, not sorted: a clock step must stay visible
         entry = {
             "source": source,
             "pgn": pgn,
@@ -193,6 +210,12 @@ def profile(lines):
         report["pgns"].append(entry)
 
     report["silent_claimers"] = sorted(sources_with_values - set(claims))
+    if report["silent_claimers"]:
+        report["notes"].append(
+            "An address in the 'no address claim seen' list can be a normal device: a device can claim only at "
+            "power-up or on request (PGN 59904). To see each claim, start the capture before the instruments are on. "
+            "[VERIFY] how the devices aboard behave (#90 item 1)."
+        )
     if short_claims:
         report["notes"].append(f"{short_claims} address claim frame(s) do not have 8 data bytes. No NAME for them.")
     report["notes"].append(
@@ -213,6 +236,9 @@ def fmt(value, digits=3):
 
 def markdown(report, title):
     out = [f"# Capture profile: {title}", ""]
+    for w in report["warnings"]:
+        out.append(f"> **WARNING:** {w}")
+        out.append("")
     out.append("## Totals")
     out.append("")
     out.append("| Item | Value |")
@@ -222,7 +248,7 @@ def markdown(report, title):
     out.append(f"| Frames per second | {fmt(report['frames_per_s'], 1)} |")
     out.append(f"| Lines that do not parse | {report['unparsed_lines']} |")
     silent = ", ".join(f"0x{s:02X}" for s in report["silent_claimers"]) or "none"
-    out.append(f"| Addresses with values and no address claim (CORE-DP-15) | {silent} |")
+    out.append(f"| Addresses with values and no address claim seen in this capture (CORE-DP-15) | {silent} |")
     out.append("")
     out.append("## Address claims (PGN 60928)")
     out.append("")

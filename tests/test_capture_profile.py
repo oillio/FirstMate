@@ -83,6 +83,34 @@ class NoNameSourceTests(unittest.TestCase):
         self.assertNotIn(0x23, [c["source"] for c in report["claims"]])
 
 
+class ClockStepTests(unittest.TestCase):
+    def test_clock_jump_fixture_warns(self):
+        report = run("clock-jump")
+        self.assertGreaterEqual(report["backward_steps"], 1)
+        self.assertTrue(report["warnings"])
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.main([str(FIXTURES / "clock-jump.candump")])
+        self.assertIn("WARNING", buf.getvalue())
+
+    def test_small_backward_step_warns(self):
+        lines = ["(1.0) can0 0DF50B23#00B30400000000FF", "(2.0) can0 0DF50B23#00B30400000000FF",
+                 "(1.5) can0 0DF50B23#00B30400000000FF", "(2.5) can0 0DF50B23#00B30400000000FF"]
+        report = cp.profile(lines)
+        self.assertEqual(report["backward_steps"], 1)
+        self.assertTrue(report["warnings"])
+
+    def test_clean_capture_has_no_warning(self):
+        self.assertEqual(run("baseline")["warnings"], [])
+
+    def test_silent_claimer_note_says_seen_in_capture(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            cp.main([str(FIXTURES / "no-name-source.candump")])
+        self.assertIn("no address claim seen in this capture", buf.getvalue())
+        self.assertIn("PGN 59904", buf.getvalue())
+
+
 class RobustnessTests(unittest.TestCase):
     def test_bad_lines_are_counted(self):
         lines = ["garbage", "(1.0) can0 123#00", "(1.0) can0 18EEFF23#E9032022008200", "", "(2.0) can0 18EEFF23#E903202200820000"]
