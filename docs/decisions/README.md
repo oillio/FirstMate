@@ -33,6 +33,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Transmit only the standard NMEA 2000 alert messages. Send no other message type on the bus. A failure to transmit on the bus must not stop or delay the local alarm. |
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | When the repository and another copy differ, the repository is correct. Put the results of a design chat into the repository through a pull request. |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Put each project rule in AGENTS.md, not in a tool-specific file. Put a rule that must have zero exceptions in CI. |
+| [0005](0005-implementation-languages.md) | Implementation languages | Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python. The alarm path is critical CORE: never put TypeScript or Python code in it. A new language needs a new ADR. |
 <!-- adr-rules:end -->
 
 ## What needs review
@@ -50,7 +51,7 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Accepted | One-way |
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | Accepted | Two-way |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Accepted | Two-way |
-| [0005](0005-implementation-languages.md) | Implementation languages | Proposed | One-way |
+| [0005](0005-implementation-languages.md) | Implementation languages | Accepted | One-way |
 | [0006](0006-data-plane-approach.md) | Data plane: Signal K or own decoder | Proposed | One-way |
 | [0007](0007-raw-bus-recording-format.md) | Raw bus recording format | Proposed | Two-way |
 | [0008](0008-onboard-host-and-can-interface.md) | Onboard host and CAN interface | Proposed | Two-way for the recorder |

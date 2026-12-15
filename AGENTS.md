@@ -8,7 +8,7 @@ This file is the single source of agent instructions. Tool-specific files (for e
 
 First Mate is a safety-critical, advisory AI system for a sailing catamaran. A wrong output can put people at sea in danger. Treat reliability, failure modes, and human oversight as first-order concerns.
 
-Current phase: planning. There is no runtime code. The implementation language is not chosen ([ADR-0005](docs/decisions/0005-implementation-languages.md)).
+Current phase: planning. There is no runtime code. Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else. The rest of the stack is not chosen.
 
 ## 2. Hard rules
 
@@ -28,7 +28,7 @@ Read [docs/principles.md](docs/principles.md) before you propose a design change
 
 ## 3. Decision status
 
-- `[STACK]`: depends on the stack decision. The stack is not chosen.
+- `[STACK]`: depends on a stack decision that is still open (for example ADR-0006). The languages are set (ADR-0005).
 - `[VERIFY]`: depends on a fact that nobody has confirmed.
 - `[ABOARD]`: only the skipper can answer it, on the boat.
 
@@ -154,7 +154,7 @@ Board columns follow the state labels: `ready` is "Ready", `claimed` is "In prog
 | `make adr-index` | Rebuilds the ADR index and the "Current rules" section in `docs/decisions/README.md` |
 | `make hooks` | Installs the git hooks. Run once per clone. Needs `jq`. |
 
-Language-specific commands come with ADR-0005.
+Language-specific commands come with the first code in each language (ADR-0005).
 
 ## 8. Repository map
 
@@ -168,5 +168,5 @@ Language-specific commands come with ADR-0005.
 | `docs/aboard/` | Checklists for work on the boat |
 | `eval/` | Eval suites and the seeded-defect catalogue |
 | `tools/` | Repository tools and the bus recorder |
-| `src/` | Runtime code (empty until ADR-0005 is accepted) |
+| `src/` | Runtime code (empty until the first CORE code; hard rule 9) |
 | `.agents/` | Role and prompt files for any agent |
