@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: open. The Coordinator updates this file while the work runs.
+Status: open. The Coordinator updates this file while the work runs (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
