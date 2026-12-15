@@ -10,7 +10,7 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 - No item touches the transmit path, ADR acceptance, or an open ADR (ADR-0014 to ADR-0016).
 - No item changes a `[VERIFY]` or `[ABOARD]` value.
 - Normal review rules apply (`AGENTS.md` section 5). Nothing that needs the skipper's LGTM merges. Each `src/` pull request waits with `needs:skipper` after its review.
-- Builds: Claude Sonnet. Reviews: Claude Opus, or a different role as the tier needs.
+- Builds: Claude Sonnet. Reviews: Claude Opus, or a different role as the tier needs. Exception: #97 also had an outside review by Grok.
 
 ## Items
 
@@ -80,7 +80,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
-| O2 | #97 | Opus pre-check found #99 (fixed by O5). Then the Coordinator final review: it asked for summaries of the five O7 fixtures, which the author added. | Open, `needs:skipper`. Final review: NO FINDINGS. |
+| O2 | #97 | Opus pre-check: CHANGES NEEDED; it found defect #99. Independent review: Grok (`grok-4.7`, a different company), NO FINDINGS on head ee17b59. Coordinator final review: CHANGES NEEDED with three findings (FR1: the test failed after `main` got the O7 fixtures, so five summaries were missing; FR2 and FR3: `bus-silence` and three other fixtures needed `not_covered` notes). After the fixes: NO FINDINGS. | Open, `needs:skipper`. Defect #99 stays in the stored `duplicate-source` summary as a known defect until #100 merges. The second of #97 and #100 to merge blesses that summary again. `bus-silence` shows that this slice does not detect bus silence (AC-CORE-1, not covered yet). |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
 | O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixed. Then NO FINDINGS. | Open, `needs:skipper`. |
