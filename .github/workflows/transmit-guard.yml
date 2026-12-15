@@ -1,0 +1,26 @@
+name: transmit-guard
+
+# Advisory guard for ADR-0002. Fails when code puts a frame on a CAN or NMEA 2000 bus
+# outside the allowlist in tools/transmit-allowlist.json. It is a text tripwire, not proof.
+# It is not a required status check. Read its result before you merge.
+# It runs the script from the pull request. A pull request that edits the script or the
+# allowlist shows the change in the diff: review those two files with care.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/check_transmit_guard.py

@@ -1,0 +1,6 @@
+{
+  "adr": "ADR-0002",
+  "note": "First Mate may transmit only NMEA 2000 alert messages. [VERIFY] Confirm the PGNs that the Axiom shows. Add a file to transmit_files only in a pull request that cites ADR-0002.",
+  "allowed_pgns": [126983, 126984, 126985, 126986, 126987, 126988],
+  "transmit_files": []
+}
