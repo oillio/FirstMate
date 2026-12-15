@@ -61,7 +61,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   [VERIFY] These numbers come from the NMEA 2000 database that canboat uses. Check each one in the canboat PGN list before you write the answer.
 - Look for: a PGN that is in Q08-B and not in Q08-A, or one that runs faster. Write the source address of each. Use the NAME of that source (step 1) to name the device.
 - Engine hours: the table shows only that PGN 127489 is present. It does not show the value. Read the value with the decoder (step 4) or from the engine panel, and say which one you used.
-- Answer goes to: `docs/aboard/equipment.md`, under Q-03. Write the PGN list, the source, the capture name, and the date.
+- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-03. Write the PGN list, the source, the capture name, and the date.
 
 ## Step 4: Q-09, which messages decode, which are proprietary
 
@@ -72,18 +72,21 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   cd src/core/dataplane
   cargo run --bin dp-replay -- <path to C>.candump > /dev/null
   ```
-  The last line of the output, on stderr, shows `unknown_pgn`, `decode_errors`, `reassembly_errors`, and `short_frames`. A capture that holds frames of an unknown PGN raises `unknown_pgn`. Proprietary PGNs are in that count.
+  The last line of the output, on stderr, shows `unknown_pgn`, `decode_errors`, `unmapped`, `reassembly_errors`, and `short_frames`.
+  - `unknown_pgn`: messages with a PGN that canboat does not know.
+  - `unmapped`: messages that decode, but that the data plane does not use yet. These are PGNs that decode.
+  - A proprietary PGN that canboat knows can decode. Then it is in `unmapped`, not in `unknown_pgn`. [VERIFY] Not tested on a proprietary frame. Count both counters.
 - Limit of the counters: they give a count, not the PGN number. To list the PGNs, compare the PGN table of part 1 with the canboat PGN database (pinned version, ADR-0006). A PGN that is not in the database is unknown. A PGN in the database with a manufacturer code in its name is proprietary. [STACK] [VERIFY] The canboat `analyzer` tool can do this. Its use is not tested here.
 - Look for:
   - Raymarine proprietary PGNs. ADR-0006 names PGN 65288 as the Raymarine alarm message.
   - A non-zero `reassembly_errors`. Look for a fast-packet PGN that the profile tool does not know (J2).
   - A non-zero `decode_errors`. Keep the capture and open an issue.
-- Answer goes to: `docs/aboard/equipment.md`, under Q-09. Write two lists: decodes, and does not decode. Add the counters of each capture.
+- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-09. Write two lists: decodes, and does not decode. Add the counters of each capture.
 - A PGN list gives no meaning to a proprietary PGN. Do not guess what it carries.
 
 ## Step 5: Q-10, does the Axiom send radar target data on the bus?
 
-- Input: the profile of Q08-A and Q08-C (instruments on, radar on).
+- Input: the profile of Q08-A and Q08-C (instruments on). RUNBOOK 8.1 does not say that the radar was on. Read "Devices on" in the side file. Use a capture only if the radar was on.
 - Command: none more. The profile shows the PGNs and their sources.
 - Look for:
   - The source address of the Axiom. Use the NAME table (step 1) and the device list from the day-one checklist.
@@ -91,7 +94,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   - The PGNs that canboat lists for AIS targets (129038 to 129041, 129793, 129794, 129809, 129810). A radar target that the Axiom shows as an AIS-like target can use them. [VERIFY]
   - Proprietary PGNs (step 4) from the Axiom or the radar.
 - Make sure the radar was on and had targets in view during the capture. If not, the answer is "not seen in this capture". It is not "no".
-- Answer goes to: `docs/aboard/equipment.md`, under Q-10. Say "seen", "not seen in this capture", or "unknown proprietary traffic". Name the capture and say whether the radar had targets.
+- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-10. Say "seen", "not seen in this capture", or "unknown proprietary traffic". Name the capture and say whether the radar had targets.
 - Do not write the answer as a decision for the hazard lookout. That is a later decision.
 
 ## Step 6: Q-11, which alert PGNs does the Axiom show and sound
