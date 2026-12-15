@@ -34,7 +34,7 @@ After the captures, follow `docs/aboard/week1-capture-analysis.md` to turn them 
 
 ## Week 1: equipment facts
 
-Answer Q-01 to Q-07 and Q-09 to Q-11. Put each answer in `docs/aboard/equipment.md` with a photo where possible.
+Answer Q-01 to Q-07 and Q-09 to Q-11. Put each answer in the private vessel profile repository (`firstmate-vessel-<boat>`), with a photo where possible. Not in this repository (hard rule 8, ADR-0011).
 
 ## Back up
 
