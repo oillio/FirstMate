@@ -6,11 +6,11 @@
   "interface": "can0",
   "start_time": 1800000000.0,
   "frame_count": 206,
-  "fault": "Three values outside the physical range: depth 20 km, depth error code, latitude over 90 degrees.",
-  "expected_detection": "A plausibility check rejects each value and marks it with a quality flag. It does not use the value.",
-  "supports_seeded_defects": [
-    "SD-05",
-    "SD-09"
+  "fault": "Three values outside the physical range: depth 20 km, depth out-of-range value (canboat OutOfRangeValue), latitude over 90 degrees.",
+  "expected_detection": "Each value is flagged invalid, raises a warning, and is not shown as valid (CORE-DP-09).",
+  "requirements": [
+    "CORE-DP-09"
   ],
+  "supports_seeded_defects": [],
   "description": "Baseline plus three out-of-range frames at 30.5 s, 31.5 s and 32.5 s."
 }

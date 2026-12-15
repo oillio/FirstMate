@@ -8,6 +8,7 @@
   "frame_count": 203,
   "fault": "none",
   "expected_detection": "No fault. A detector must raise no alarm.",
+  "requirements": [],
   "supports_seeded_defects": [],
   "description": "Healthy bus for 60 s. Use it as the control for every other fixture."
 }

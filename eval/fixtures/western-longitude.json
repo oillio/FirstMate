@@ -7,9 +7,12 @@
   "start_time": 1800000000.0,
   "frame_count": 61,
   "fault": "Position with a negative (western) longitude and a positive (northern) latitude.",
-  "expected_detection": "Decoded latitude stays north. Decoded longitude stays west. No sign mix-up.",
+  "expected_detection": "Decoded latitude is N and decoded longitude is W (CORE-PRN-08). No sign mix-up.",
+  "requirements": [
+    "CORE-PRN-08"
+  ],
   "supports_seeded_defects": [
     "SD-04"
   ],
-  "description": "Constant position near the Strait of Gibraltar (invented). Checks the sign of each axis."
+  "description": "Constant invented position in the mid-Atlantic. Checks the sign of each axis."
 }

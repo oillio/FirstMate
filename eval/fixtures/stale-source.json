@@ -7,9 +7,10 @@
   "start_time": 1800000000.0,
   "frame_count": 163,
   "fault": "The depth source stops at t+20 s. The device stays claimed.",
-  "expected_detection": "Depth value is stale after its maximum age. Raise a stale-data state. Do not show the last depth as current.",
-  "supports_seeded_defects": [
-    "SD-09"
+  "expected_detection": "The depth value is flagged stale after its maximum age. No consumer uses it (CORE-DP-10).",
+  "requirements": [
+    "CORE-DP-10"
   ],
+  "supports_seeded_defects": [],
   "description": "Depth frames stop at 20 s. Position and AIS go on."
 }

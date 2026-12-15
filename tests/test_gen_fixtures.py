@@ -123,7 +123,7 @@ class ContentTests(unittest.TestCase):
     def test_gps_single_bad_fix(self):
         sc = scenario("gps-single-bad-fix")
         lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
-        outliers = [v for v in lats if abs(v - 461_500_000) > 100_000]
+        outliers = [v for v in lats if abs(v - round(g.MID_LAT * 1e7)) > 100_000]
         self.assertEqual(len(outliers), 1)
 
     def test_all_frames_are_valid_can(self):
@@ -140,10 +140,30 @@ class OutputTests(unittest.TestCase):
         self.assertEqual(len(paths), 2 * len(g.SCENARIOS))
         manifest = json.loads((out / "stale-source.json").read_text())
         self.assertTrue(manifest["synthetic"])
-        self.assertEqual(manifest["supports_seeded_defects"], ["SD-09"])
+        self.assertEqual(manifest["supports_seeded_defects"], [])
+        self.assertEqual(manifest["requirements"], ["CORE-DP-10"])
         lines = (out / "baseline.candump").read_text().splitlines()
         self.assertEqual(len(lines), json.loads((out / "baseline.json").read_text())["frame_count"])
         g.parse_line(lines[0])
+
+    def test_requirement_ids_exist(self):
+        text = "\n".join(p.read_text() for p in (ROOT / "docs/requirements").glob("*.md"))
+        for sc in g.build(1):
+            for rid in sc.requirements:
+                self.assertIn(f"- {rid}.", text, rid)
+
+    def test_defect_listed_only_for_its_own_fixture(self):
+        listed = {s.name: s.supports for s in g.build(1) if s.supports}
+        self.assertEqual(listed, {"silent-integration": ["SD-09"], "western-longitude": ["SD-04"],
+                                  "gps-single-bad-fix": ["SD-05"]})
+
+    def test_position_is_far_from_land(self):
+        for _, cid, d in scenario("baseline").frames:
+            if pgn_of(cid) == g.PGN_POSITION_RAPID:
+                lat = int.from_bytes(d[0:4], "little", signed=True) / 1e7
+                lon = int.from_bytes(d[4:8], "little", signed=True) / 1e7
+                self.assertAlmostEqual(lat, g.MID_LAT, delta=0.01)
+                self.assertAlmostEqual(lon, g.MID_LON, delta=0.01)
 
     def test_every_sd_is_covered_or_explained(self):
         catalogue = (ROOT / "eval/seeded-defects/README.md").read_text()

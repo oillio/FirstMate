@@ -7,7 +7,10 @@
   "start_time": 1800000000.0,
   "frame_count": 143,
   "fault": "The depth device claims an address but never sends a value.",
-  "expected_detection": "A claimed device with no values for a set time is reported as a fault, not as normal.",
+  "expected_detection": "Loss of an input raises its own alarm (CORE-AB-10).",
+  "requirements": [
+    "CORE-AB-10"
+  ],
   "supports_seeded_defects": [
     "SD-09"
   ],
