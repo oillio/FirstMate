@@ -8,7 +8,7 @@ Goal: start the raw bus recording on the first day, and answer the questions in 
 
 1. Photograph the NMEA 2000 backbone: terminators, power insertion point, free T-pieces.
 2. Find the house DC voltage and a free fused circuit at the navigation station (Q-13).
-3. Write down every device on the bus that the Axiom lists (Q-02, Q-05, Q-06).
+3. Write down every device on the bus that the Axiom lists (Q-02, Q-05, Q-06), in the vessel profile.
 
 CAUTION: Connect the recorder only to a free T-piece or drop. Do not remove a terminator. Do not power the recorder from the bus unless you know the bus power budget.
 
