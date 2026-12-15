@@ -7,9 +7,14 @@ Research inputs. They are not requirements. A requirement that comes from resear
 | zora-teardown.md | Teardown of iNav4U Zora, with 246 sources (Fable, 18 Nov 2026; checked against the live guide 15 Dec 2026) | Moved 7 Dec 2026 from the claude.ai Project doc "Zora taredown" |
 | first-project-options.md | Options study: anchor watch against five other first projects, for the roadmap review (13 Dec 2026) | DRAFT. Chooses nothing. |
 | signalk-gap-analysis.md | Gap analysis: each CORE requirement against Signal K server 2.38.0 and its plugins, for ADR-0006 (13 Dec 2026) | DRAFT. Chooses nothing. |
+<<<<<<< HEAD
 | signalk-read-only-input.md | Study: how Signal K can read NMEA 2000 with no way to transmit (OQ-CS-8, #86). Methods table, with sources (15 Dec 2026) | DRAFT. Chooses nothing. |
+=======
+| n2k-network-management-facts.md | Public-source facts for ADR-0016: network management PGNs, Option C products, library defaults, plotter heartbeat behaviour (15 Dec 2026) | DRAFT. Chooses nothing. |
+>>>>>>> origin/main
 | anthropic-guidance-summary.md | Summary of Anthropic guidance for agents, prompts, and Claude Code (11 Nov 2026) | Moved from the claude.ai Project doc `claude/anthropic-guidance-summary.md` |
 | dev-wiki-design.md | Design for the developer knowledge store (Dev Wiki, v0.1) | Superseded in part by ADR-0012 |
 | sailing-wiki-boundary.md | Boundaries for a sailing knowledge store, and how the app may use it (v0.2) | Superseded in part by ADR-0012 |
+| core-host-facts.md | Public facts for the options in ADR-0014 (CORE host): boards, industrial boxes, GX device, update tools, listen-only CAN (15 Dec 2026) | DRAFT. Chooses nothing. |
 
 When you move a file, keep the text the same. Add one line at the top with the source and the date of the move.
