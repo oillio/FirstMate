@@ -8,5 +8,7 @@ Research inputs. They are not requirements. A requirement that comes from resear
 | first-project-options.md | Options study: anchor watch against five other first projects, for the roadmap review (13 Dec 2026) | DRAFT. Chooses nothing. |
 | signalk-gap-analysis.md | Gap analysis: each CORE requirement against Signal K server 2.38.0 and its plugins, for ADR-0006 (13 Dec 2026) | DRAFT. Chooses nothing. |
 | anthropic-guidance-summary.md | Summary of Anthropic guidance for agents, prompts, and Claude Code (11 Nov 2026) | Moved from the claude.ai Project doc `claude/anthropic-guidance-summary.md` |
+| dev-wiki-design.md | Design for the developer knowledge store (Dev Wiki, v0.1) | Superseded in part by ADR-0012 |
+| sailing-wiki-boundary.md | Boundaries for a sailing knowledge store, and how the app may use it (v0.2) | Superseded in part by ADR-0012 |
 
 When you move a file, keep the text the same. Add one line at the top with the source and the date of the move.
