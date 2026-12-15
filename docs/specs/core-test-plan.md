@@ -33,7 +33,7 @@ Source: requirements section 3, AC-CORE-1 to AC-CORE-13.
 
 | ID | Part | Phase | Test kind | Input | Pass condition | Blocked by | Status |
 |---|---|---|---|---|---|---|---|
-| AC-CORE-1 | P3, P5, P6 | 3 | fault injection | Cases generated from the input declarations of each armed rule. Fixtures: `stale-source`, `out-of-range`, `silent-integration`. Missing: bus silence, see section 5. | "For each input of each armed rule, stop the input, make it stale, and make it implausible. Each case raises the correct alarm. Pass rate: 100%." | OQ-CORE-4 (maximum ages), OQ-CORE-3 | Not written |
+| AC-CORE-1 | P3, P5, P6 | 3 | fault injection | Cases generated from the input declarations of each armed rule. Fixtures: `stale-source`, `out-of-range`, `silent-integration`, `bus-silence`, `stale-each-input`, `implausible-each-input`. Missing: the other input types, see section 5. | "For each input of each armed rule, stop the input, make it stale, and make it implausible. Each case raises the correct alarm. Pass rate: 100%." | OQ-CORE-4 (maximum ages), OQ-CORE-3 | Not written |
 | AC-CORE-2 | P6, P12 | 3 | hardware-in-loop | Real P12 and sounder 2. Host power removed. | "Remove host power. Sounder 2 sounds within the watchdog time." The watchdog time is [VERIFY]. | OQ-CORE-4, OQ-CS-6 | Not written |
 | AC-CORE-3 | P6 | 3 | unit | Alarm event, then a clear event. No acknowledgement. | "A latched alarm stays after its condition clears, until a person acknowledges it." | OQ-CORE-2 (what is a "safety alarm") | Not written |
 | AC-CORE-4 | P10, P2, P6, P7 | 3 | replay | Any fixture, with a live alarm bus present. | "With replay running, no replayed value reaches the live alarm bus." Also: a replay process does not open the sounder, the transmit socket, or the live journal (B7). | OQ-CS-1 | Not written. `pipeline.rs` test `live_origin_is_not_replay` checks the origin flag only. It is not AC-CORE-4 evidence. |
@@ -57,7 +57,7 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | AC-CS-2 (proposed) | P7 | 3 | unit, fault injection | Every P7 code path. Off switch set. Transmit path blocked. | P7 "sends only allowlisted messages." With the off switch set, "P7 sends nothing, and the local alarm still sounds." With the path blocked, "the local alarm sounds with no added delay". The delay limit is [VERIFY]. | OQ-CORE-1 (allowlist), OQ-CS-7 | Not written |
 | AC-CS-3 (proposed) | P6 | 3 | fault injection | One alarm in each state (active, silenced, cleared not acknowledged). Stop CORE. Start it. | "Each alarm comes back in the same state (CORE-AB-17)." | OQ-CS-4 | Not written |
 | AC-CS-4 (proposed) | P3 | 2 | replay | Fixture `clock-jump` (+3600 s, then -7200 s). | "No stale value becomes fresh. CORE logs each change (CORE-DP-18)." | none | Partial. `pipeline.rs` tests `wall_clock_jump_back_does_not_refresh_a_value_dp18` and `stale_value_stays_stale_after_the_log_clock_steps_back_m1` cover the age. No test covers the log entry. |
-| AC-CS-5 (proposed) | P3 | 2 | replay | Preferred GNSS source stops. Missing: a two-source GNSS fixture, see section 5. | "Position, COG, SOG, and GNSS time all switch to one source together, with an audible warning (CORE-DP-05, CORE-DP-07)." | OQ-CORE-4 | Not written |
+| AC-CS-5 (proposed) | P3 | 2 | replay | Preferred GNSS source stops. Fixture: `gnss-failover`. | "Position, COG, SOG, and GNSS time all switch to one source together, with an audible warning (CORE-DP-05, CORE-DP-07)." | OQ-CORE-4 | Not written |
 | AC-CS-6 (proposed) | P6 | 3 | unit | A third-party alarm, then a clear from the same party. | "The CORE alarm stays latched until a person acknowledges it (CORE-AB-18)." | OQ-CORE-2 | Not written |
 | AC-CS-7 (proposed) | P2 | 2 | unit | Values from an address with no address claim. | "Values ... do not reach P3 (CORE-DP-15)." | none | Exists. `src/core/dataplane/tests/pipeline.rs`, `value_before_claim_is_rejected_dp15`. |
 | AC-CS-8 (proposed) | CI | 3 | unit | Rust lint run on a sample with `unwrap`, `expect`, `panic`, and `unsafe`. | "CI fails on `unwrap`, `expect`, or `panic` in the alarm path, and on `unsafe` outside the reviewed list (ADR-0005)." | The exact lint set comes with the first CORE code (core.md section 3.4) | Not written |
@@ -86,18 +86,16 @@ An eval is a suite. It reuses the rows above. The floor is the pass rate in `cor
 
 ## 5. Fixtures that are missing
 
-Do not build these fixtures in the pull request that adds this plan. A fixture in `eval/fixtures/` is a `candump` file and a `.json` file. `tools/gen_fixtures.py` makes the synthetic ones. Fixtures that are not a bus recording are harness inputs, and the line says so.
+Do not build these fixtures in the pull request that adds this plan. Fixtures that were built later move to the list of existing fixtures. A fixture in `eval/fixtures/` is a `candump` file and a `.json` file. `tools/gen_fixtures.py` makes the synthetic ones. Fixtures that are not a bus recording are harness inputs, and the line says so.
 
-Existing fixtures: `baseline`, `clock-jump`, `duplicate-source`, `flood`, `gps-single-bad-fix`, `out-of-range`, `silent-integration`, `stale-source`, `western-longitude`. All are synthetic.
+Existing fixtures: `baseline`, `bus-silence`, `clock-jump`, `duplicate-source`, `flood`, `gnss-failover`, `gps-single-bad-fix`, `implausible-each-input` (wind and SOG only), `no-name-source`, `out-of-range`, `silent-integration`, `stale-each-input` (wind and SOG only), `stale-source`, `western-longitude`. All are synthetic. The wind and SOG frame layouts follow the public canboat description [VERIFY] against the decoder (ADR-0006).
 
 | Missing fixture | Fault it needs | Rows that need it |
 |---|---|---|
-| `bus-silence` | All frames stop for more than the bus silence limit (5 s [VERIFY]), with no bus-off state | AC-CORE-1, Eval: fault injection |
 | `bus-off` | CAN error counters rise, then the interface goes "bus off". This may need a harness, not a file. | AC-CORE-1 |
-| `stale-each-input` and `implausible-each-input` | One stale and one implausible case for each input type in core.md section 4 (position, heading, depth, wind, battery, tank, AIS). Today only depth is covered. | AC-CORE-1 |
-| `gnss-failover` | Two GNSS sources. The preferred one stops. Then it returns and stays stable. | AC-CS-5, CORE-DP-05 to CORE-DP-07 |
+| `stale-each-input` and `implausible-each-input` (rest) | One stale and one implausible case for the input types in core.md section 4 that the built fixtures do not cover: position, heading, battery, tank, AIS. The built fixtures cover wind, SOG (and depth, in `stale-source` and `out-of-range`). | AC-CORE-1 |
+| `gnss-failover-stable-period` | Two GNSS sources. The preferred one stops, returns, and stays stable for the full period of CORE-DP-06 (default 3 minutes). `gnss-failover` is 60 s long and cannot test this. | CORE-DP-06 |
 | `gnss-jump` | Position and SOG jump past the vessel-profile limit on one source | AC-CORE-1, CORE-DP-09 |
-| `no-name-source` | Frames from an address with no address claim (a file version of the existing unit test) | AC-CS-7 |
 | `radar-standby` | A radar that claims an address and reports standby, with no targets | SD-10 |
 | `replay-to-print` | A short recording with stale, invalid, and replayed values, and a stored expected print result | AC-CORE-10, AC-CORE-11, AC-CS-9 |
 | `passage-plan-four-hemispheres` | A seeded plan with waypoints in N/S and E/W combinations. A harness input, not a bus recording. | AC-CORE-12, SD-04 |
