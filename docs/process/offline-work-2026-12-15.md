@@ -19,7 +19,7 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 | O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | Started |
 | O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | Started |
 | O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Started |
-| O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Started |
+| O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
 
 Not chosen, and why:
 
@@ -44,7 +44,7 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 | B1 | O2 | The expected replay summaries use the `[VERIFY]` placeholder limits in `limits.rs`. | Nothing to throw away. Bless the summaries again when the skipper sets the limits (OQ-CORE-4). |
 | B2 | O2 | PGNs that the slice does not decode (position, AIS) show only as counts. | Nothing to throw away. The summaries grow when the slice decodes more. |
 | B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
-| C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. No new number. | Revert one paragraph in `docs/specs/core.md`. |
+| C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. At start, P6 rebuilds from the newest complete snapshot and the entries after it. No new number. | Revert the B9 paragraph change of #94 in `docs/specs/core.md`. |
 | D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
 | D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
 
@@ -57,7 +57,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O1 | | | |
 | O2 | | | |
 | O3 | | | |
-| O4 | | | |
+| O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
 
