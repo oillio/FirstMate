@@ -509,6 +509,10 @@ fn every_not_covered_fixture_says_so() {
         "gps-single-bad-fix",
         "western-longitude",
         "out-of-range",
+        "bus-silence",
+        "gnss-failover",
+        "stale-each-input",
+        "implausible-each-input",
     ] {
         assert!(!not_covered(name).is_empty(), "{name}");
     }
