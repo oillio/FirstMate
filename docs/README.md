@@ -5,6 +5,7 @@ The repository is the single source of truth for this project ([ADR-0003](decisi
 | Folder | Content | Who changes it |
 |---|---|---|
 | [roadmap.md](roadmap.md) | Plan and phases | Skipper ratifies |
+| [principles.md](principles.md) | Design principles. Status: DRAFT. Read before a design change. | Pull request. The skipper ratifies each principle. |
 | [requirements/](requirements/) | Requirements with stable IDs | Pull request, independent review |
 | [decisions/](decisions/) | ADRs. Accepted ADRs do not change. | Pull request. The skipper's LGTM accepts an ADR. |
 | [specs/](specs/) | Agent Specifications, one per subsystem | Architect drafts, independent review. Skipper approves when runtime code starts. |
