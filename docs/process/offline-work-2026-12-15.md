@@ -28,7 +28,7 @@ Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 |---|---|---|---|---|---|
 | O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | Started |
 | O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Started |
-| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | PR #105 open |
+| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Merged |
 | O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
 
 Not chosen, and why:
@@ -79,7 +79,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
 | O6 | | | |
 | O7 | | | |
-| O8 | | | |
+| O8 | #105 | Opus verifier, 3 rounds, then NO FINDINGS. The review overturned I1. | Merged 15 Dec. AC-CORE-4 is phase 3 in core.md section 11. The test plan rows for AC-CORE-4 and the replay interlock eval are phase 3, parts P10, P2, P6, P7. #98 closed. |
 | O9 | #106 | Opus verifier, 2 rounds, then NO FINDINGS | Merged 15 Dec. `make check` counts only rows under "Test rows" headings. |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
