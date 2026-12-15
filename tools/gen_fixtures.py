@@ -2,7 +2,7 @@
 """Make synthetic NMEA 2000 replay fixtures in SocketCAN candump log format (ADR-0007).
 
 The fixtures are synthetic. They are not recordings of a real bus.
-Every value is invented. The tool is deterministic: the same seed gives the same bytes.
+Every value is invented. The tool reads no clock and no network. It is deterministic: the same seed gives the same bytes.
 
 Each scenario writes two files:
   <name>.candump   frames, one per line: (<unix time>) <interface> <CAN ID>#<data>
