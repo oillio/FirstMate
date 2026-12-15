@@ -66,4 +66,7 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Accepted | One-way (it sets the shape of all code and data) |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Accepted | Two-way |
 | [0013](0013-guard-files-and-approval-guard.md) | Guard files and approval guard | Deferred | Two-way |
+| [0014](0014-core-host.md) | CORE host | Proposed | One-way |
+| [0015](0015-user-interface-language.md) | User interface language and platform | Proposed | Two-way for the first screens |
+| [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Proposed | One-way |
 <!-- adr-index:end -->
