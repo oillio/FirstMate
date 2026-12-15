@@ -19,6 +19,7 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 | O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open |
 | O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open |
 | O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Merged |
+| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | Started |
 | O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
 
 Not chosen, and why:
@@ -45,6 +46,7 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 | B2 | O2 | PGNs that the slice does not decode (position, AIS) show only as counts. | Nothing to throw away. The summaries grow when the slice decodes more. |
 | B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
 | C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. At start, P6 rebuilds from the newest complete snapshot and the entries after it. No new number. | Revert the B9 paragraph change of #94 in `docs/specs/core.md`. |
+| E1 | O5 | When a second NAME claims a held address and the holder still has a fresh value, the address is ambiguous until a device moves, sends "cannot claim", or the holder claims again. Values from it are rejected. A silent holder keeps today's rule. No new number. | Revert the ambiguous state in `claims.rs` and its tests. |
 | D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
 | D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
 
@@ -57,9 +59,10 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
 | O2 | #97 | | |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
+| O5 | | | |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
 
-- O1 and O2 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
-- Answer A1 and A2 when you review O1. They are the only assumptions that change behaviour. A3 does not apply.
+- O1, O2 and O5 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
+- Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
