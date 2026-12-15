@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: open again for batch 3 (20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
+Status: open for batches 3 and 4 (from 20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -105,10 +105,10 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Started |
-| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | Started |
-| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Started |
-| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Started |
+| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | PR #117 open |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116 open |
+| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | PR #119 open |
+| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | PR #118 open |
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
@@ -123,7 +123,37 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O11 | | | |
-| O12 | | | |
-| O13 | | | |
-| O14 | | | |
+| O11 | #117 | Opus verifier, in progress | Open |
+| O12 | #116 | Opus verifier, in progress | Open |
+| O13 | #119 | Not yet | Open |
+| O14 | #118 | Not yet | Open |
+
+## Batch 4 (started 15 Dec, 23:05 UTC)
+
+The skipper said to keep working with any assumptions needed, until the skipper says stop (project chat, 21:21 UTC). Batch 4 has no `src/` work. It prepares the first week aboard and gives research input for open questions.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | Started |
+| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Started |
+| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Started |
+| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Started |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| P1 | O15 | Copied address claims keep their timestamps, before the first frame of the cut. | Change the copy rule in the tool. |
+| P2 | O15 | A cut over 1 MiB is refused unless forced. | Change one constant. |
+| P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
+| Q1 | O16 | The captures exist as RUNBOOK part 8 names them, with side files. | Edit the file names in the checklist. |
+| Q2 | O16 | Each answer goes to its existing question or issue. | Nothing to throw away. |
+| R1 | O17 | The goal is CORE-DP-16 and core.md B5. ADR-0006 does not change. | Nothing to throw away. |
+| R2 | O17 | Facts are for the Signal K versions current on the day of the research. | Check again on a new version. |
+| S1 | O18 | The heartbeat is a simple electrical signal; the exact link is `[STACK]`. | Redo the rows that depend on the link. |
+| S2 | O18 | An independent 12 V or 24 V DC supply is available. | Redo the power rows. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O15 | | | |
+| O16 | | | |
+| O17 | | | |
+| O18 | | | |
