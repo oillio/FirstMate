@@ -59,7 +59,12 @@ SEND = [
 ]  # fmt: skip
 # A CAN, NMEA 2000, or gateway library. Needs a listing in transmit_files or receive_only_files.
 LIBRARY = [
-    ("can library", r"^\s*(?:import\s+can\b|from\s+can\b|import\s+can\.|use\s+socketcan|use\s+embedded_can|extern\s+crate\s+(?:socketcan|embedded_can))|\bsocketcan\b|\bembedded[-_]can\b|\bpython-can\b|\bcanboat\w*|\bnmea2000\b"),
+    (
+        "can library",
+        r"^\s*(?:import\s+can\b|from\s+can\b|use\s+(?:socketcan|embedded_can)\b|extern\s+crate\s+(?:socketcan|embedded_can))"
+        r"|^\s*(?:socketcan|embedded[-_]can)\s*=|\b(?:socketcan|embedded_can)::|canboatjs|@canboat/|[\"']socketcan[\"']"
+        r"|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
+    ),
     ("can frame constructor", r"\bCan(?:Data|Fd|Remote|Error)?Frame\b|\bcan\.Message\b|\bMessage\s*\(\s*arbitration_id"),
     ("gateway library or format", r"actisense|\bngt-?1|\byd(?:nu|wg|gw)|\bPDGY|\bYDRAW|\bYDGW"),
     ("serial port", r"\bserial\.Serial\b|\bserialport\b|\btokio_serial\b|\bserialport::|\bpyserial\b"),

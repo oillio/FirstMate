@@ -13,3 +13,4 @@ exclude = ["tools/check_adr_approval.py"]
 [lint.per-file-ignores]
 # Long regular expressions. One pattern for each line is easier to review.
 "tools/check_transmit_guard.py" = ["E501"]
+"tools/gen_fixtures.py" = ["E501"]

@@ -97,12 +97,16 @@ class ContentTests(unittest.TestCase):
         raws = [int.from_bytes(d[1:5], "little") for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_DEPTH]
         self.assertIn(2_000_000, raws)
         self.assertIn(0xFFFFFFFE, raws)
-        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        lats = [
+            int.from_bytes(d[0:4], "little", signed=True)
+            for _, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_POSITION_RAPID
+        ]
         self.assertTrue(any(v > 900_000_000 for v in lats))
 
     def test_clock_jump_breaks_monotonic_time(self):
         times = [f[0] for f in scenario("clock-jump").frames]
-        steps = [b - a for a, b in zip(times, times[1:])]
+        steps = [b - a for a, b in zip(times, times[1:], strict=False)]
         self.assertTrue(any(d > 3000 for d in steps))
         self.assertTrue(any(d < -3000 for d in steps))
 
@@ -122,7 +126,11 @@ class ContentTests(unittest.TestCase):
 
     def test_gps_single_bad_fix(self):
         sc = scenario("gps-single-bad-fix")
-        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        lats = [
+            int.from_bytes(d[0:4], "little", signed=True)
+            for _, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_POSITION_RAPID
+        ]
         outliers = [v for v in lats if abs(v - round(g.MID_LAT * 1e7)) > 100_000]
         self.assertEqual(len(outliers), 1)
 
@@ -154,8 +162,9 @@ class OutputTests(unittest.TestCase):
 
     def test_defect_listed_only_for_its_own_fixture(self):
         listed = {s.name: s.supports for s in g.build(1) if s.supports}
-        self.assertEqual(listed, {"silent-integration": ["SD-09"], "western-longitude": ["SD-04"],
-                                  "gps-single-bad-fix": ["SD-05"]})
+        self.assertEqual(
+            listed, {"silent-integration": ["SD-09"], "western-longitude": ["SD-04"], "gps-single-bad-fix": ["SD-05"]}
+        )
 
     def test_position_is_far_from_land(self):
         for _, cid, d in scenario("baseline").frames:

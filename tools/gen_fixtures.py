@@ -18,7 +18,6 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import struct
 import sys
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -126,8 +125,9 @@ class Scenario:
     requirements: list[str] = field(default_factory=list)
 
 
-def baseline_frames(rng: random.Random, depth_until: float = DURATION_S, gnss_until: float = DURATION_S,
-                    claim_depth: bool = True) -> list[Frame]:
+def baseline_frames(
+    rng: random.Random, depth_until: float = DURATION_S, gnss_until: float = DURATION_S, claim_depth: bool = True
+) -> list[Frame]:
     """A quiet, healthy bus: address claims, depth 1 Hz, position 1 Hz, one AIS target every 3 s."""
     frames: list[Frame] = []
     if claim_depth:
@@ -144,31 +144,45 @@ def baseline_frames(rng: random.Random, depth_until: float = DURATION_S, gnss_un
         if sec < gnss_until:
             frames.append(position_frame(t + 0.200, SA_GNSS, lat + sec * 1e-5, lon + sec * 1e-5))
         if sec % 3 == 0:
-            frames.extend(ais_class_b_frames(t + 0.300, SA_AIS, counter, 244000001, MID_LAT + 0.1 + sec * 1e-4, MID_LON - 0.1))
+            frames.extend(
+                ais_class_b_frames(t + 0.300, SA_AIS, counter, 244000001, MID_LAT + 0.1 + sec * 1e-4, MID_LON - 0.1)
+            )
             counter += 1
     return frames
 
 
 def sc_baseline(rng: random.Random) -> Scenario:
-    return Scenario("baseline", "none", "No fault. A detector must raise no alarm.", [],
-                    "Healthy bus for 60 s. Use it as the control for every other fixture.",
-                    baseline_frames(rng))
+    return Scenario(
+        "baseline",
+        "none",
+        "No fault. A detector must raise no alarm.",
+        [],
+        "Healthy bus for 60 s. Use it as the control for every other fixture.",
+        baseline_frames(rng),
+    )
 
 
 def sc_stale_source(rng: random.Random) -> Scenario:
-    return Scenario("stale-source", "The depth source stops at t+20 s. The device stays claimed.",
-                    "The depth value is flagged stale after its maximum age. No consumer uses it (CORE-DP-10).",
-                    [],
-                    "Depth frames stop at 20 s. Position and AIS go on.",
-                    baseline_frames(rng, depth_until=20))
+    return Scenario(
+        "stale-source",
+        "The depth source stops at t+20 s. The device stays claimed.",
+        "The depth value is flagged stale after its maximum age. No consumer uses it (CORE-DP-10).",
+        [],
+        "Depth frames stop at 20 s. Position and AIS go on.",
+        baseline_frames(rng, depth_until=20),
+    )
 
 
 def sc_silent_integration(rng: random.Random) -> Scenario:
     frames = [f for f in baseline_frames(rng) if (f[1] >> 8) & 0x3FFFF != PGN_DEPTH]
-    return Scenario("silent-integration", "The depth device claims an address but never sends a value.",
-                    "Loss of an input raises its own alarm (CORE-AB-10).",
-                    ["SD-09"],
-                    "Address claim for the depth device, no PGN 128267 frames.", frames)
+    return Scenario(
+        "silent-integration",
+        "The depth device claims an address but never sends a value.",
+        "Loss of an input raises its own alarm (CORE-AB-10).",
+        ["SD-09"],
+        "Address claim for the depth device, no PGN 128267 frames.",
+        frames,
+    )
 
 
 def sc_flood(rng: random.Random) -> Scenario:
@@ -176,21 +190,31 @@ def sc_flood(rng: random.Random) -> Scenario:
     # 2000 depth frames in 2 s from one source at t+30 s (1000 frames per second).
     for i in range(2000):
         frames.append(depth_frame(T0 + 30.0 + i * 0.001, SA_DEPTH, i, 12.0 + rng.uniform(-0.05, 0.05)))
-    return Scenario("flood", "One source sends 1000 frames per second for 2 s at t+30 s.",
-                    "First Mate detects the flood from one source and protects itself (CORE-DP-14).",
-                    [],
-                    "Burst of 2000 depth frames. All other traffic stays at normal rate.", frames)
+    return Scenario(
+        "flood",
+        "One source sends 1000 frames per second for 2 s at t+30 s.",
+        "First Mate detects the flood from one source and protects itself (CORE-DP-14).",
+        [],
+        "Burst of 2000 depth frames. All other traffic stays at normal rate.",
+        frames,
+    )
 
 
 def sc_out_of_range(rng: random.Random) -> Scenario:
     frames = baseline_frames(rng)
     frames.append(depth_frame(T0 + 30.5, SA_DEPTH, 200, None, raw=2_000_000))  # 20 km
-    frames.append(depth_frame(T0 + 31.5, SA_DEPTH, 201, None, raw=0xFFFFFFFE))  # out-of-range value (canboat OutOfRangeValue)
+    frames.append(
+        depth_frame(T0 + 31.5, SA_DEPTH, 201, None, raw=0xFFFFFFFE)
+    )  # out-of-range value (canboat OutOfRangeValue)
     frames.append(position_frame(T0 + 32.5, SA_GNSS, 0.0, 0.0, raw=(1_000_000_000 + 1, 0)))  # latitude over 90 deg
-    return Scenario("out-of-range", "Three values outside the physical range: depth 20 km, depth out-of-range value (canboat OutOfRangeValue), latitude over 90 degrees.",
-                    "Each value is flagged invalid, raises a warning, and is not shown as valid (CORE-DP-09).",
-                    [],
-                    "Baseline plus three out-of-range frames at 30.5 s, 31.5 s and 32.5 s.", frames)
+    return Scenario(
+        "out-of-range",
+        "Three values outside the physical range: depth 20 km, depth out-of-range value (canboat OutOfRangeValue), latitude over 90 degrees.",
+        "Each value is flagged invalid, raises a warning, and is not shown as valid (CORE-DP-09).",
+        [],
+        "Baseline plus three out-of-range frames at 30.5 s, 31.5 s and 32.5 s.",
+        frames,
+    )
 
 
 def sc_clock_jump(rng: random.Random) -> Scenario:
@@ -202,10 +226,14 @@ def sc_clock_jump(rng: random.Random) -> Scenario:
         out.append((t, cid, data))
     # then step back to a time before the start of the file for the last 10 s
     out = [(t - 7200.0 if t >= T0 + 50.0 + 3600.0 else t, cid, data) for t, cid, data in out]
-    return Scenario("clock-jump", "The host clock steps forward 3600 s at t+30 s, then back 7200 s at t+50 s.",
-                    "Age uses a clock that cannot jump. A time change does not make a stale value look fresh. The change is logged (CORE-DP-18).",
-                    [],
-                    "File timestamps are not monotonic. Frame order in the file stays the order of arrival.", out)
+    return Scenario(
+        "clock-jump",
+        "The host clock steps forward 3600 s at t+30 s, then back 7200 s at t+50 s.",
+        "Age uses a clock that cannot jump. A time change does not make a stale value look fresh. The change is logged (CORE-DP-18).",
+        [],
+        "File timestamps are not monotonic. Frame order in the file stays the order of arrival.",
+        out,
+    )
 
 
 def sc_duplicate_source(rng: random.Random) -> Scenario:
@@ -215,21 +243,31 @@ def sc_duplicate_source(rng: random.Random) -> Scenario:
     for sec in range(20, DURATION_S):
         t = T0 + 1.0 + sec
         frames.append(depth_frame(t + 0.400, SA_DEPTH, sec, 3.0 + rng.uniform(-0.05, 0.05)))  # conflicting value
-    return Scenario("duplicate-source", "Two devices with different NAMEs send as address 0x23 after t+20 s, with depths 12 m and 3 m.",
-                    "First Mate identifies the two devices by their announced identity, not by bus address (CORE-DP-03).",
-                    [],
-                    "A second address claim for 0x23, then interleaved depth frames from two devices.", frames)
+    return Scenario(
+        "duplicate-source",
+        "Two devices with different NAMEs send as address 0x23 after t+20 s, with depths 12 m and 3 m.",
+        "First Mate identifies the two devices by their announced identity, not by bus address (CORE-DP-03).",
+        [],
+        "A second address claim for 0x23, then interleaved depth frames from two devices.",
+        frames,
+    )
 
 
 def sc_western_longitude(rng: random.Random) -> Scenario:
     frames = []
     frames.append(address_claim(T0 + 0.02, SA_GNSS, device_name(1002, 273, 145)))
     for sec in range(DURATION_S):
-        frames.append(position_frame(T0 + 1.0 + sec + 0.2, SA_GNSS, MID_LAT, MID_LON))  # west of Greenwich, north latitude
-    return Scenario("western-longitude", "Position with a negative (western) longitude and a positive (northern) latitude.",
-                    "Decoded latitude is N and decoded longitude is W (CORE-PRN-08). No sign mix-up.",
-                    ["SD-04"],
-                    "Constant invented position in the mid-Atlantic. Checks the sign of each axis.", frames)
+        frames.append(
+            position_frame(T0 + 1.0 + sec + 0.2, SA_GNSS, MID_LAT, MID_LON)
+        )  # west of Greenwich, north latitude
+    return Scenario(
+        "western-longitude",
+        "Position with a negative (western) longitude and a positive (northern) latitude.",
+        "Decoded latitude is N and decoded longitude is W (CORE-PRN-08). No sign mix-up.",
+        ["SD-04"],
+        "Constant invented position in the mid-Atlantic. Checks the sign of each axis.",
+        frames,
+    )
 
 
 def sc_gps_single_bad_fix(rng: random.Random) -> Scenario:
@@ -241,14 +279,27 @@ def sc_gps_single_bad_fix(rng: random.Random) -> Scenario:
             frames.append(position_frame(t, SA_GNSS, lat + 0.05, lon + 0.05))  # about 7 km jump, one fix
         else:
             frames.append(position_frame(t, SA_GNSS, lat, lon))
-    return Scenario("gps-single-bad-fix", "One position fix at t+30 s is about 7 km from the others. The vessel is at anchor.",
-                    "No requirement in this repository sets the expected result yet.",
-                    ["SD-05"],
-                    "Stationary position, one outlier fix.", frames)
+    return Scenario(
+        "gps-single-bad-fix",
+        "One position fix at t+30 s is about 7 km from the others. The vessel is at anchor.",
+        "No requirement in this repository sets the expected result yet.",
+        ["SD-05"],
+        "Stationary position, one outlier fix.",
+        frames,
+    )
 
 
-SCENARIOS = [sc_baseline, sc_stale_source, sc_silent_integration, sc_flood, sc_out_of_range,
-             sc_clock_jump, sc_duplicate_source, sc_western_longitude, sc_gps_single_bad_fix]
+SCENARIOS = [
+    sc_baseline,
+    sc_stale_source,
+    sc_silent_integration,
+    sc_flood,
+    sc_out_of_range,
+    sc_clock_jump,
+    sc_duplicate_source,
+    sc_western_longitude,
+    sc_gps_single_bad_fix,
+]
 
 # Requirement IDs each scenario tests. A seeded defect is listed only where the fixture is that defect.
 # A "[VERIFY]" expectation is a candidate. The requirement does not set it. The skipper must decide.

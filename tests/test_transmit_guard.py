@@ -103,6 +103,10 @@ class TransmitGuardTests(unittest.TestCase):
         self.assertEqual(g.scan(root), [])
 
     def test_unrelated_code_is_not_flagged(self):
+        prose = "// reads SocketCAN candump files. canboat names the PGN. NMEA2000 bus.\n"
+        self.assertEqual(
+            g.scan(make_repo({"src/a.rs": prose, "eval/x.json": '{"fault": "' + prose.strip() + '"}'})), []
+        )
         text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
         self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
 
