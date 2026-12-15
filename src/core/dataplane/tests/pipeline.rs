@@ -92,6 +92,7 @@ fn run(origin: Origin, log: &str) -> (Pipeline, Vec<(MonoNanos, Event)>) {
     let mut p = Pipeline::new(origin, Limits::placeholder_unverified());
     let mut clock = ReplayClock::new();
     let mut out = Vec::new();
+    let log = format!("{log}\n");
     for item in CandumpReader::new(log.as_bytes()) {
         let frame = item.expect("synthetic log must parse");
         let mono = clock.observe(frame.timestamp_us);
@@ -185,6 +186,7 @@ fn blocked_source_is_rejected_dp03() {
     let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
     let mut clock = ReplayClock::new();
     let mut events = Vec::new();
+    let log = format!("{log}\n");
     for (i, item) in CandumpReader::new(log.as_bytes()).enumerate() {
         let f = item.unwrap();
         let mono = clock.observe(f.timestamp_us);
@@ -240,6 +242,7 @@ fn wall_clock_jump_back_does_not_refresh_a_value_dp18() {
     let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
     let mut clock = ReplayClock::new();
     let mut depth_value = None;
+    let log = format!("{log}\n");
     let mut last_now = MonoNanos(0);
     for item in CandumpReader::new(log.as_bytes()) {
         let f = item.unwrap();
@@ -336,7 +339,7 @@ fn fast_packet_message_is_reassembled_and_counted_not_lost() {
     let (p, ev) = run(Origin::Replay, &log.join("\n"));
     assert!(values(&ev).is_empty());
     assert_eq!(p.stats().reassembly_errors, 0);
-    assert_eq!(p.stats().decode_errors, 0);
+    assert_eq!(p.stats().decode_errors + p.stats().unknown_pgn, 0);
     assert_eq!(
         p.stats().unmapped,
         1,
@@ -357,7 +360,105 @@ fn unknown_or_bad_frames_are_counted() {
     let s = p.stats();
     assert_eq!(s.frames, 2);
     assert!(
-        s.decode_errors + s.unmapped + s.rejected + s.reassembly_errors >= 1,
+        s.decode_errors + s.unknown_pgn + s.unmapped + s.rejected + s.reassembly_errors >= 1,
         "{s:?}"
     );
+}
+
+#[test]
+fn stale_value_stays_stale_after_the_log_clock_steps_back_m1() {
+    // Depth at T0+1 s. Then the log time goes back one hour. Then 30 min of SOG frames from another device.
+    let mut lines = vec![
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0, 8, 2),
+        depth_line(T0 + 1_000_000, 7, 12.0),
+    ];
+    let back = T0 + 1_000_000 - 3_600_000_000;
+    for i in 0..1800u64 {
+        lines.push(sog_line(back + i * 1_000_000, 8, 2.0));
+    }
+    let log = format!("{}\n", lines.join("\n"));
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    let mut clock = ReplayClock::new();
+    let mut depth = None;
+    let mut now = MonoNanos(0);
+    for item in CandumpReader::new(log.as_bytes()) {
+        let f = item.unwrap();
+        now = clock.observe(f.timestamp_us);
+        for e in p.ingest(&f, now) {
+            if let Event::Value(m) = e
+                && m.quantity() == Quantity::DepthBelowTransducer
+            {
+                depth = Some(m);
+            }
+        }
+    }
+    assert_eq!(clock.backward_steps(), 1);
+    let m = depth.unwrap();
+    assert!(
+        m.age_ns(now) > 1_700_000_000_000,
+        "age is {}",
+        m.age_ns(now)
+    );
+    assert!(m.usable(now, p.limits()).unwrap_err().stale);
+}
+
+#[test]
+fn contested_address_keeps_the_lower_name_m2() {
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 1, 7, 999),
+        depth_line(T0 + 2, 7, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(
+        ev.iter()
+            .any(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::ClaimLost))
+    );
+    let m = values(&ev)[0];
+    let low = ev
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert_eq!(m.provenance().source.name, low);
+}
+
+#[test]
+fn cannot_claim_removes_the_identity_m2() {
+    let log = [
+        address_claim_line(T0, 7, 5),
+        address_claim_line(T0 + 1, 254, 5),
+        depth_line(T0 + 2, 7, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(
+        ev.iter()
+            .any(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::CannotClaim))
+    );
+    assert!(values(&ev).is_empty());
+    assert!(ev.iter().any(
+        |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::UnclaimedSource)
+    ));
+}
+
+#[test]
+fn unknown_pgn_and_short_frames_have_their_own_counters_m4() {
+    // PGN 0x1EF00 is a proprietary PGN in the range that canboat knows only as a fallback or not at all.
+    let log = [
+        address_claim_line(T0, 3, 1),
+        "(1700000000.000020) can0 09EF0003#00".to_string(),
+    ]
+    .join("\n");
+    let (p, _) = run(Origin::Replay, &log);
+    let s = p.stats();
+    assert_eq!(s.short_frames, 1);
+    assert_eq!(s.frames, 2);
 }

@@ -81,8 +81,16 @@ pub enum ParseErrorKind {
     UnsupportedFrameKind,
     /// The data is not an even number of hex digits, or is longer than 8 bytes.
     BadData,
-    /// The line is not valid text.
-    Io(String),
+    /// The line is not valid UTF-8 text. The reader goes on.
+    BadText,
+    /// A CAN error frame (error flag in the ID). It is bus health data, not a message.
+    ErrorFrame,
+    /// The extended data page bit is set. This is not NMEA 2000.
+    NotNmea2000,
+    /// The last line has no end of line. The file may be cut short.
+    Truncated,
+    /// The read failed (for example a disk error). The reader stops after this error.
+    ReadFailed(String),
 }
 
 /// A rejected log line, with its line number (counted from 1).
@@ -99,6 +107,7 @@ pub struct CandumpReader<R> {
     input: R,
     line_no: u64,
     buf: String,
+    done: bool,
 }
 
 impl<R: BufRead> CandumpReader<R> {
@@ -108,6 +117,7 @@ impl<R: BufRead> CandumpReader<R> {
             input,
             line_no: 0,
             buf: String::new(),
+            done: false,
         }
     }
 }
@@ -117,24 +127,45 @@ impl<R: BufRead> Iterator for CandumpReader<R> {
 
     fn next(&mut self) -> Option<Self::Item> {
         loop {
+            if self.done {
+                return None;
+            }
             self.buf.clear();
             self.line_no += 1;
             let line = self.line_no;
             match self.input.read_line(&mut self.buf) {
                 Ok(0) => return None,
                 Ok(_) => {}
-                Err(e) => {
+                Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+                    // read_line has used the bytes of the bad line. Go on.
                     return Some(Err(ParseError {
                         line,
-                        kind: ParseErrorKind::Io(e.to_string()),
+                        kind: ParseErrorKind::BadText,
+                    }));
+                }
+                Err(e) => {
+                    self.done = true;
+                    return Some(Err(ParseError {
+                        line,
+                        kind: ParseErrorKind::ReadFailed(e.to_string()),
                     }));
                 }
             }
+            let unterminated = !self.buf.ends_with('\n');
             let text = self.buf.trim();
             if text.is_empty() || text.starts_with('#') {
                 continue;
             }
-            return Some(parse_line(text).map_err(|kind| ParseError { line, kind }));
+            let parsed = parse_line(text);
+            // A last line with no end of line may be cut short. Do not trust it.
+            if unterminated && parsed.is_ok() {
+                self.done = true;
+                return Some(Err(ParseError {
+                    line,
+                    kind: ParseErrorKind::Truncated,
+                }));
+            }
+            return Some(parsed.map_err(|kind| ParseError { line, kind }));
         }
     }
 }
@@ -158,8 +189,14 @@ pub fn parse_line(text: &str) -> Result<CanFrame, ParseErrorKind> {
         return Err(ParseErrorKind::BadId);
     }
     let can_id = u32::from_str_radix(id_text, 16).map_err(|_| ParseErrorKind::BadId)?;
+    if can_id & 0x2000_0000 != 0 {
+        return Err(ParseErrorKind::ErrorFrame);
+    }
     if can_id > 0x1FFF_FFFF {
         return Err(ParseErrorKind::BadId);
+    }
+    if can_id & 0x0200_0000 != 0 {
+        return Err(ParseErrorKind::NotNmea2000);
     }
     let data = parse_hex(data_text)?;
     Ok(CanFrame {
@@ -263,7 +300,12 @@ mod tests {
         assert_eq!(parse_line("(1.000000) can0 123#00"), Err(NotExtendedId));
         assert_eq!(parse_line("(1.000000) can0 09F8010#00"), Err(BadId));
         assert_eq!(parse_line("(1.000000) can0 ZZZZZZZZ#00"), Err(BadId));
-        assert_eq!(parse_line("(1.000000) can0 3FFFFFFF#00"), Err(BadId));
+        assert_eq!(parse_line("(1.000000) can0 80000000#00"), Err(BadId));
+        assert_eq!(
+            parse_line("(1.000000) can0 20000004#0000000000000000"),
+            Err(ErrorFrame)
+        );
+        assert_eq!(parse_line("(1.000000) can0 0A000000#00"), Err(NotNmea2000));
         assert_eq!(
             parse_line("(1.000000) can0 09F80100#R"),
             Err(UnsupportedFrameKind)
@@ -296,14 +338,42 @@ mod tests {
     }
 
     #[test]
-    fn invalid_utf8_is_an_error_not_a_stop() {
+    fn invalid_utf8_is_an_error_and_the_reader_goes_on() {
         let bytes: &[u8] = b"(1.000001) can0 09F80100#00\n\xff\xfe\n(1.000002) can0 09F80100#01\n";
         let items: Vec<_> = CandumpReader::new(bytes).collect();
-        // read_line fails on bad UTF-8. The reader reports it and does not hide it.
-        assert!(
-            items
-                .iter()
-                .any(|i| matches!(i, Err(e) if matches!(e.kind, ParseErrorKind::Io(_))))
+        assert_eq!(items.len(), 3);
+        assert_eq!(items[1].as_ref().unwrap_err().kind, ParseErrorKind::BadText);
+        assert!(items[2].is_ok());
+    }
+
+    #[test]
+    fn a_failing_read_ends_the_reader_after_one_error() {
+        struct Failing;
+        impl std::io::Read for Failing {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::other("disk error"))
+            }
+        }
+        let mut r = CandumpReader::new(std::io::BufReader::new(Failing));
+        assert!(matches!(
+            r.next(),
+            Some(Err(ParseError {
+                kind: ParseErrorKind::ReadFailed(_),
+                ..
+            }))
+        ));
+        assert!(r.next().is_none());
+    }
+
+    #[test]
+    fn a_last_line_without_end_of_line_is_flagged_not_used() {
+        let log = "(1.000001) can0 09F80100#00\n(1.000002) can0 09F80100#0102";
+        let items: Vec<_> = CandumpReader::new(log.as_bytes()).collect();
+        assert_eq!(items.len(), 2);
+        assert!(items[0].is_ok());
+        assert_eq!(
+            items[1].as_ref().unwrap_err().kind,
+            ParseErrorKind::Truncated
         );
     }
 }

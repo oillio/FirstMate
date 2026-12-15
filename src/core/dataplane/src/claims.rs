@@ -17,6 +17,18 @@ pub enum IdentityError {
     Blocked(IsoName),
 }
 
+/// Result of a claim.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClaimOutcome {
+    /// The device holds the address.
+    Held,
+    /// A device with a lower NAME holds the address. The claimant has no address.
+    Lost {
+        /// NAME that keeps the address.
+        holder: IsoName,
+    },
+}
+
 /// Address to identity table.
 #[derive(Debug, Default)]
 pub struct ClaimTable {
@@ -30,11 +42,28 @@ impl ClaimTable {
         Self::default()
     }
 
-    /// Record an address claim. A later claim of the same address replaces the earlier one.
-    /// The same NAME on a new address is removed from its old address.
-    pub fn record_claim(&mut self, address: u8, name: IsoName) {
+    /// Record an address claim (ISO 11783-5 contention rule).
+    ///
+    /// If another NAME holds the address, the lower NAME keeps it. The other
+    /// device must move. A device that moves to a new address loses its old one.
+    pub fn record_claim(&mut self, address: u8, name: IsoName) -> ClaimOutcome {
+        if let Some(&held) = self.by_address.get(&address)
+            && held != name
+            && held < name
+        {
+            // The holder has the lower NAME. The new claimant loses.
+            // It must not keep an earlier address either.
+            self.release(name);
+            return ClaimOutcome::Lost { holder: held };
+        }
         self.by_address.retain(|_, n| *n != name);
         self.by_address.insert(address, name);
+        ClaimOutcome::Held
+    }
+
+    /// Remove every address of `name`. Use it for "cannot claim" (source address 254).
+    pub fn release(&mut self, name: IsoName) {
+        self.by_address.retain(|_, n| *n != name);
     }
 
     /// Block a device by its NAME.
@@ -88,11 +117,37 @@ mod tests {
     }
 
     #[test]
-    fn new_claimant_replaces_old_one_at_same_address() {
+    fn lower_name_wins_a_contested_address() {
         let mut t = ClaimTable::new();
         t.record_claim(7, IsoName(1));
-        t.record_claim(7, IsoName(2));
-        assert_eq!(t.identify(7).unwrap().name, IsoName(2));
+        let r = t.record_claim(7, IsoName(999));
+        assert_eq!(r, ClaimOutcome::Lost { holder: IsoName(1) });
+        assert_eq!(t.identify(7).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn lower_name_takes_the_address_from_a_higher_one() {
+        let mut t = ClaimTable::new();
+        t.record_claim(7, IsoName(999));
+        assert_eq!(t.record_claim(7, IsoName(1)), ClaimOutcome::Held);
+        assert_eq!(t.identify(7).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn loser_of_a_contest_keeps_no_other_address() {
+        let mut t = ClaimTable::new();
+        t.record_claim(7, IsoName(1));
+        t.record_claim(9, IsoName(999));
+        t.record_claim(7, IsoName(999));
+        assert_eq!(t.identify(9), Err(IdentityError::Unclaimed));
+    }
+
+    #[test]
+    fn release_removes_the_identity() {
+        let mut t = ClaimTable::new();
+        t.record_claim(7, IsoName(5));
+        t.release(IsoName(5));
+        assert_eq!(t.identify(7), Err(IdentityError::Unclaimed));
     }
 
     #[test]

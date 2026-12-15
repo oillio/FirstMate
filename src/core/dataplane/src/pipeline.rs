@@ -14,7 +14,7 @@ use canboat::{
 };
 
 use crate::candump::CanFrame;
-use crate::claims::{ClaimTable, IdentityError};
+use crate::claims::{ClaimOutcome, ClaimTable, IdentityError};
 use crate::clock::MonoNanos;
 use crate::limits::{Limits, Quantity};
 use crate::measurement::Measurement;
@@ -36,6 +36,10 @@ pub enum RejectReason {
     BlockedSource(IsoName),
     /// The sensor sent "not available", "out of range" or "reserved".
     NoValue,
+    /// A device sent "cannot claim" (source address 254, or 255). It lost its identity.
+    CannotClaim,
+    /// A device with a lower NAME holds the address. The claimant has no address.
+    ClaimLost,
 }
 
 /// A rejected value. A reject is a finding. Count it. Show it.
@@ -67,8 +71,12 @@ pub struct Stats {
     pub frames: u64,
     /// Fast-packet reassembly errors (frame dropped).
     pub reassembly_errors: u64,
-    /// Messages that canboat could not decode (unknown PGN or short payload).
+    /// Messages with a PGN that canboat does not know. Proprietary PGNs are here.
+    pub unknown_pgn: u64,
+    /// Messages of a known PGN that canboat could not decode (for example a short payload).
     pub decode_errors: u64,
+    /// Frames with fewer than 8 data bytes. A cut line can make one. A few PGNs are short on purpose.
+    pub short_frames: u64,
     /// Messages decoded, and not used by this slice.
     pub unmapped: u64,
     /// Values rejected (see [`RejectReason`]).
@@ -118,6 +126,9 @@ impl Pipeline {
     /// Process one frame. `mono` is the monotonic receive time (CORE-DP-18).
     pub fn ingest(&mut self, frame: &CanFrame, mono: MonoNanos) -> Vec<Event> {
         self.stats.frames += 1;
+        if frame.data.len() < 8 {
+            self.stats.short_frames += 1;
+        }
         let h = frame.n2k_header();
         let raw = Frame::new(
             None,
@@ -147,6 +158,10 @@ impl Pipeline {
         };
         let decoded = match self.db.decode(&message) {
             Ok(d) => d,
+            Err(canboat::DecodeError::UnknownPgn { .. }) => {
+                self.stats.unknown_pgn += 1;
+                return Vec::new();
+            }
             Err(_) => {
                 self.stats.decode_errors += 1;
                 return Vec::new();
@@ -222,17 +237,21 @@ impl Pipeline {
     }
 
     fn handle_claim(&mut self, d: &DecodedPgn) -> Vec<Event> {
-        // Addresses 254 (null) and 255 (global) cannot hold a device.
-        let name = d.iso_name().map(IsoName);
-        match name {
-            Some(name) if d.src < 254 => {
-                self.claims.record_claim(d.src, name);
-                vec![Event::Claim(SourceId {
-                    name,
-                    address: d.src,
-                })]
-            }
-            _ => vec![self.reject(d, RejectReason::NoValue)],
+        let Some(name) = d.iso_name().map(IsoName) else {
+            return vec![self.reject(d, RejectReason::NoValue)];
+        };
+        // Addresses 254 (null) and 255 (global) cannot hold a device. A claim
+        // from 254 is "cannot claim". The device has lost its address.
+        if d.src >= 254 {
+            self.claims.release(name);
+            return vec![self.reject(d, RejectReason::CannotClaim)];
+        }
+        match self.claims.record_claim(d.src, name) {
+            ClaimOutcome::Held => vec![Event::Claim(SourceId {
+                name,
+                address: d.src,
+            })],
+            ClaimOutcome::Lost { .. } => vec![self.reject(d, RejectReason::ClaimLost)],
         }
     }
 

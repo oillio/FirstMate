@@ -32,6 +32,7 @@ cargo run --bin dp-replay -- data/captures/some.log
 - No sensor time. The PGNs in this slice carry none. `time_skew_exceeds` exists and has a test, but nothing calls it yet. The skew limit is `[VERIFY]`.
 - No replay and live interlock (CORE-REC-04).
 - No decompression. Pipe a compressed hour through `zcat`.
+- Address claims at start: a replay of one hourly file rejects values until a device claims again (review question Q1, open until the first capture [ABOARD]).
 
 ## Placeholders
 
