@@ -1,0 +1,16 @@
+{
+  "name": "bus-silence",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 153,
+  "fault": "All frames stop for 15 s at t+20 s, then start again. The gap holds no address claims.",
+  "expected_detection": "First Mate detects the loss of the whole bus if the gap is longer than the bus silence limit (AC-CORE-1). The limit is [VERIFY] (OQ-CORE-4).",
+  "requirements": [
+    "AC-CORE-1"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline with every frame from t+20 s to t+35 s removed. There is no bus-off state and no error frame in the file."
+}

@@ -152,7 +152,7 @@ Requirements that no software part owns:
 - B6. An alarm from third-party software enters P6 as an input event only. P6 owns its latch, escalation, silence, and sound (CORE-AB-18).
 - B7. The replay interlock is structural. A CORE process starts in one mode: live or replay. A replay process does not open the sounder, the transmit socket, or the live alarm-state journal. This is the proposal for CORE-REC-04. See OQ-CS-1.
 - B8. Heartbeat from progress, not from a timer. P6 sends a heartbeat to P12 only when one full cycle is complete in the period: P1 or P10 delivered frames or reported bus silence, P3 updated the ages, P5 evaluated each armed rule, and P6 processed the result. A hang or a deadlock in any of P1 to P6 stops the heartbeat. Then P12 sounds sounder 2. The period is [VERIFY] (OQ-CORE-4).
-- B9. Alarm state has its own store. P6 writes each alarm state change to a small append-only alarm-state journal, on reserved storage that the recorder and the log cannot fill [STACK]. The journal has a size bound. At fixed points, P6 writes a snapshot of the current state of all alarms to a new journal file. Then it starts the new journal after the snapshot, and moves the old file to the log storage. The bound and the snapshot points are [VERIFY], for example every N entries and at each start. The bound must hold the snapshot of the largest expected alarm set plus a storm of changes [VERIFY]. A journal at its bound raises an alarm. Grouping (CORE-AB-11) does not reduce the entries, because each alarm keeps its own state. P6 starts the sound first. The sound never waits for a write. A failed journal write raises its own alarm, and the first alarm keeps sounding. At start, P6 rebuilds alarm state from the journal. The log gets a copy of each change for the audit. The journal wins if the two differ. See OQ-CS-4.
+- B9. Alarm state has its own store. P6 writes each alarm state change to a small append-only alarm-state journal, on reserved storage that the recorder and the log cannot fill [STACK]. The journal has a size bound. At fixed points, P6 writes a snapshot of the current state of all alarms to a new journal file. Then it starts the new journal after the snapshot, and moves the old file to the log storage. If the move fails, for example when the log storage is full (AC-CS-12), the old file stays on the reserved storage. The journal bound counts that file, and the bound alarm covers it. P6 does not delete the file until the move works. The bound and the snapshot points are [VERIFY], for example every N entries and at each start. The bound must hold the snapshot of the largest expected alarm set plus a storm of changes [VERIFY]. A journal at its bound raises an alarm. Grouping (CORE-AB-11) does not reduce the entries, because each alarm keeps its own state. P6 starts the sound first. The sound never waits for a write. A failed journal write raises its own alarm, and the first alarm keeps sounding. At start, P6 rebuilds alarm state from the newest complete snapshot and the entries after it. An old file that is still on the reserved storage does not change the rebuild. The log gets a copy of each change for the audit. The journal wins if the two differ. See OQ-CS-4.
 - B10. P6 watches the print service. P11 sends a status report at a fixed interval, and a result for each print. P6 knows the print schedule from the vessel state (CORE-PRN-11). No report from P11 within its interval, or no result for a scheduled print, raises the latched warning of CORE-PRN-18 in P6. P6 needs no help from P11 to do this. The interval is [VERIFY].
 
 ### 3.4 Rust rules for critical CORE
@@ -302,10 +302,10 @@ Proposed new criteria. Each needs a requirements pull request before it binds.
 - AC-CS-8. Lints: CI fails on `unwrap`, `expect`, or `panic` in the alarm path, and on `unsafe` outside the reviewed list (ADR-0005).
 - AC-CS-9. Replay flag: in replay, the flag reaches every display, log entry, print, and agent output (CORE-REC-03). No fix record prints (CORE-PRN-06).
 - AC-CS-10. Hang: stop progress in each of P1 to P6 in turn, with the process still alive. The heartbeat stops, and sounder 2 sounds within the watchdog time. P13 restarts CORE, and the alarm state comes back (B8, B9, CORE-AB-05).
-- AC-CS-13. Journal bound: raise and clear one alarm many times, past the snapshot point. The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9).
-- AC-CS-14. Transmit queue: fill the P7 queue with lower-level entries, then raise an emergency. The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4).
 - AC-CS-11. Print service silent: stop P11. P6 raises the latched print warning within the report interval [VERIFY] (B10, CORE-PRN-18).
 - AC-CS-12. Full storage: fill the log and recorder storage, then raise an alarm and restart CORE. The alarm sounds at once and comes back after the restart (B9, CORE-AB-17).
+- AC-CS-13. Journal bound: raise and clear one alarm many times, past the snapshot point. The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9).
+- AC-CS-14. Transmit queue: fill the P7 queue with lower-level entries, then raise an emergency. The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4).
 
 ## 11. Build order
 
@@ -314,7 +314,7 @@ This maps the parts to the roadmap phases. It is a proposal for the roadmap revi
 | Phase (roadmap) | Parts | Evidence |
 |---|---|---|
 | Thin slice (roadmap section 2) | P10, P2, P3, P5, P6 on recorded files: one value, one staleness rule, one latched alarm | Replay test of a latched sensor-loss alarm |
-| 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CORE-4, AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
+| 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
 | 3. CORE alarm bus | P4, P5, P6, P12, P7 (after OQ-CORE-1) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 to AC-CS-14 |
 | 4. CORE logbook and paper record | P8, P11, P15 | AC-CORE-8 to AC-CORE-13, AC-CS-9, AC-CS-11 |
 

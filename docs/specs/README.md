@@ -7,6 +7,7 @@ Status: the format is a candidate. The first specification (CORE) tests the form
 | Subsystem | File | Tier (candidate) | Status |
 |---|---|---|---|
 | CORE | [core.md](core.md) | R | Draft |
+| CORE test plan | [core-test-plan.md](core-test-plan.md) | L | Draft |
 | Anchor watch (AW) | aw.md | R | Not started |
 | Hazard lookout (HL) | hl.md | R | Not started |
 | Maintenance tracker (MT) | mt.md | M | Not started |
