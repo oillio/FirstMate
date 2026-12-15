@@ -314,7 +314,7 @@ This maps the parts to the roadmap phases. It is a proposal for the roadmap revi
 | Phase (roadmap) | Parts | Evidence |
 |---|---|---|
 | Thin slice (roadmap section 2) | P10, P2, P3, P5, P6 on recorded files: one value, one staleness rule, one latched alarm | Replay test of a latched sensor-loss alarm |
-| 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CORE-4, AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
+| 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
 | 3. CORE alarm bus | P4, P5, P6, P12, P7 (after OQ-CORE-1) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 to AC-CS-14 |
 | 4. CORE logbook and paper record | P8, P11, P15 | AC-CORE-8 to AC-CORE-13, AC-CS-9, AC-CS-11 |
 
