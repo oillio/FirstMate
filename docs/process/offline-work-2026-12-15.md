@@ -19,8 +19,17 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 | O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open |
 | O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open |
 | O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Merged |
-| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | Started |
+| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | PR #100 open |
 | O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
+
+Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | Started |
+| O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Started |
+| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Started |
+| O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Started |
 
 Not chosen, and why:
 
@@ -47,6 +56,14 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 | B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
 | C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. At start, P6 rebuilds from the newest complete snapshot and the entries after it. No new number. | Revert the B9 paragraph change of #94 in `docs/specs/core.md`. |
 | E1 | O5 | When a second NAME claims a held address and the holder still has a fresh value, the address is ambiguous until a device moves, sends "cannot claim", or the holder claims again. Values from it are rejected. A silent holder keeps today's rule. No new number. | Revert the ambiguous state in `claims.rs` and its tests. |
+| F1 | O6 | Latitude -90 to 90, longitude -180 to 180, heading 0 to 360. These are unit definitions, not guesses. | Nothing to throw away. |
+| F2 | O6 | Maximum age 5 s for position and heading, a `[VERIFY]` placeholder like the others. | Nothing to throw away. Set the real value with OQ-CORE-4. |
+| F3 | O6 | No jump filter and no "one bad fix" filter (SD-05). | Nothing to throw away. |
+| F4 | O6 | Magnetic heading keeps its reference. No variation or deviation correction. | Nothing to throw away. |
+| G1 | O7 | Fixture gaps are 15 s, longer than any likely limit. | Make new gaps if a limit is longer. |
+| G2 | O7 | Expected results that no requirement sets are `[VERIFY]` candidates. | Edit the manifests. |
+| H1 | O9 | "AC-CORE-1 to AC-CORE-13" means each ID in the range. | Change the range parser. |
+| I1 | O8 | AC-CORE-4 belongs in phase 2. | Revert one line in core.md section 11 and one row in the test plan. |
 | D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
 | D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
 
@@ -59,10 +76,14 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
 | O2 | #97 | | |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
-| O5 | | | |
+| O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
+| O6 | | | |
+| O7 | | | |
+| O8 | | | |
+| O9 | | | |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
 
-- O1, O2 and O5 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
+- O1, O2, O5 and O6 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
 - Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
