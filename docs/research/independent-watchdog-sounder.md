@@ -28,7 +28,8 @@ Example: Waveshare RP2350-Relay-6CH (6 relays, built-in buzzer, DIN-rail case, R
 | Current draw | Not stated. `[VERIFY]` | Waveshare wiki |
 | Backup power | None on the board. A battery or a UPS must come from outside. `[VERIFY]` | Waveshare wiki (no battery stated) |
 | Sounder | Built-in buzzer. No dB value is given. `[VERIFY]` | Waveshare wiki |
-| Relay | 10 A at 250 V AC or 30 V DC. 1 NO and 1 NC contact. Each relay is isolated. | CNX Software, Waveshare wiki |
+| Relay | 10 A at 250 V AC or 30 V DC. Each relay is isolated. | CNX Software, Waveshare wiki |
+| Relay contact form | 1 NO and 1 NC. | [Waveshare product page](https://www.waveshare.com/rp2350-relay-6ch.htm) |
 | Temperature range | Not stated. The wiki warns against high-temperature and humid use. `[VERIFY]` | Waveshare wiki |
 | Ingress rating | No IP rating. It has a DIN-rail ABS case, 145 x 90 x 40 mm. | CNX Software |
 | Host-failure detection | None built in. The firmware must read the heartbeat. The RS485 port is isolated. The wiki does not mention a pulse input, so a pulse needs a free GPIO or the serial link. `[VERIFY]` | Waveshare wiki |
@@ -46,18 +47,19 @@ What it means for OQ-CS-6:
 
 Example: Red Lion 6HBWDOG1 (DIN-rail heartbeat watchdog relay).
 
-The author could not open the Red Lion data sheet. The PDF link redirected to another site. The distributor pages blocked the fetch or gave no specification. The values below come from a search-result summary of the data sheet. All are `[VERIFY]`.
+The author could not open the Red Lion data sheet. The PDF link redirected to another site. The Crescent Electric listing (a distributor, not the data sheet) opens and gives a specification table. A reviewer read it on 15 Dec 2026. Values from it are marked "Crescent". Values only from a search-result summary of the data sheet stay `[VERIFY]`.
 
 | Item | Fact | Source |
 |---|---|---|
-| Supply | 10 to 30 V DC coil. `[VERIFY]` | [Crescent Electric listing title and search summary](https://www.crescentelectric.com/product/646093/watchdog-relay) |
-| Current draw | Not found. The 10 mA at 24 V DC figure is the listed rating of the heartbeat input. `[VERIFY]` | Search summary of the [Red Lion data sheet](https://www.redlion.net/sites/default/files/138/3989/Watchdog%20Data%20Sheet_0.pdf) |
+| Supply | 10 to 30 V DC coil. | Crescent: [Crescent Electric listing](https://www.crescentelectric.com/product/646093/watchdog-relay) |
+| Current draw | Not found. Crescent lists "10 mA at 24 V DC" as the amperage rating. It is not clear if this is supply current or input current. `[VERIFY]` | Search summary of the [Red Lion data sheet](https://www.redlion.net/sites/default/files/138/3989/Watchdog%20Data%20Sheet_0.pdf) |
 | Backup power | None. External supply only. `[VERIFY]` | Not stated |
 | Sounder | None. The Form C relay drives an external sounder. | [IPD listing](https://www.ipd.com.au/red-lion-6hbwdog1-heartbeat-watchdog-relay-form-c-relay-output-din-rail-mount) (Form C relay output, DIN-rail mount) |
 | Relay | Form C. 2 A at 30 V DC. `[VERIFY]` | Search summary of data sheet |
-| Temperature range | Not found. `[VERIFY]` | |
-| Ingress rating | IP30 enclosure, screw terminals. `[VERIFY]` | Search summary of distributor page |
-| Host-failure detection | Heartbeat pulse from the host, 1 to 50 Hz. The timeout is set between about 1 s and 200 s. A footnote warns that a 1 Hz pulse may not work at the 1 s setting. `[VERIFY]` | Search summary of data sheet. The [user manual](https://manualmachine.com/redlion/watchdog6hbwdog1/20422092-user-manual) says it acts when the processor stops toggling its heartbeat output. The author could not open it (HTTP 403). |
+| Temperature range | -40 to 80 deg C. | Crescent |
+| Marine approvals | Crescent lists ABS, DNV No. 2.4, and Lloyd's certified, and "Maritime" as an application. The approval scope and the current certificates are `[VERIFY]`. | Crescent |
+| Ingress rating | IP30 enclosure, screw terminals. | Crescent |
+| Host-failure detection | Heartbeat pulse from the host, 1 to 50 Hz (Crescent). The timeout is set between about 1 s and 200 s. A footnote warns that a 1 Hz pulse may not work at the 1 s setting. Timeout and footnote: `[VERIFY]` | Search summary of data sheet. The [user manual](https://manualmachine.com/redlion/watchdog6hbwdog1/20422092-user-manual) says it acts when the processor stops toggling its heartbeat output. The author could not open it (HTTP 403). |
 | Price | Not shown. The IPD page asks for a login. `[VERIFY]` | IPD listing |
 
 Other timer relays in the search (WAGO 857, Crouzet): general timers. The search results do not describe a pulse-retrigger watchdog function. Not assessed. [RS listing](https://uk.rs-online.com/web/p/timer-relays/2792535)
@@ -66,7 +68,7 @@ What it means for OQ-CS-6:
 
 - The type fits the "pulse stops, contact changes" model in B8 with no custom firmware. `[VERIFY]`
 - A separate sounder and a separate backup supply are still needed.
-- The product is for industrial control panels. Marine approval is not stated. `[VERIFY]`
+- Type B is the only type here with listed marine class approvals (Crescent). Check the certificates `[VERIFY]`. Types A and C list none in the cited pages.
 
 ### 3.3 Type C: marine alarm panel or bilge alarm with contact input and own sounder
 
@@ -75,15 +77,15 @@ Three examples. All three are made for water-level or switch inputs. None is mad
 | Item | Whale BE9005B high-water alarm panel | Aqualarm bilge water level warning system | Index Marine C-BE16 4-station alarm |
 |---|---|---|---|
 | Supply | 12 V DC (5 to 15 V DC) | 12 V, 24 V, or 32 V (32 V special order) | 12 V or 24 V DC |
-| Current draw | Maximum 130 mA, none when idle (reseller text) | Not listed | "Very low" (no value) |
+| Current draw | Maximum 130 mA | Not listed | "Very low" (no value) |
 | Backup power | Not stated | Not stated | Not stated |
 | Sounder level | 92 to 103 dB, no distance given | "Loud, 100 dB" bell, no distance given | Not stated |
 | Inputs | Whale sensors or float switch | Float switch in the kit | 4 inputs: sensors or switch contacts |
 | Temperature | Not found `[VERIFY]` | Not found `[VERIFY]` | Not stated. Mount away from heat and moisture. |
 | Ingress rating | IP20 (reseller text) | Not stated | Not stated |
 | Host-failure detection | Contact input. The panel alarms when the contact makes or breaks. Which one is `[VERIFY]`. | Float switch only | Contact input. Polarity `[VERIFY]` |
-| Price | Not read (page blocked) | 107.77 USD (12 V), 109.19 USD (24 V), a US shop, not ex VAT | Not stated |
-| Source | [Aquafax](https://aquafax.co.uk/products/whale-high-water-alarm-panel-w-be9005b) (blocked, HTTP 403), [search summary of resellers](https://www.asap-supplies.com/products/whale-be9005b-bilge-alarm-for-high-water-level-w-be9005b) | [Fisheries Supply](https://fisheriessupply.com/aqualarm-bilge-water-level-warning-system-bws) | [Index Marine](https://indexmarine.acrogen.myzen.co.uk/be16.html) |
+| Price | 77.38 GBP, VAT status not stated (ASAP) | 107.77 USD (12 V), 109.19 USD (24 V), a US shop, not ex VAT | Not stated |
+| Source | [Aquafax](https://aquafax.co.uk/products/whale-high-water-alarm-panel-w-be9005b) (my fetch was blocked; the reviewer opened it), [ASAP](https://www.asap-supplies.com/products/whale-be9005b-bilge-alarm-for-high-water-level-w-be9005b) | [Fisheries Supply](https://fisheriessupply.com/aqualarm-bilge-water-level-warning-system-bws) | [Index Marine](https://indexmarine.acrogen.myzen.co.uk/be16.html) |
 
 The C-BE16 page also lists "additional remote sounder connection available" and a silence within 30 s to save battery. The Aqualarm kit has no contact input, because it holds its own float switch.
 
@@ -103,7 +105,7 @@ What it means for OQ-CS-6:
 
 Source facts:
 
-- The Linux watchdog API: a user-space daemon writes to `/dev/watchdog` at set intervals. If the pings stop (RAM error, kernel bug), the hardware resets the system after the timeout. If the daemon closes the device without the magic character, the driver assumes that user space died and lets the reboot happen. With `nowayout`, the watchdog cannot be disabled once started. [Linux kernel watchdog API](https://docs.kernel.org/watchdog/watchdog-api.html)
+- The Linux watchdog API: a user-space daemon writes to `/dev/watchdog` at set intervals. If the pings stop (RAM error, kernel bug), the hardware resets the system after the timeout. The default rule: when the device is closed, the watchdog is disabled, unless the driver supports Magic Close. If the driver supports Magic Close, a close without the magic character makes the driver assume that user space died, and the reboot happens. So a daemon that crashes can disable the host watchdog, unless the driver has Magic Close or `nowayout` is set. With `nowayout`, the watchdog cannot be disabled once started. [Linux kernel watchdog API](https://docs.kernel.org/watchdog/watchdog-api.html)
 - `WDIOC_SETTIMEOUT` may give a different timeout than requested, because of hardware limits. Same source.
 - On Raspberry Pi boards with the BCM2835 watchdog, the maximum timeout is about 15 s. The register limit is the cause. A 2023 kernel patch fixes ioctl handling above 15 s. [LKML patch](https://lists.infradead.org/pipermail/linux-arm-kernel/2023-November/880681.html), [FreeBSD commit](https://reviews.freebsd.org/rS275660)
 - A guide enables it with `dtparam=watchdog=on` and sets `watchdog-timeout = 15`. [OARC wiki](https://wiki.oarc.uk/rpi-watchdog)
