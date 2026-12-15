@@ -1,6 +1,10 @@
 {
   "fixture": "clock-jump",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [
+    "CORE-DP-18: the data plane counts a backward step of the system time. It does not log a forward step. A forward step adds to the age of every value and can make a value stale. The summary shows no forward step."
+  ],
+  "not_covered": [],
   "frames_parsed": 203,
   "parse_errors": 0,
   "backward_clock_steps": 1,

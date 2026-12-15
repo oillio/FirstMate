@@ -183,6 +183,52 @@ fn map_json(out: &mut String, name: &str, map: &BTreeMap<String, impl ToString>,
     let _ = writeln!(out, "\n  }}{}", if last { "" } else { "," });
 }
 
+/// Known defects of the data plane that a fixture shows. The stored summary
+/// holds the CURRENT behaviour. It is not the correct result.
+fn known_defects(name: &str) -> &'static [&'static str] {
+    match name {
+        "duplicate-source" => &[
+            "issue #99 (CORE-DP-03): two devices at one contested address become one source. Both send depth (12 m and 3 m). The data plane gives all values to one NAME and marks the newest usable. The stored counts are NOT the correct result.",
+        ],
+        "clock-jump" => &[
+            "CORE-DP-18: the data plane counts a backward step of the system time. It does not log a forward step. A forward step adds to the age of every value and can make a value stale. The summary shows no forward step.",
+        ],
+        _ => &[],
+    }
+}
+
+/// What the summary of a fixture does not cover yet. A new bless must keep or change this text on purpose.
+fn not_covered(name: &str) -> &'static [&'static str] {
+    match name {
+        "flood" => &[
+            "CORE-DP-14 flood protection: all values are accepted. The data plane has no flood protection in this slice.",
+        ],
+        "gps-single-bad-fix" => &[
+            "Position (PGN 129025) is not decoded in this slice. The bad fix is not seen. Only depth is in the summary.",
+        ],
+        "western-longitude" => &[
+            "Position (PGN 129025) is not decoded in this slice. The sign of latitude and longitude (CORE-PRN-08) is not tested. The frames count as unmapped.",
+        ],
+        "out-of-range" => &[
+            "The latitude fault (position is not decoded in this slice) is not seen. Only the depth faults are in the summary.",
+        ],
+        _ => &[],
+    }
+}
+
+fn list_json(out: &mut String, name: &str, items: &[&str]) {
+    if items.is_empty() {
+        let _ = writeln!(out, "  \"{name}\": [],");
+        return;
+    }
+    let _ = writeln!(out, "  \"{name}\": [");
+    for (i, t) in items.iter().enumerate() {
+        let sep = if i + 1 < items.len() { "," } else { "" };
+        let _ = writeln!(out, "    \"{t}\"{sep}");
+    }
+    let _ = writeln!(out, "  ],");
+}
+
 fn to_json(name: &str, s: &Summary) -> String {
     let mut out = String::new();
     out.push_str("{\n");
@@ -191,6 +237,8 @@ fn to_json(name: &str, s: &Summary) -> String {
         out,
         "  \"note\": \"Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.\","
     );
+    list_json(&mut out, "known_defects", known_defects(name));
+    list_json(&mut out, "not_covered", not_covered(name));
     let _ = writeln!(out, "  \"frames_parsed\": {},", s.frames);
     let _ = writeln!(out, "  \"parse_errors\": {},", s.parse_errors);
     let _ = writeln!(
@@ -276,7 +324,7 @@ fn every_fixture_matches_its_stored_summary() {
 }
 
 #[test]
-fn every_fixture_has_a_manifest_and_a_stored_summary() {
+fn every_fixture_has_a_manifest() {
     for name in fixture_names() {
         assert!(
             fixtures_dir().join(format!("{name}.json")).exists(),
@@ -362,38 +410,94 @@ fn out_of_range_values_are_flagged_and_not_usable() {
 }
 
 #[test]
-fn clock_jump_makes_no_stale_value_fresh() {
-    // CORE-DP-18
+fn clock_jump_backward_step_never_makes_a_stale_value_fresh() {
+    // CORE-DP-18. The guarantee in this slice: the monotonic clock never goes
+    // back, so a backward step of the system time adds no age and removes
+    // none. A FORWARD step adds its size to every age. That can make a value
+    // stale. This is the safe direction. The data plane does not log a
+    // forward step (known defect, see `known_defects`).
     let s = summary_of("clock-jump");
-    assert!(
-        s.backward_clock_steps >= 1,
-        "the fixture must step the clock back"
-    );
+    assert_eq!(s.backward_clock_steps, 1, "the fixture steps back once");
     assert_eq!(s.stale_but_usable, 0);
-    // The depth source sends all the time. The clock steps must not make it
-    // stale (forward step) or hide a stale value (backward step).
+    // The mono clock of the replay never goes back, frame by frame.
+    let file = std::fs::File::open(fixtures_dir().join("clock-jump.candump")).unwrap();
+    let mut clock = ReplayClock::new();
+    let mut prev = MonoNanos(0);
+    let mut max_gap_ns = 0;
+    for item in CandumpReader::new(std::io::BufReader::new(file)) {
+        let now = clock.observe(item.unwrap().timestamp_us);
+        assert!(now >= prev, "the mono clock went back");
+        max_gap_ns = max_gap_ns.max(now.since(prev));
+        prev = now;
+    }
+    // The forward step shows in the mono time as one large gap (about 3600 s).
+    assert!(
+        max_gap_ns >= 3_000_000_000_000,
+        "forward step not seen: {max_gap_ns}"
+    );
+    // Current behaviour: depth frames follow each step at once, so no stale
+    // transition shows in the summary. This is a property of the frame order.
     assert!(s.stale_transitions.is_empty(), "{:?}", s.stale_transitions);
-    assert!(s.final_state.values().all(|v| v == "usable"));
 }
 
 #[test]
-fn duplicate_source_current_behaviour_is_recorded() {
-    // The data plane today identifies a device by its address claim. Source
-    // priority (CORE-DP-04 to DP-08) is not in this slice. This test writes
-    // down what happens now. It sets no requirement.
+fn duplicate_source_known_defect_is_recorded() {
+    // KNOWN DEFECT (issue #99, CORE-DP-03). This test writes down what the
+    // data plane does now. It is NOT the correct result. The fixture has two
+    // devices at address 0x23 after t+20 s. They send depth 12 m and 3 m.
+    // The data plane gives the values of both devices to the NAME that won
+    // the address, and the newest value is usable. When #99 is fixed, this
+    // test and the stored summary change in a reviewed pull request.
     let s = summary_of("duplicate-source");
+    assert!(
+        known_defects("duplicate-source")
+            .iter()
+            .any(|d| d.contains("#99")),
+        "the stored summary must name the known defect"
+    );
     let depth_sources: Vec<_> = s
         .values
-        .keys()
-        .filter(|k| k.starts_with("depth_below_transducer_m"))
+        .iter()
+        .filter(|(k, _)| k.starts_with("depth_below_transducer_m"))
         .collect();
-    assert!(!depth_sources.is_empty(), "{:?}", s.values);
-    // Today: two NAMEs, one address. Each NAME is a separate source, and the
-    // contest is counted. The stored summary holds the exact counts.
     assert_eq!(depth_sources.len(), 2, "{depth_sources:?}");
     assert!(
         s.rejections.contains_key("ClaimContested"),
         "{:?}",
         s.rejections
     );
+    // Current behaviour: the second NAME has about 80 values. It holds the
+    // values of two devices, and the newest one is usable.
+    assert!(
+        s.final_state
+            .iter()
+            .any(|(k, v)| k.contains("0x000082007CE007D2") && v == "usable"),
+        "{:?}",
+        s.final_state
+    );
+}
+
+#[test]
+fn every_fixture_has_a_stored_summary() {
+    for name in fixture_names() {
+        assert!(
+            fixtures_dir()
+                .join("expected")
+                .join(format!("{name}.dataplane.json"))
+                .exists(),
+            "{name}: no stored summary"
+        );
+    }
+}
+
+#[test]
+fn every_not_covered_fixture_says_so() {
+    for name in [
+        "flood",
+        "gps-single-bad-fix",
+        "western-longitude",
+        "out-of-range",
+    ] {
+        assert!(!not_covered(name).is_empty(), "{name}");
+    }
 }

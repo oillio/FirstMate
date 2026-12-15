@@ -1,6 +1,10 @@
 {
   "fixture": "western-longitude",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "Position (PGN 129025) is not decoded in this slice. The sign of latitude and longitude (CORE-PRN-08) is not tested. The frames count as unmapped."
+  ],
   "frames_parsed": 61,
   "parse_errors": 0,
   "backward_clock_steps": 0,

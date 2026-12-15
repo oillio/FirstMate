@@ -1,6 +1,10 @@
 {
   "fixture": "duplicate-source",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [
+    "issue #99 (CORE-DP-03): two devices at one contested address become one source. Both send depth (12 m and 3 m). The data plane gives all values to one NAME and marks the newest usable. The stored counts are NOT the correct result."
+  ],
+  "not_covered": [],
   "frames_parsed": 244,
   "parse_errors": 0,
   "backward_clock_steps": 0,

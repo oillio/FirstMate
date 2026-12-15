@@ -1,6 +1,10 @@
 {
   "fixture": "flood",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "CORE-DP-14 flood protection: all values are accepted. The data plane has no flood protection in this slice."
+  ],
   "frames_parsed": 2203,
   "parse_errors": 0,
   "backward_clock_steps": 0,

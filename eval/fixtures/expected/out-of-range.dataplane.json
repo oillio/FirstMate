@@ -1,6 +1,10 @@
 {
   "fixture": "out-of-range",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "The latitude fault (position is not decoded in this slice) is not seen. Only the depth faults are in the summary."
+  ],
   "frames_parsed": 206,
   "parse_errors": 0,
   "backward_clock_steps": 0,

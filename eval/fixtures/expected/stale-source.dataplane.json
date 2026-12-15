@@ -1,6 +1,8 @@
 {
   "fixture": "stale-source",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [],
   "frames_parsed": 163,
   "parse_errors": 0,
   "backward_clock_steps": 0,

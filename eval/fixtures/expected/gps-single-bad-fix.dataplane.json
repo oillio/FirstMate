@@ -1,6 +1,10 @@
 {
   "fixture": "gps-single-bad-fix",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "Position (PGN 129025) is not decoded in this slice. The bad fix is not seen. Only depth is in the summary."
+  ],
   "frames_parsed": 203,
   "parse_errors": 0,
   "backward_clock_steps": 0,
