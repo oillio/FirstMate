@@ -1,0 +1,16 @@
+{
+  "name": "out-of-range",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 206,
+  "fault": "Three values outside the physical range: depth 20 km, depth out-of-range value (canboat OutOfRangeValue), latitude over 90 degrees.",
+  "expected_detection": "Each value is flagged invalid, raises a warning, and is not shown as valid (CORE-DP-09).",
+  "requirements": [
+    "CORE-DP-09"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline plus three out-of-range frames at 30.5 s, 31.5 s and 32.5 s."
+}

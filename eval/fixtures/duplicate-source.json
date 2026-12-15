@@ -1,0 +1,16 @@
+{
+  "name": "duplicate-source",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 244,
+  "fault": "Two devices with different NAMEs send as address 0x23 after t+20 s, with depths 12 m and 3 m.",
+  "expected_detection": "First Mate identifies the two devices by their announced identity, not by bus address (CORE-DP-03). [VERIFY] Candidate: mark depth as ambiguous. Do not average the two values.",
+  "requirements": [
+    "CORE-DP-03"
+  ],
+  "supports_seeded_defects": [],
+  "description": "A second address claim for 0x23, then interleaved depth frames from two devices."
+}
