@@ -4,3 +4,8 @@ extend-exclude = ["data"]
 
 [lint]
 select = ["E", "F", "W", "B", "I"]
+
+[format]
+# The adr-approval check judges itself from the base commit. Any edit needs the skipper's LGTM,
+# so a formatting pass must not touch it.
+exclude = ["tools/check_adr_approval.py"]
