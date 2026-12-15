@@ -21,12 +21,12 @@ Date read: 15 Dec 2026 (all sources). Author: Claude (claude-sonnet-5-5), role a
 | Idle power | 1.8 W at the wall with the official 5 A supply (third-party measurement, Kill-A-Watt). Idle varied by up to 1 W between supplies. | [Jeff Geerling](https://www.jeffgeerling.com/blog/2023/answering-some-questions-about-raspberry-pi-5/) |
 | Idle power with NVMe SSD | About 2.75 W (third-party measurement, forum) | [Pimoroni forum](https://forums.pimoroni.com/t/pi-5-power-consumption/23959/8) |
 | Typical and maximum power | Peak about 12 W (third-party report, not a meter photo). Raspberry Pi white paper lists minimum 4 to 5 W. These two sources disagree on the idle value: see finding F3. | [Raspberry Pi white paper](https://pip-assets.raspberrypi.com/categories/685-app-notes-guides-whitepapers/documents/RP-010139-WP-1-Use-case-specific%20thermal%20performance%20of%20Raspberry%20Pi%20SBCs.pdf), [eeNews Europe](https://www.eenewseurope.com/en/power-and-cooling-challenges-of-the-raspberry-pi-5) |
-| Power when halted | 1.2 to 1.6 W by default (third-party) | [Jeff Geerling](https://www.jeffgeerling.com/page/41/) |
+| Power when halted | 1 to 2 W by default, about 0.01 W with `POWER_OFF_ON_HALT=1` (third-party; the post warns that some HATs fail with the 3.3 V rail off). The post was read through a search summary, not in full: `[VERIFY]` the numbers. | [Jeff Geerling](https://www.jeffgeerling.com/blog/2023/reducing-raspberry-pi-5s-power-consumption-140x/) |
 | Operating temperature | 0 °C to 70 °C | Pi 5 product brief (link above) |
 | Thermal throttle | Stress test reached 86.7 °C and throttled from 2.4 to 1.5 GHz without active cooling (third-party). Raspberry Pi defines the SoC limit as 85 °C. | [Notebookcheck](https://www.notebookcheck.com/Raspberry-Pi-5-Der-neue-Einplatinenrechner-ist-schnell-und-heiss.763374.0.html), [Pi docs](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html) |
 | CAN interfaces | None on the board. Pi 5 has no CAN. A HAT adds it. | Pi 5 product page (CAN not listed) |
 | CAN HAT example | Waveshare 2-CH CAN HAT: two MCP2515 controllers and two CAN transceivers. Power isolation and a digital signal isolator. Two channels. Waveshare lists Pi Zero to 4B; its FAQ says it also works with Pi 5. Operating temperature not stated. | [Waveshare wiki](https://www.waveshare.com/wiki/2-CH_CAN_HAT) |
-| HAT terminal input and price | 7 to 36 V terminal input (Elektor listing, not the maker). $21.99 USD (Waveshare store, not ex VAT, EUR price `[VERIFY]`). | [Elektor](https://www.elektor.com/products/waveshare-2-ch-isolated-can-bus-expansion-hat-for-raspberry-pi), [Waveshare store](https://www.waveshare.com/product/raspberry-pi/hats/2-ch-can-hat.htm) |
+| HAT power input and price | Operating voltage 5 V. The Waveshare wiki gives no wide-range DC terminal for this HAT. An earlier draft quoted "7 to 36 V" from an Elektor listing. The link is dead and the maker page does not give it: the claim is removed (finding F9). $21.99 USD (Waveshare store, not ex VAT, EUR price `[VERIFY]`). | [Waveshare wiki](https://www.waveshare.com/wiki/2-CH_CAN_HAT), [Waveshare store](https://www.waveshare.com/product/raspberry-pi/hats/2-ch-can-hat.htm) |
 | Hardware watchdog | Not stated on the product page. The Linux driver `bcm2835_wdt` has a hardware maximum of about 15 s. Whether Pi 5 uses it with the same limit is `[VERIFY]`. | [kernel patch discussion](https://lists.infradead.org/pipermail/linux-arm-kernel/2023-November/880681.html) |
 | Storage | microSD, or NVMe SSD through a HAT. SSD choice is in ADR-0008. | [Pimoroni forum](https://forums.pimoroni.com/t/pi-5-power-consumption/23959/8) (NVMe base) |
 | RTC | RTC on board, powered from an external battery | Pi 5 product brief |
@@ -67,14 +67,14 @@ No product fact. The recorder host is the Option A board family (ADR-0008). The 
 | Fact | Value | Source |
 |---|---|---|
 | Models that run Venus OS Large | Ekrano GX, Cerbo GX, Cerbo-S GX, Venus GX, Octo GX, MultiPlus-II GX, EasySolar-II GX. Certain Raspberry Pi models too. | [Victron Venus OS Large](https://www.victronenergy.com/live/venus-os:large) |
-| Supply voltage (Cerbo GX) | 8 to 70 V DC | [Cerbo GX manual](https://victronenergy.com.au/media/pg/Cerbo_GX/en/technical-specifications.html) |
-| Operating temperature (Cerbo GX) | -20 to +50 °C | same |
-| CAN ports (Cerbo GX) | VE.Can 1 isolated, VE.Can 2 non-isolated | same |
-| Power (Cerbo GX) | About 2.8 W at 12 V without screen; up to 4.8 W with GX Touch (forum quoting datasheet, third-party). Another forum user says the manual gives no figure. | [Victron forum](https://communityarchive.victronenergy.com/questions/290082/minimale-stromstarke-fur-cerbo-gx-netzteil%EF%B9%96childToView=290256.html), [Victron forum](https://community.victronenergy.com/answers/170604/view.html) |
+| Supply voltage (Cerbo GX MK2 and MK3) | 8 to 70 V DC | [Cerbo GX manual](https://victronenergy.com.au/media/pg/Cerbo_GX/en/technical-specifications.html) |
+| Operating temperature (Cerbo GX MK2 and MK3) | -20 to +50 °C | same |
+| CAN ports (Cerbo GX MK2 and MK3) | VE.Can 1 isolated, VE.Can 2 non-isolated | same |
+| Power (Cerbo GX, version `[VERIFY]`) | About 2.8 W at 12 V without screen; up to 4.8 W with GX Touch (forum quoting datasheet, third-party). Another forum user says the manual gives no figure. | [Victron forum](https://communityarchive.victronenergy.com/questions/290082/minimale-stromstarke-fur-cerbo-gx-netzteil%EF%B9%96childToView=290256.html), [Victron forum](https://community.victronenergy.com/answers/170604/view.html) |
 | Custom software | Venus OS Large adds Node-RED and Signal K. Victron gives no support for advanced use of these. Root file system changes are overwritten at the next Venus OS update. Node-RED files and manual Signal K plugins on the data partition stay. | Victron Venus OS Large page |
 | Watchdog, CPU, price (EUR ex VAT) | Not found. `[VERIFY]` | none |
 
-Question to the skipper, ADR-0014 Q-04: the GX model aboard is still open.
+The Victron table gives the values above for the Cerbo GX MK2 and MK3. The GX model aboard is still open (ADR-0014 Q-04), so the version is `[VERIFY]`.
 
 ## 6. Update tools
 
@@ -113,6 +113,8 @@ Question to the skipper, ADR-0014 Q-04: the GX model aboard is still open.
 - F7. SWUpdate: the pages read do not state A/B support or Pi 5 support in words. Third-party guides do for A/B.
 - F8. No page read shows conformal coating for any Option B product. The ADR lists "no conformal coat" as a drawback of Option A only. Do not treat Option B as coated.
 
+- F9. Round 2 (reviewer finding F-V1). The Waveshare 2-CH CAN HAT takes 5 V from the Pi. No maker source gives a wide DC input for it. So Option A needs its own DC-DC supply from the house voltage, as ADR-0014 already states ("a DC-DC supply with brown-out hold-up"). The ADR text is correct. The 7 to 36 V claim in the first draft was wrong and is removed.
+
 ## 10. What changes in the ADR-0014 comparison
 
 | Criterion | Change from this research |
@@ -120,7 +122,7 @@ Question to the skipper, ADR-0014 Q-04: the GX model aboard is still open.
 | Fit for the alarm path | None. Hardware watchdog on Pi 5 is `[VERIFY]`. Industrial boxes list a hardware watchdog (two of three). Conformal coat is not shown for any box (F8). |
 | Cost of host and one spare | A: about EUR 98 to 107 ex VAT for the board, plus HAT (about $22) and SSD. B: one price, $300, not ex VAT (F4). |
 | Power draw | A: 1.8 to 2.75 W idle (third-party), 4 to 5 W minimum (Raspberry Pi white paper). B: RevPi "well below 6 W" average, 22 W maximum. E: about 2.8 W at 12 V (Cerbo GX, third-party). |
-| Wide DC input and isolation | A: add-on parts. HAT terminal 7 to 36 V (Elektor). B: 9 to 36 V, 10.8 to 28.8 V, 9 to 40 V on board. E: 8 to 70 V. CAN isolation: VE.Can 1 only (F6). |
+| Wide DC input and isolation | A: add-on parts. The HAT takes 5 V. A separate DC-DC supply from the house voltage is needed (F9). B: 9 to 36 V, 10.8 to 28.8 V, 9 to 40 V on board. E: 8 to 70 V. CAN isolation: VE.Can 1 only (F6). |
 | Control of update and rollback | A: RAUC and Mender work on Pi 5 through community layers with U-Boot. Pi `tryboot` is an alternative. SWUpdate unclear. B: same SoC, same tools, but the vendor image decides (not checked). |
 | Same build target as recorder | B: yes for all three found (aarch64, CM5). The ADR says "Maybe". |
 | Listen-only path | `listen-only on` works on MCP2515 (A, C, D). Per-interface. Other drivers `[VERIFY]`. |
