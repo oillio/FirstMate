@@ -200,6 +200,18 @@ fn known_defects(name: &str) -> &'static [&'static str] {
 /// What the summary of a fixture does not cover yet. A new bless must keep or change this text on purpose.
 fn not_covered(name: &str) -> &'static [&'static str] {
     match name {
+        "bus-silence" => &[
+            "Bus silence (AC-CORE-1) is not in this slice. The test checks the age only when a frame arrives. A 15 s gap shows no stale transition, and the newest depth is usable at the end.",
+        ],
+        "gnss-failover" => &[
+            "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. Position and system time are not decoded.",
+        ],
+        "stale-each-input" => &[
+            "Position (same device) is not decoded in this slice. The summary does not show that position goes on after SOG stops.",
+        ],
+        "implausible-each-input" => &[
+            "The warning on an implausible value (AC-CORE-1) is alarm-path work. It is not in this slice. The summary shows only the flags.",
+        ],
         "flood" => &[
             "CORE-DP-14 flood protection: all values are accepted. The data plane has no flood protection in this slice.",
         ],

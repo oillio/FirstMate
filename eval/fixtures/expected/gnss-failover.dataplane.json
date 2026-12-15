@@ -1,0 +1,39 @@
+{
+  "fixture": "gnss-failover",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. Position and system time are not decoded."
+  ],
+  "frames_parsed": 444,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 4,
+  "values_replay_flag": 160,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "decode_errors": 0,
+    "frames": 444,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 220
+  },
+  "values_by_pgn_and_source": {
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 60,
+    "speed_over_ground_mps pgn=129026 0x00009100222003EA@16": 40,
+    "speed_over_ground_mps pgn=129026 0x00009100222003EE@17": 60
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {
+    "speed_over_ground_mps 0x00009100222003EA@16": 1
+  },
+  "state_of_newest_value_at_end": {
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "speed_over_ground_mps 0x00009100222003EA@16": "usable",
+    "speed_over_ground_mps 0x00009100222003EE@17": "usable"
+  }
+}
