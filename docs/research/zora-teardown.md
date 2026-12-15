@@ -4,13 +4,27 @@ iNav4U Zora teardown for First Mate (consolidated, Part 1 of 2)
 
 As of 18 November 2026. Numbers in [brackets] are source codes. Guide URLs are on the inventory headings. Part 2 carries the full source list.
 
+Checked again on 15 December 2026 against a text snapshot of the live guide (219 pages, fetched 2026-12-15, kept in the private vessel repository). The section "Changes found on 15 December 2026" below lists what changed. Lines that changed carry the tag [Dec 2026]. A claim whose source text is no longer on the live page carries the tag [not in Dec 2026 guide]. It was true of the November page, and the current page does not confirm it.
+
+Changes found on 15 December 2026
+The hazard rule is now documented [245]. Underway at 0.5 kn or more, Zora checks the charts ahead for the warn time (twice the alarm time; alarm 2 to 10 minutes, default 5). Range 0.1 to 3 NM, 10° each side. Keel margin 0 to 3 m, default 0.5 m, at chart datum with no tide. One notification at a time. It clears after 30 seconds with nothing ahead, or at once below 0.5 kn.
+The alarm model changed in 3.37.4. The MUTE button for notifications is gone. You acknowledge a notification, per screen, and the acknowledgement survives a reload. The banner shows emergencies only [10].
+Login is now enforced. A browser that has not logged in sees only the login screen. The published code reset sequence is gone. Third-party apps keep read-only Signal K on port 3000 [39].
+Updates are two steps: download, then install when the crew says so. An automatic option exists [39]. No rollback, version pinning or staged rollout is documented.
+Data history is now 24 hours or 7 days, not 30 days [50].
+The change log is current: 181 releases from 3.0.27 (16 July 2026) to 3.38.4 (13 December 2026) [228].
+The anchor watch margin is now 0 to 40 m [8]. The anchor drag alarm ships with email and SMS on [10][39].
+The gateway page names the PredictWind DataHub as not compatible: its NMEA 2000 AIS output puts internet AIS targets on the bus and swamps the server [235].
+The subscription plans page [174] returns HTTP 404. The plan claims below that cite it are not confirmed now.
+Still not documented in the December guide: alarm escalation, a hardware watchdog, rollback, a working digital output.
+
 What batch 2 changed
 Zora runs the open-source Signal K server. Its sample replay files sit inside the signalk-server package on every unit [233].
 Zora has a chart-based hazard look-ahead. It checks the water ahead against draft and air draft [241][244]. This is the largest lead Zora has over your hazard lookout spec.
-The hazard rule is not documented. The guide links to a “hazards ahead” section, and the page it points to does not contain one as served [245]. UNVERIFIED: range, timing and levels.
+The hazard rule was not documented in November. [Dec 2026] It is now documented [245]. See “Changes found on 15 December 2026”.
 Record and replay exist. Simulation replays the files that data logging writes, with no interlock against use at sea [233].
 Autopilot commands can fail silently. One pilot accepts a command with its control head off and Zora reports no error [229]. Another does not confirm commands, so Zora raises no alarm [229].
-Crew locks are not security. The guide says so, and it publishes the reset sequence for forgotten codes [232].
+Crew locks are not security. The guide says so [232]. [Dec 2026] The published reset sequence for forgotten codes is gone. A Captain or iNav4U support clears a code [39].
 0. Read this first
 
 Coverage. Read in full: 93 pages. Not read: about 40 widget pages and about 28 low-value pages (displays, tablets, cameras, lights, heating, watermakers, other pilot brands, finances setup, marketing pages). The Waypoints and Nav Tools pages were not read, but the Charts page covers their content.
@@ -65,6 +79,7 @@ Four screen groups: Navigation, Journal, Equipment, Custom [1].
 Layouts stored per station, display size and orientation [1].
 Crew accounts with personal units, voice and station [6].
 Each login is written to the logbook [6].
+[Dec 2026] A browser that has not logged in sees only the login screen and reads no data. Five wrong codes bring a 30-second wait, doubling up to 15 minutes [39].
 Position readout turns orange above 10 m GPS error and red above 25 m [2].
 Tools button shows the vessel state and blinks while the boat drifts [2].
 Notification button shows three levels and the sound state of each [2].
@@ -97,7 +112,7 @@ Holding test screen with speed over ground and engine RPM [8].
 Watch starts when the crew confirms the anchor holds; it survives a restart [9].
 Anchor position placed ahead of the bow from heading and chain reach [9].
 Swing circle from chain and depth, adjusted with tide [9].
-Alarm circle adds a margin of 0 to 50 m, default 5 m [8].
+Alarm circle adds a margin of 0 to 40 m, default 5 m [8]. [Dec 2026: was 0 to 50 m]
 Anchor view widget: rings, recent wind directions, chain and scope, distance and bearing, drag distance [9].
 Anchor position can be moved by drag, typed position, or recenter from track with a ± error [9].
 Drag alarm opens the navigation screen with anchor tools; it clears when the boat is back inside [9].
@@ -145,6 +160,9 @@ Labels water that the charts do not cover [244].
 Marks the next navigation mark with the side to pass; joins port and starboard marks as gates [244].
 At night, lights flash their charted rhythm and sector colour [244].
 Marks the hazard that an active hazard notification refers to [244].
+[Dec 2026] Hazards ahead notification: alarm time 2 to 10 minutes (default 5), warning at twice that; keel margin 0 to 3 m (default 0.5 m); land, unsurveyed water, rocks and wrecks, cardinal danger quadrants, low bridges and cables [245].
+[Dec 2026] A bridge or cable with no charted clearance is not checked by the notification, but the view shows it with a question mark [244][245].
+[Dec 2026] Three alerts say what it cannot check: no chart ahead, charts not available, air draft not set [245].
 States when it has no position, no charts or no heading [244].
 Lowers render quality on a slow display [244].
 A7. Weather and weather routing
@@ -259,13 +277,13 @@ https://guides.inav4u.com/zora/alerts/notifications/ · https://guides.inav4u.co
 Five levels: normal, alert, warning, alarm, emergency [12].
 Rules checked once a second on board [12].
 User limits on twelve navigation values [10].
-Automatic notifications: shallow water, pressure, AIS, server temperature, radar guard zone [10].
+Automatic notifications: shallow water, pressure, AIS, hazards ahead, server temperature, radar guard zone [10]. [Dec 2026: hazards ahead added]
 Routine notifications collect into panels [12].
 Routine warnings go silent while underway [12].
-Mute and shelve [10].
+Acknowledge and shelve [10]. [Dec 2026] The notification MUTE button was removed in 3.37.4. An acknowledgement is per screen and survives a reload. The banner shows emergencies only.
 Sound per level per screen; tone repeats every 15 seconds; emergencies always sound [10].
 Alarm groups that arm and disarm together [39].
-Away mode sends chosen alarms by email and SMS [10].
+Away mode sends chosen alarms by email and SMS [10]. [Dec 2026] The anchor alarm ships with email and SMS on, the mooring alarm with email on.
 Server-side USB speaker sounds alarms with all screens off [48].
 History chart per value with a smoothed trend; limits act on the trend [14].
 Person overboard with one tap: position mark, alarm, route back, log entry [16].
@@ -290,19 +308,19 @@ Priority order and timeout per value [210].
 Live value browser with source and timestamp [211].
 Calibration map and timeout per value; range shown in setup only [211].
 Raw data logging per connection [243].
-Simulation replays a recorded file in a loop [233].
+Simulation replays a recorded file in a loop [233]. [Dec 2026] It plays from the SSD and takes an upload of up to 100 MB.
 A saved connection takes effect at restart [243].
 A configuration save is refused if another device changed the same settings [37].
 MQTT client: subscribed topics become values; switch widgets publish commands [49].
-Data history retention of 24 hours or 30 days [50].
+Data history retention of 24 hours or 7 days [50]. [Dec 2026: was 30 days]
 A15. Platform: hardware, updates, cloud, roles
 
 https://guides.inav4u.com/setup/overview/hardware/main-unit-v3.html · https://guides.inav4u.com/setup/overview/hardware/main-unit-v2.html · https://guides.inav4u.com/setup/overview/deployment-and-updates.html · https://guides.inav4u.com/system/cloud.html · https://guides.inav4u.com/system/os/security.html · https://guides.inav4u.com/setup/install/cloud-account-access/ · https://guides.inav4u.com/setup/settings/hard-disk/ · https://guides.inav4u.com/setup/vessel-and-crew/crew-permissions/ · https://guides.inav4u.com/setup/ · https://guides.inav4u.com/new/changeLog.html
 
 V3: DIN-rail unit, quad-core ARM, 8 GB RAM, 256 GB SSD module, two Ethernet ports, one NMEA 2000 port, serial ports [205].
-V3 digital I/O, analog and wireless modules are fitted but not used yet [205].
+V3 digital I/O, analog and wireless modules are fitted but not used yet [205][215]. [Dec 2026] The analog and wireless mesh modules are marked “Not built”; reading and switching the digital pins is “in development”.
 V2: one box, 4 GB RAM, USB data disk, 100 Mbit/s radar port, no expansion [206].
-Updates from the vendor cloud, downloaded whole and checked before any change [204].
+Updates from the vendor cloud, downloaded whole and checked before any change [204]. [Dec 2026] Download and install are two steps; nothing installs until the crew says so, unless the automatic option is on [39].
 Cloud services: updates, remote notifications, chart and weather sync, remote support [203].
 Cloud account with device claim and a list of units [218].
 Each device identifies itself to the cloud with its own key [214].
@@ -310,7 +328,7 @@ Disk-full notifications at three levels; disk fault alarm [220].
 Roles with five lockable parts: autopilot, routes, goto, regatta, setup [232].
 Station-level grant or deny that overrides the role [232].
 Self-check that Zora’s own services are reachable [228].
-Setup cards for a rule engine, machine learning and an AI agent, all marked as coming soon [37].
+Setup cards for a rule engine, machine learning and an AI agent, all marked as coming soon [37][246].
 A16. Integrations
 
 https://guides.inav4u.com/setup/add-ons/integrations/ · https://guides.inav4u.com/setup/add-ons/victron-cerbo-gx/ · https://guides.inav4u.com/setup/connections/raynet/ · https://guides.inav4u.com/setup/add-equipment/engine/
@@ -494,29 +512,30 @@ Design principles. Zora’s research page states the same principle as your spec
 
 D. Anti-patterns and gaps
 D1. Alarm escalation and delivery to a sleeping crew
-No escalation is documented in 93 pages. The pages describe a repeating tone, mute and shelve [10]. They describe no acknowledge timeout, no rising volume and no second person.
+No escalation is documented in 93 pages. The pages describe a repeating tone, mute and shelve [10]. They describe no acknowledge timeout, no rising volume and no second person. [Dec 2026] Still none in the 219-page snapshot. Mute is now acknowledge [10].
 The server sounder ships disabled. [48] No siren output works yet, because the digital pins are still in development [215].
 Remote messages are not an aboard path. Messages leave the boat only in Away mode [12], and they need internet [14]. The recipient list lives in the vendor cloud [47].
-Any row can be shelved, including until cleared. [10]
+Any row can be shelved, including until cleared. [10] [Dec 2026] An “Until I clear it” shelve older than 24 hours is dropped when the screen starts [12].
 The drag alarm clears itself when the boat is back inside the circle [9].
-Sound state is per screen. Each screen decides for itself [12], and a mute is lost on reload [10]. No single place shows that the boat can make noise.
+Sound state is per screen. Each screen decides for itself [12]. No single place shows that the boat can make noise. [Dec 2026] The November text said a mute is lost on reload; acknowledgements and shelves now survive a reload, still per screen [10].
 The watch timer runs on one display and stops on reload or logout [11].
 Delivery regressed in the field. A release note states that drag alarms reach the chosen channels again [228].
+[Dec 2026] The hazards ahead notification clears by itself after 30 seconds with nothing ahead, and at once below 0.5 kn [245].
 
 First Mate requirement: latch safety alarms until acknowledged, escalate on a timer, use two independent sounders, cap silence time, and show one “can the boat wake me” status.
 
 D2. Sensor failure handling
-Offline equipment stays at normal level while underway. [39]
+Offline equipment stays at normal level while underway. [39] [Dec 2026] Now stated as: routine warnings and alerts turn grey underway; an alarm is never grey [12].
 Depth loss looks like deep water. After 30 seconds without depth, the display suggests the boat may be offshore [221].
-Fail-quiet fallbacks. A guard zone watches north without a heading [27]. Routing and the look-ahead use a 2.5 m draft if none is set [20][244]. The anchor is placed at the boat’s position without a heading [39].
+Fail-quiet fallbacks. A guard zone watches north without a heading [27]. Routing and the look-ahead use a 2.5 m draft if none is set [20][244]. [Dec 2026] The hazard check states the 2.5 m default [245]; the routing page no longer states it [20]. The anchor is placed at the boat’s position without a heading [39] [not in Dec 2026 guide].
 Implausible data needs manual ranking. A plotter can send a fixed 504 m depth [45]. An alternator regulator appeared as several engines and sent speed through water [234]. The range setting is shown in setup only [211].
-Floods can swamp the server. One gateway puts internet AIS targets on the bus and the volume overloads Zora [235].
+Floods can swamp the server. One gateway puts internet AIS targets on the bus and the volume overloads Zora [235]. [Dec 2026] The page names it: PredictWind DataHub, “Not compatible” unless its NMEA 2000 AIS output is off.
 Silent integration failures. Four of five Victron faults show no values and no error [213]. A radar in standby guards nothing and raises nothing [27].
 
 First Mate requirement: every armed rule declares its inputs. Loss, staleness or implausibility of an input raises its own alarm. Missing parameters block arming.
 
 D3. GPS glitch handling
-Thin filtering. Before September 2026 one bad fix could trigger the anchor alarm; now one outlier moves the smoothed distance by a tenth [39]. No accuracy gate or multi-sample test is documented for the anchor watch.
+Thin filtering. Before September 2026 one bad fix could trigger the anchor alarm [39]; now one outlier moves the smoothed distance by a tenth [39] [not in Dec 2026 guide]. No accuracy gate or multi-sample test is documented for the anchor watch.
 The failover warning is silent. [217]
 Antenna position. The vessel inputs I read include no GPS antenna position [241], and the anchor is placed ahead of the bow from the boat’s position [9]. Signal K’s anchor guide asks for the distance from the GPS to the bow [159]. UNVERIFIED: whether Zora corrects for it.
 UNVERIFIED: what the anchor watch does when no receiver has a fix.
@@ -527,7 +546,8 @@ D4. Process watchdogs
 Software self-check only. Zora checks that its services are reachable [228]. No hardware watchdog is documented.
 A disconnected screen hides the banner. [10]
 Power and disk are single points of failure. A power outage took Zora offline in a race [166]. Zora does not start without its data disk [220], and on V2 that disk is a USB drive [206].
-Configuration that waits for a restart. New alarm levels work only after a restart, with no confirmation on screen [39]. A saved connection also takes effect at restart [243].
+Configuration that waits for a restart. New alarm levels work only after a restart, with no confirmation on screen [39] [not in Dec 2026 guide]. A saved connection also takes effect at restart [243].
+[Dec 2026] A stalled NMEA 2000 connection now restarts by itself [39]. Still no hardware watchdog documented.
 A data error restarted the system. [228]
 
 First Mate requirement: an independent device must sound when the heartbeat stops. Test it by pulling the plug.
@@ -535,16 +555,16 @@ First Mate requirement: an independent device must sound when the heartbeat stop
 D5. Data provenance
 Sender timestamps are discarded. [208]
 Replay looks like live data. Replayed position and depth reach Zora the same way as live data, and the guide tells the user to switch it off before going to sea [233]. Only a setup card shows that it is on [233].
-Short history. 24 hours or 30 days [50]. Raw logs exist [243], but no page says how to retrieve them.
+Short history. 24 hours or 7 days [50]. [Dec 2026: was 30 days] Raw logs exist [243], but no page says how to retrieve them.
 AIS targets are not projected between reports. [30]
-Stale documentation. The guide links to a hazard rule section that the served page does not contain [245]. The public change log ends at 3.17.9 [228], and the guide tags features as 3.36 [20].
+Stale documentation. The guide links to a hazard rule section that the served page does not contain [245]. The public change log ends at 3.17.9 [228], and the guide tags features as 3.36 [20]. [Dec 2026] Fixed: the hazard section exists [245], and the change log runs to 3.38.4 of 13 December 2026 [228].
 
 First Mate requirement: every value carries source, sensor time, receive time and a replay flag through every layer, including agent output.
 
 D6. Dependence on manual declarations
 No declaration, no watch. The crew declares the stops [8]. Docked state turns off all collision warnings [13]. A wrong sail declaration corrupts the polar [39].
 D7. Commands and actuation
-Wrong direction, and a false “done”. On one pilot a starboard press steered to port, and a coarse step was reported as done while the boat held course [39].
+Wrong direction, and a false “done”. On one pilot a starboard press steered to port, and a coarse step was reported as done while the boat held course [39] [not in Dec 2026 guide]. The September note now says only that the Garmin Reactor “trims the right way in wind hold” [39].
 Accepted but ignored. One pilot takes no command with its control head off, and Zora reports no error [229].
 No alarm on an unconfirmed command. On SeaTalk1 pilots the command is recorded as unconfirmed only, and the pilot can still show as online after its converter loses power [229].
 Command by impersonation. One pilot obeys only a commissioned control head, so Zora is set to send from that head’s address [229].
@@ -553,12 +573,12 @@ Side effects on shared equipment. Zora overwrites radar guard zones set on anoth
 First Mate requirement for docking: confirm every command by an independent measurement, alarm on no confirmation, and prove direction on the real hardware.
 
 D8. Release discipline and verification
-Inert safety configuration until September 2026. Tank and battery levels were saved and not monitored [39]. Maintenance notices were never shown [39]. New screens started silent [39]. A western longitude was read as south in distress calls [39].
-Release rate. 83 releases in 53 days by my count, including a fix so that the anchor button takes effect properly [228]. No staged rollout, version pinning or rollback is documented.
-Thin verification. Engine alarms are not tested on a boat [43]. The Axiom’s output is not recorded [45]. Most radars [42], Raymarine instruments [234] and common gateways [235] are listed as untested.
+Inert safety configuration until September 2026. Tank and battery levels were saved and not monitored [39]. Maintenance notices were never shown [39]. New screens started silent [39]. A western longitude was read as south in distress calls [39]. [Dec 2026] One more from October 2026: a true wind speed watch saved its limits and nothing checked them [39].
+Release rate. 83 releases in 53 days by my count, including a fix so that the anchor button takes effect properly [228]. No staged rollout, version pinning or rollback is documented. [Dec 2026] The full change log now lists 181 releases in 150 days (3.0.27 on 16 July to 3.38.4 on 13 December 2026) [228]. Install now waits for the crew [39]. Still no staged rollout, pinning or rollback documented.
+Thin verification. Engine alarms are not tested on a boat [43]. [Dec 2026] The engine page now marks generic NMEA 2000 engines “verified on board” for running state and gauges only; Yanmar and other makers are “reported working by Zora owners” [43]. The Axiom’s output is not recorded [45]. Most radars [42], Raymarine instruments [234] and common gateways [235] are listed as untested.
 D9. Security and cloud
-The LAN is the trust boundary. Role locks are not security, and the guide publishes the code reset sequence [232].
-Vendor dependence. Install needs a cloud claim [218]. Updates come only from the cloud [204]. A disk fault reports to the vendor [220]. Only vendor support can restore a cleared polar [230], and support restarts the radar software remotely [42].
+The LAN is the trust boundary. Role locks are not security, and the guide publishes the code reset sequence [232]. [Dec 2026] Changed: the reset sequence is gone, and a browser must log in with a personal code before it reads any data. Locks are still “not security” [232][39].
+Vendor dependence. Install needs a cloud claim [218]. Updates come only from the cloud [204]. A disk fault reports to the vendor [220]. Only vendor support can restore a cleared polar [230], and support restarts the radar software remotely [42]. [Dec 2026] Support can open a boat’s Zora with a one-time link, valid ten minutes, shown in the Captain’s list; support reports name the boat and its skipper [39].
 E. Integration analysis for your boat
 
 All open-source choices are [STACK].
@@ -568,7 +588,7 @@ NMEA 2000 backbone	Joins as one device on a drop cable and appears as a gateway 
 Raymarine instruments	Reads standard PGNs. Raymarine is reported working, not vendor-tested [234].	Same PGNs through Signal K.	Low	None.
 Raymarine Axiom	Reads its bus data and sends almost nothing back. Seen on two boats [45].	Read its PGNs. Waypoints and routes move as GPX on a memory card [192], or by import over NMEA 2000 on current LightHouse [191]. Signal K can put an alarm on the bus that an Axiom shows [158].	Low to read. Medium to send alarms.	Chart, radar and sonar on RayNet are closed. UNVERIFIED: any public Axiom API.
 Evolution autopilot	Heading hold, wind hold, trim; verified. No tack, no route follow. Some units send no mode report [41].	signalk-autopilot supports Raymarine NMEA 2000 pilots [117]. Heading commands use a proprietary form of PGN 126208 [129].	Read state: Low to Medium. Command: Medium to code, High to trust.	Yes.
-Raymarine radar	Quantum 2 works; first-generation Quantum is on the roadmap; older models untested [42]. Shares the radar with the Axiom through a switch and RayNet adapters [212].	mayara plans operational support for Raymarine E series and Quantum [133]. UNVERIFIED: status for your model.	High	Yes. All radar protocols are reverse engineered.
+Raymarine radar	Quantum 2 works; first-generation Quantum is on the roadmap; older models untested [42]. [Dec 2026] Q24C: “The fix is written and waits for a release”. Older Raymarine radomes are listed “Compatible”, not “verified” [42]. Shares the radar with the Axiom through a switch and RayNet adapters [212].	mayara plans operational support for Raymarine E series and Quantum [133]. UNVERIFIED: status for your model.	High	Yes. All radar protocols are reverse engineered.
 Yanmar 4JH57 ×2	Reads PGN 127488 and 127489 through a gateway; Yanmar is not vendor-tested [43]. Direct J1939 is not ready [208].	Same PGNs. Yanmar offered an optional NMEA 2000 gateway [185]; the YD42 panel has gateway functions [179]; third-party J1939 gateways exist [142].	Low if data is on the bus. Medium if you add a gateway.	None for standard PGNs. UNVERIFIED: fault codes.
 Victron	Reads a GX device over MQTT with control [213], or NMEA 2000 values [44].	Venus OS Large includes Signal K [150]. signalk-venus-plugin reads a GX locally or over MQTT [148].	Low	None.
 AIS	Reads standard NMEA 2000 or 0183 AIS; ranks its GPS behind the main GPS [46].	Standard decode. CPA logic is your code.	Low	None.
@@ -581,7 +601,7 @@ Give First Mate its own bus connection. Do not depend on Zora staying up, even i
 Defer radar. Use the Axiom’s radar alarms until AIS, depth and anchor functions are trusted.
 Stay read-only on the autopilot.
 Decide whether “read-only advisory” permits alarm messages onto the bus. An Axiom alarm and a SeaTalkNG buzzer are a second sounder that your server does not control [158].
-If you run both systems, Zora’s documented output is NMEA 0183 on TCP port 10110 [209].
+If you run both systems, Zora’s documented output is NMEA 0183 on TCP port 10110 [209]. [Dec 2026] Third-party apps also get read-only Signal K on port 3000 [39].
 F. Build-effort estimate
 
 All numbers are my estimates. One developer, Claude Code, 10 to 15 hours a week.
@@ -613,27 +633,27 @@ G. Questions for iNav4U
 
 API and data
 
-Is the internal Signal K server’s API reachable from the LAN? Which port, authentication, read or write? Can I install Signal K plugins?
+Is the internal Signal K server’s API reachable from the LAN? Which port, authentication, read or write? Can I install Signal K plugins? [Dec 2026] Partly answered: read-only on port 3000, with device tokens [39]. Plugins and write access are still open.
 Can external software read, raise or acknowledge notifications?
 Can Zora publish its own values over MQTT? The guide shows subscribe and switch commands only [49].
 How do I download raw data logs? Format and retention?
-Can history exceed 30 days? Can I export it?
+Can history exceed 7 days? Can I export it? [Dec 2026] The guide now caps history at 7 days [50].
 Can I export assets, service history, voyage plans, documents, polars and settings, and restore them without the cloud?
 
 V2 and V3
 7. Which functions need V3? V2 has 4 GB RAM and no I/O [206].
 8. For how many years will V2 get every release? Which USB disk do you recommend for it?
-9. What is “Zora OS 4.0” [166] relative to 3.36 [20]? Is it a paid upgrade?
+9. What is “Zora OS 4.0” [166] relative to 3.38 [228]? Is it a paid upgrade?
 
 Licence
 10. Which plan is included at purchase, and for how long? UNVERIFIED: I found no “6 months” term.
 11. What stops when a subscription ends?
-12. The plans page lists maintenance alerts and engine, tank and battery integration under one plan [174]. Do they stop on the cheaper plan?
+12. The plans page listed maintenance alerts and engine, tank and battery integration under one plan [174]. Do they stop on the cheaper plan? [Dec 2026] The plans page returns HTTP 404; ask for the current plans.
 13. Is the licence perpetual and transferable? What are the device limits?
 14. Please send the licence agreement text. The guide lists only its section titles [216]. The website terms cap liability at CAD 100 or six months of payments [81].
 
 Safety behaviour
-15. What is the hazards-ahead rule: range, time, levels, chart sources? The linked guide section is missing [245].
+15. What is the hazards-ahead rule: range, time, levels, chart sources? The linked guide section is missing [245]. [Dec 2026] Answered by the guide, except chart sources [245]. New question: why does the notification clear by itself after 30 seconds, and can it latch?
 16. What does the anchor watch do with no GPS fix, or with a failed heading sensor? Does it use the antenna position?
 17. Does a silent depth sounder raise an alarm when the shallow-water rule is armed?
 18. Is there a hardware watchdog? What tells the crew that the server has stopped? How long is a restart?
@@ -644,9 +664,9 @@ Safety behaviour
 23. Does any navigation screen show that Simulation is on?
 
 Updates and support
-24. Where is the current change log? Can I defer an update, pin a version or roll back? Do you stage rollouts?
+24. Where is the current change log? Can I defer an update, pin a version or roll back? Do you stage rollouts? [Dec 2026] The change log is current [228], and install waits for the crew [39]. Pinning, rollback and staged rollout are still open.
 25. What do automatic error reports contain? What access does remote support have? Can I turn both off?
-26. The plans page offers cloud accounts for remote access [174], but the cloud link works only on the boat network [218]. What can I see remotely?
+26. The plans page offered cloud accounts for remote access [174], but the cloud link works only on the boat network [218]. What can I see remotely? [Dec 2026] The plans page returns HTTP 404.
 
 Your equipment
 27. Which Raymarine radars have run next to an Axiom? Zora overwrites guard zones [27]. Which unit controls the radar?
@@ -666,7 +686,7 @@ AIS model, GPS sources, and where the GPS antenna sits relative to the bow.
 Any existing NMEA 2000 gateway to USB or Wi-Fi.
 Does “read-only advisory” permit alarm messages onto the bus?
 Open and unverified items
-Hazards-ahead rule details (guide section missing).
+Hazards-ahead rule details (guide section missing). [Dec 2026] Closed: documented [245]. Chart sources still open.
 Anchor watch behaviour with no GPS fix; antenna offset correction.
 Depth sounder loss while the shallow-water rule is armed.
 Hardware watchdog; behaviour when the server stops.
@@ -713,6 +733,7 @@ Zora guide
 [34] https://guides.inav4u.com/zora/equipment/maintenance-tasks/
 [35] https://guides.inav4u.com/zora/equipment/assets/
 [37] https://guides.inav4u.com/setup/
+[246] https://guides.inav4u.com/setup/overview/setup-app.html (added December 2026)
 [38] https://guides.inav4u.com/setup/install/main-unit-v3/
 [39] https://guides.inav4u.com/new/whats-new.html
 [41] https://guides.inav4u.com/compat/autopilots/raymarine-evolution.html
@@ -789,7 +810,7 @@ Other
 [159] https://unpkg.com/signalk-server@2.13.5/docs/built/features/anchoralarm/anchoralarm.html
 [164] https://www.inav4u.com/news/wyhh0m68ip6haptns9nxbfd7eqsy5c
 [166] https://www.inav4u.com/blog/were-taking-on-the-giants-of-marine-navigation-and-were-going-racing-to-prove-our-point
-[174] https://www.inav4u.com/subscription-plans
+[174] https://www.inav4u.com/subscription-plans (HTTP 404 on 15 December 2026)
 [179] https://www.yanmar.com/marine/product/panels/yd42/
 [185] https://yanmar.com/us/news/2015/01/29/1782.html
 [191] https://docs.raymarine.com/81406/en-US/latest/ImportingWaypointsOrRoutesOverNMEA2-DE58A3E8.html

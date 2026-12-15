@@ -289,7 +289,12 @@ Notes:
 
 1. Copy the captures and the side files to the backup drive.
 2. Check that the copies open.
-3. Answer Q-09 to Q-11 from the captures when a decoder is available [STACK].
+3. Run the capture profile tool on each capture. Keep the report next to the side file.
+   ```
+   python3 tools/capture_profile.py <capture>.candump > <capture>.profile.md
+   ```
+   The report shows the address claim interval of each device (#90 item 1) and the interval of each PGN with a candidate maximum age (OQ-CS-9, [VERIFY]). It lists each address that sends values with no address claim in this capture (CORE-DP-15). A device that claimed before the capture started can be in this list. To see each claim, start the capture before the instruments are on. The report warns when the clock steps. Do not use the timing columns then.
+4. Answer Q-09 to Q-11 from the captures when a decoder is available [STACK].
 
 ## Part 9: Test record
 

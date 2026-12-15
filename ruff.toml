@@ -4,13 +4,10 @@ extend-exclude = ["data"]
 
 [lint]
 select = ["E", "F", "W", "B", "I"]
+# E501: the formatter wraps code, and prose and regular expressions may stay long. B905: zip length is by design.
+ignore = ["E501", "B905"]
 
 [format]
 # The adr-approval check judges itself from the base commit. Any edit needs the skipper's LGTM,
 # so a formatting pass must not touch it.
 exclude = ["tools/check_adr_approval.py"]
-
-[lint.per-file-ignores]
-# Long regular expressions. One pattern for each line is easier to review.
-"tools/check_transmit_guard.py" = ["E501"]
-"tools/gen_fixtures.py" = ["E501"]

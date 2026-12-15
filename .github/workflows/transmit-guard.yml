@@ -51,6 +51,11 @@ jobs:
           # Not git archive: it obeys export-ignore in a .gitattributes file of the pull request.
           python "$RUNNER_TEMP/guard.py" --export refs/remotes/pr/head "$RUNNER_TEMP/head"
           python "$RUNNER_TEMP/guard.py" --head "$RUNNER_TEMP/head" "$GITHUB_WORKSPACE"
-      - name: Scan main
+      - name: Scan main (the committed tree, with the same rules as a pull request)
         if: github.event_name == 'push'
-        run: python tools/check_transmit_guard.py
+        run: |
+          set -euo pipefail
+          cp tools/check_transmit_guard.py "$RUNNER_TEMP/guard.py"
+          mkdir "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --export HEAD "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --head "$RUNNER_TEMP/head" "$GITHUB_WORKSPACE"

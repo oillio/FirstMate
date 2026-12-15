@@ -1,6 +1,10 @@
 # Runtime code
 
-Empty on purpose. The languages are set (ADR-0005). The layout comes with the first CORE code and ADR-0006 (data plane).
+Cargo workspace at the repository root (`Cargo.toml`). Languages are set in ADR-0005.
+
+| Path | Content | Status |
+|---|---|---|
+| `src/core/dataplane/` | CORE data plane, first slice (ADR-0006) | Draft. Awaits the skipper's review (hard rule 9). |
 
 Planned split (candidate):
 

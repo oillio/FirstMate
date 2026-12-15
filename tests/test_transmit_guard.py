@@ -321,6 +321,26 @@ class TransmitGuardTests(unittest.TestCase):
     def test_plain_gitattributes_passes(self):
         self.assertEqual(g.scan(make_repo({".gitattributes": "* text=auto\n*.png binary\n"})), [])
 
+    def test_workflow_scans_a_committed_tree_on_push_and_pull_request(self):
+        text = (Path(__file__).resolve().parent.parent / ".github/workflows/transmit-guard.yml").read_text()
+        steps = text.split("      - name: ")[1:]
+        scan_steps = [s for s in steps if "check_transmit_guard" in s or "guard.py" in s]
+        self.assertEqual(len(scan_steps), 2)
+        for step in scan_steps:
+            self.assertIn("--export", step)
+            self.assertIn("--head", step)
+
+    def test_committed_tree_of_this_repository_passes(self):
+        root = Path(__file__).resolve().parent.parent
+        out = Path(tempfile.mkdtemp())
+        cwd = os.getcwd()
+        os.chdir(root)
+        try:
+            g.export_tree("HEAD", out)
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(g.scan(root, out), [])
+
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])
 

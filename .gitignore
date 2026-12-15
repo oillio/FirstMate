@@ -16,3 +16,6 @@ __pycache__/
 .env
 *.key
 .claude/settings.local.json
+
+# Rust
+/target/

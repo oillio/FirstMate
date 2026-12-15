@@ -31,6 +31,9 @@ DURATION_S = 60
 PGN_ADDRESS_CLAIM = 60928
 PGN_DEPTH = 128267
 PGN_POSITION_RAPID = 129025
+PGN_COG_SOG_RAPID = 129026
+PGN_SYSTEM_TIME = 126992
+PGN_WIND = 130306
 PGN_AIS_B_POSITION = 129039
 
 # Source addresses of the invented devices.
@@ -38,6 +41,8 @@ SA_DEPTH = 0x23
 SA_GNSS = 0x10
 SA_AIS = 0x30
 SA_OTHER = 0x40
+SA_GNSS2 = 0x11  # second GNSS receiver (gnss-failover only)
+SA_WIND = 0x50  # wind instrument (fixtures with wind only)
 
 # Invented position in the mid-Atlantic, far from any coast or port (hard rule 8).
 MID_LAT = 35.0
@@ -98,6 +103,30 @@ def depth_frame(t: float, source: int, sid: int, depth_m: float | None, raw: int
 def position_frame(t: float, source: int, lat_deg: float, lon_deg: float, raw: tuple[int, int] | None = None) -> Frame:
     lat, lon = raw if raw is not None else (round(lat_deg * 1e7), round(lon_deg * 1e7))
     return (t, can_id(PGN_POSITION_RAPID, source, priority=2), s(lat, 4) + s(lon, 4))
+
+
+def wind_frame(
+    t: float, source: int, sid: int, speed_ms: float, angle_rad: float, raw_speed: int | None = None
+) -> Frame:
+    """Wind data (PGN 130306): SID, speed 0.01 m/s, angle 0.0001 rad, reference (apparent). Single frame."""
+    speed = raw_speed if raw_speed is not None else round(speed_ms * 100)
+    data = bytes([sid & 0xFF]) + u(speed, 2) + u(round(angle_rad * 10000), 2) + bytes([0xFA, 0xFF, 0xFF])
+    return (t, can_id(PGN_WIND, source, priority=2), data)
+
+
+def cog_sog_frame(t: float, source: int, sid: int, cog_rad: float, sog_ms: float, raw_sog: int | None = None) -> Frame:
+    """COG and SOG, rapid update (PGN 129026): SID, COG reference, COG 0.0001 rad, SOG 0.01 m/s. Single frame."""
+    sog = raw_sog if raw_sog is not None else round(sog_ms * 100)
+    data = bytes([sid & 0xFF, 0xFC]) + u(round(cog_rad * 10000), 2) + u(sog, 2) + b"\xff\xff"
+    return (t, can_id(PGN_COG_SOG_RAPID, source, priority=2), data)
+
+
+def system_time_frame(t: float, source: int, sid: int) -> Frame:
+    """System time (PGN 126992): SID, time source (0 = GPS) + reserved, date in days, time 0.0001 s. Single frame.
+    The date and time come from the frame time t, so the GNSS time agrees with the file time."""
+    days, sec_of_day = divmod(t, 86400.0)
+    data = bytes([sid & 0xFF, 0xF0]) + u(int(days), 2) + u(round(sec_of_day * 10000), 4)
+    return (t, can_id(PGN_SYSTEM_TIME, source, priority=3), data)
 
 
 def ais_class_b_frames(t: float, source: int, counter: int, mmsi: int, lat: float, lon: float) -> list[Frame]:
@@ -289,6 +318,116 @@ def sc_gps_single_bad_fix(rng: random.Random) -> Scenario:
     )
 
 
+def wind_sog_frames(
+    wind_until: float = DURATION_S,
+    sog_until: float = DURATION_S,
+    bad_wind_at: float | None = None,
+    bad_sog_at: float | None = None,
+) -> list[Frame]:
+    """Wind (PGN 130306, 1 Hz, device 0x50) and SOG (PGN 129026, 1 Hz, from the GNSS device 0x10) on top of the baseline.
+
+    Both devices claim an address at the start. A stop only ends the value frames. The claim stays.
+    A bad value replaces the valid value at that second. It is 300 m/s wind speed or 200 m/s SOG, far over any physical limit.
+    """
+    frames = [address_claim(T0 + 0.04, SA_WIND, device_name(1004, 273, 130))]
+    for sec in range(DURATION_S):
+        t = T0 + 1.0 + sec
+        if sec < wind_until:
+            bad = bad_wind_at is not None and sec == int(bad_wind_at)
+            frames.append(
+                wind_frame(
+                    t + 0.500, SA_WIND, sec, 8.0 + 0.5 * ((sec % 6) / 6.0), 0.9, raw_speed=30000 if bad else None
+                )
+            )
+        if sec < sog_until:
+            bad = bad_sog_at is not None and sec == int(bad_sog_at)
+            frames.append(cog_sog_frame(t + 0.600, SA_GNSS, sec, 1.2, 2.5, raw_sog=20000 if bad else None))
+    return frames
+
+
+def sc_no_name_source(rng: random.Random) -> Scenario:
+    return Scenario(
+        "no-name-source",
+        "The depth source at address 0x23 never sends an address claim. The other sources claim as usual.",
+        "Depth values from 0x23 do not reach consumers: the source has no announced identity (CORE-DP-15, AC-CS-7).",
+        [],
+        "Baseline without the address claim of the depth device. Depth frames go on for the whole file.",
+        baseline_frames(rng, claim_depth=False),
+    )
+
+
+def sc_bus_silence(rng: random.Random) -> Scenario:
+    start, end = T0 + 20.0, T0 + 35.0
+    frames = [f for f in baseline_frames(rng) if not start <= f[0] < end]
+    return Scenario(
+        "bus-silence",
+        "All frames stop for 15 s at t+20 s, then start again. The gap holds no address claims.",
+        "First Mate detects the loss of the whole bus if the gap is longer than the bus silence limit (AC-CORE-1). The limit is [VERIFY] (OQ-CORE-4).",
+        [],
+        "Baseline with every frame from t+20 s to t+35 s removed. There is no bus-off state and no error frame in the file.",
+        frames,
+    )
+
+
+def sc_gnss_failover(rng: random.Random) -> Scenario:
+    # Source A (0x10) is the one in the baseline. Source B (0x11) has a different NAME and sends the same invented track.
+    frames = baseline_frames(rng, gnss_until=20)
+    frames.extend(position_frame_pair(0x10, start=40))
+    frames.append(address_claim(T0 + 0.025, SA_GNSS2, device_name(1006, 273, 145)))
+    for sec in range(DURATION_S):
+        t = T0 + 1.0 + sec
+        frames.append(position_frame(t + 0.250, SA_GNSS2, MID_LAT + sec * 1e-5, MID_LON + sec * 1e-5))
+        frames.append(cog_sog_frame(t + 0.650, SA_GNSS2, sec, 1.2, 2.5))
+        frames.append(system_time_frame(t + 0.700, SA_GNSS2, sec))
+        if sec < 20 or sec >= 40:
+            frames.append(cog_sog_frame(t + 0.600, SA_GNSS, sec, 1.2, 2.5))
+            frames.append(system_time_frame(t + 0.680, SA_GNSS, sec))
+    return Scenario(
+        "gnss-failover",
+        "Two GNSS sources with different NAMEs (0x10 and 0x11). Source 0x10 stops at t+20 s. It comes back at t+40 s and stays.",
+        "Position (PGN 129025), COG and SOG (129026), and GNSS time (system time, 126992) switch to source 0x11 together, with an audible warning (CORE-DP-05, CORE-DP-07). "
+        "The preferred source is 0x10. A replay test sets that as configuration (CORE-DP-04). "
+        "This file cannot test CORE-DP-06: it is 60 s long, so it cannot show the stable period of 3 minutes.",
+        [],
+        "Baseline with a second GNSS device. Both sources send position, COG and SOG, and system time at 1 Hz. Source 0x10 sends none of them from t+20 s to t+40 s. The claim of 0x10 stays valid.",
+        frames,
+    )
+
+
+def position_frame_pair(source: int, start: int) -> list[Frame]:
+    """Position frames of one source from second `start` to the end of the file."""
+    out = []
+    for sec in range(start, DURATION_S):
+        out.append(position_frame(T0 + 1.0 + sec + 0.200, source, MID_LAT + sec * 1e-5, MID_LON + sec * 1e-5))
+    return out
+
+
+def sc_stale_each_input(rng: random.Random) -> Scenario:
+    frames = baseline_frames(rng) + wind_sog_frames(wind_until=25, sog_until=40)
+    return Scenario(
+        "stale-each-input",
+        "The wind frames stop at t+25 s. The SOG frames stop at t+40 s. Both devices stay claimed.",
+        "Each value is flagged stale after its own maximum age, at its own time. No consumer uses a stale value (CORE-DP-10, AC-CORE-1). "
+        "[VERIFY] The maximum age of wind and SOG is not set (OQ-CORE-4).",
+        [],
+        "Baseline plus wind and SOG. SOG shares the GNSS device 0x10, so position goes on after the SOG stops. Depth and AIS go on.",
+        frames,
+    )
+
+
+def sc_implausible_each_input(rng: random.Random) -> Scenario:
+    frames = baseline_frames(rng) + wind_sog_frames(bad_wind_at=30, bad_sog_at=40)
+    return Scenario(
+        "implausible-each-input",
+        "One wind speed of 300 m/s at t+30 s. One SOG of 200 m/s at t+40 s. All other values are valid.",
+        "Each bad value is flagged invalid, raises a warning, and is not shown as valid (CORE-DP-09, AC-CORE-1). "
+        "[VERIFY] The plausibility limits come from the vessel profile and are not set.",
+        [],
+        "Baseline plus wind and SOG. The bad value replaces the valid value of that second.",
+        frames,
+    )
+
+
 SCENARIOS = [
     sc_baseline,
     sc_stale_source,
@@ -299,6 +438,11 @@ SCENARIOS = [
     sc_duplicate_source,
     sc_western_longitude,
     sc_gps_single_bad_fix,
+    sc_no_name_source,
+    sc_bus_silence,
+    sc_gnss_failover,
+    sc_stale_each_input,
+    sc_implausible_each_input,
 ]
 
 # Requirement IDs each scenario tests. A seeded defect is listed only where the fixture is that defect.
@@ -313,6 +457,11 @@ REQUIREMENTS = {
     "duplicate-source": ["CORE-DP-03"],
     "western-longitude": ["CORE-PRN-08"],
     "gps-single-bad-fix": [],
+    "no-name-source": ["CORE-DP-15", "AC-CS-7"],
+    "bus-silence": ["AC-CORE-1"],
+    "gnss-failover": ["CORE-DP-05", "CORE-DP-07", "AC-CS-5"],
+    "stale-each-input": ["CORE-DP-10", "AC-CORE-1"],
+    "implausible-each-input": ["CORE-DP-09", "AC-CORE-1"],
 }
 # Parts of expected_detection that no requirement sets.
 CANDIDATE_EXPECTATIONS = {

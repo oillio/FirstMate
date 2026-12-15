@@ -21,11 +21,67 @@ def make_repo(files: dict[str, str]) -> Path:
     return root
 
 
+SPEC = "## 10. Acceptance criteria\n\nFrom the requirements: AC-CORE-1 to AC-CORE-3.\n\n- AC-CS-1. One.\n- AC-CS-2. Two.\n\n## 11. Next\n\nAC-CS-9 here is outside section 10.\n"
+PLAN_ROWS = [
+    "| AC-CORE-1 | P3 |",
+    "| AC-CORE-2 | P3 |",
+    "| AC-CORE-3 | P3 |",
+    "| AC-CS-1 (proposed) | P1 |",
+    "| AC-CS-2 (proposed) | P7 |",
+]
+
+
+def plan(rows, other=()):
+    text = "## 2. Test rows: criteria\n\n| ID | Part |\n|---|---|\n" + "\n".join(rows) + "\n"
+    if other:
+        text += "\n## 7. Tests that need the boat\n\n| ID | Kind |\n|---|---|\n" + "\n".join(other) + "\n"
+    return text
+
+
+class CoreTestPlanTests(unittest.TestCase):
+    def errors(self, rows, other=()):
+        root = make_repo({"docs/specs/core.md": SPEC, "docs/specs/core-test-plan.md": plan(rows, other)})
+        return check_docs.run(root).errors
+
+    def test_complete_plan_passes(self):
+        self.assertEqual(self.errors(PLAN_ROWS), [])
+
+    def test_missing_row_fails(self):
+        errors = self.errors(PLAN_ROWS[:1] + PLAN_ROWS[2:])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("no row for AC-CORE-2", errors[0])
+
+    def test_missing_cs_row_fails(self):
+        errors = self.errors(PLAN_ROWS[:-1])
+        self.assertIn("no row for AC-CS-2", errors[0])
+
+    def test_unknown_cs_row_fails(self):
+        errors = self.errors(PLAN_ROWS + ["| AC-CS-99 (proposed) | P7 |"])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("AC-CS-99", errors[0])
+
+    def test_row_in_another_table_does_not_count(self):
+        errors = self.errors(PLAN_ROWS[:1] + PLAN_ROWS[2:], other=["| AC-CORE-2 | aboard |"])
+        self.assertEqual(len(errors), 1)
+        self.assertIn("no row for AC-CORE-2", errors[0])
+
+    def test_unknown_id_in_another_table_is_ignored(self):
+        self.assertEqual(self.errors(PLAN_ROWS, other=["| AC-CS-99 | aboard |"]), [])
+
+    def test_no_spec_skips_check(self):
+        root = make_repo({"docs/decisions/0001-x.md": GOOD_ADR})
+        self.assertEqual(check_docs.run(root).errors, [])
+
+    def test_plan_missing_fails(self):
+        root = make_repo({"docs/specs/core.md": SPEC})
+        self.assertEqual(len(check_docs.run(root).errors), 1)
+
+
 class RequirementIdTests(unittest.TestCase):
     def test_clean_repo_passes(self):
         root = make_repo(
             {
-                "docs/requirements/r.md": "- CORE-DP-01. Text.\n- AC-CORE-1. Text. See CORE-DP-01.\n### DEC-001: Title\n",  # noqa: E501
+                "docs/requirements/r.md": "- CORE-DP-01. Text.\n- AC-CORE-1. Text. See CORE-DP-01.\n### DEC-001: Title\n",
                 "docs/decisions/0001-x.md": GOOD_ADR,
             }
         )

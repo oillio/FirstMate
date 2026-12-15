@@ -1,7 +1,17 @@
 {
   "adr": "ADR-0002",
   "note": "First Mate may transmit only NMEA 2000 alert messages. [VERIFY] Confirm the PGNs that the Axiom shows. A change to this file needs the skipper's LGTM (adr-approval). transmit_files: files that may send. receive_only_files: files that may use a CAN or gateway library but may not send.",
-  "allowed_pgns": [126983, 126984, 126985, 126986, 126987, 126988],
+  "allowed_pgns": [
+    126983,
+    126984,
+    126985,
+    126986,
+    126987,
+    126988
+  ],
   "transmit_files": [],
-  "receive_only_files": []
+  "receive_only_files": [
+    "src/core/dataplane/src/candump.rs",
+    "src/core/dataplane/src/pipeline.rs"
+  ]
 }
