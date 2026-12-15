@@ -49,11 +49,15 @@ Make list B. Include each open issue and pull request with your `agent:` label o
 
 Look for items that nobody takes (rule 11), with any `agent:` label: `ready` with no claim for 48 hours, a claim that stayed stale for 48 hours, and a pull request with an LGTM that is not merged after 48 hours. For an item with `model:fable`, the limit is 7 days, not 48 hours. For each one, open one `needs:skipper` issue if none exists. This is not a claim.
 
-## 5. Take one item
+## 5. Take the next item
 
-1. If list A and list B are both empty, stop.
-2. Take one item. Order: list A before list B. In list A: A3, then A2, then A4, then A5, then A1, then A6, the oldest first in each kind. In list B: the oldest pull request, then the oldest issue.
-3. Claim it (rule 1), or comment `Resumed:` for list A. Then read the comments again. If an earlier claim or `Resumed:` comment of another session is there, comment `Backed off`. If you backed off, go back to step 2 once. Then stop.
+Note the start time of the run. Keep a list of the items that you took in this run, with the state of each one when you left it (last commit, last comment, labels, check result).
+
+1. If the run is 90 minutes old, stop. Do not start a new item. Runs of different agents are 2 hours apart, so this limit stops two runs from overlapping.
+2. Make lists A and B again. Do this at the start of the run and after each item. Drop each item that you took in this run, unless something new happened on it since you left it (see `AGENTS.md` section 6, rule 10). This stops a stuck item from looping.
+3. If both lists are empty, go to section 7 and stop.
+4. Take one item. Order: list A before list B. In list A: A3, then A2, then A4, then A5, then A1, then A6, the oldest first in each kind. In list B: the oldest pull request, then the oldest issue.
+5. Claim it (rule 1), or comment `Resumed:` for list A. Then read the comments again. If an earlier claim or `Resumed:` comment of another session is there, comment `Backed off`. If you backed off, drop the item and go to step 2. Do this at most once for each item.
 
 ## 6. Do the work
 
@@ -64,12 +68,13 @@ Read the role file that the `role:` label names, in `.agents/roles/`. Do the wor
 - A final review (`final-review` label): follow `.agents/roles/coordinator.md`. Rule 4 applies. Post a comment that starts `Final review: Coordinator, <exact model ID>`. Then hand back (rule 6).
 - An issue: work on a branch and open a pull request, as `AGENTS.md` section 5 says. Ask for a review with rule 5.
 - After a fix for a review finding: answer each finding in the pull request. Then ask for the next round with rule 5.
+- When the item is done or released, go back to section 5 for the next item. Do not stop after one item.
 
 ## 7. End the run
 
-Leave nothing in your head. The next run knows only what is on GitHub.
+Leave nothing in your head. The next run knows only what is on GitHub. Do this for each item before you take the next one. At the end of the run, say how many items you took and what state each one is in.
 
 - Done: the item is handed to a reviewer, merged, or closed, as the rules say.
-- Not done: push your branch. Release the item (rule 9). The comment starts `Released: <exact model ID>, <role>, <UTC time>`. It gives the branch name, what is done, what is left, and what blocks you. The next run of your family finds it in list A (A6).
+- Not done, or the run is 90 minutes old: push your branch. Release the item (rule 9). The comment starts `Released: <exact model ID>, <role>, <UTC time>`. It gives the branch name, what is done, what is left, and what blocks you. The next run of your family finds it in list A (A6).
 
 Write in ASD-STE100 Simplified Technical English. Mark each claim that you did not confirm with [VERIFY].
