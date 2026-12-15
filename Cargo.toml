@@ -1,0 +1,17 @@
+# Cargo workspace for First Mate runtime code (ADR-0005: Rust for critical CORE).
+# Layout proposal: one crate per CORE component under src/core/.
+# A parallel CI thread adds Rust CI. Agree on this layout in the pull request.
+[workspace]
+resolver = "3"
+members = ["src/core/dataplane"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.96"
+publish = false
+# No licence field: ADR-0009 (licence) is not decided.
+
+[workspace.dependencies]
+# ADR-0006: pinned to one exact version. Update it only in a reviewed pull
+# request with a replay test on recorded data.
+canboat = { version = "=10.0.0", default-features = false, features = ["decode"] }
