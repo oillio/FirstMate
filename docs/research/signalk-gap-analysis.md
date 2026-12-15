@@ -61,16 +61,16 @@ A Signal K `notification` is the Signal K object for an alarm. This study writes
 
 Signal K gives a good input layer. It decodes NMEA 2000 and NMEA 0183. It identifies devices by CAN Name. It has source priority, a new stale-data monitor, and a large set of integrations and displays.
 
-Signal K does not give the safety core of CORE. These items are BUILD or CONFLICT:
+Signal K does not give the safety core of CORE. These items are BUILD or CONFLICT. Three groups also hold one PARTIAL row (CORE-DP-05, CORE-DP-09, CORE-AB-09), as section 4 shows:
 
-- Alarm latch, escalation, sounders, heartbeat watchdog, self-test, and the "Can the boat wake me?" status (CORE-AB-02 to CORE-AB-09).
+- Alarm latch, escalation, sounders, heartbeat watchdog, self-test, and the "Can the boat wake me?" status (CORE-AB-02 to CORE-AB-09; only CORE-AB-09 is PARTIAL).
 - Provenance with sensor time, quality flags, and a replay flag (CORE-DP-02, CORE-REC-03).
 - The replay interlock (CORE-REC-04).
-- A warning on source failover, a stable period before return, and coupled source switching (CORE-DP-05 to CORE-DP-07).
-- Plausibility ranges that make a value invalid (CORE-DP-09).
+- A warning on source failover, a stable period before return, and coupled source switching (CORE-DP-05 to CORE-DP-07; only CORE-DP-05 is PARTIAL).
+- Plausibility ranges that make a value invalid (CORE-DP-09, PARTIAL: `meta.zones` gives part of it).
 - An append-only log (CORE-LOG-02, CORE-LOG-03).
 
-Count of results over the 54 rows in section 4 (the CORE-PRN group counts as one row):
+Count of results over the 54 rows in section 4. The CORE-PRN group (30 requirements) counts as one row:
 
 | Result | Count |
 |---|---|
@@ -117,7 +117,7 @@ Consequence: in every ADR-0006 option, First Mate builds most of the alarm bus a
 
 | ID | Short requirement | Result | What Signal K gives | Gap |
 |---|---|---|---|---|
-| CORE-VS-01 | Deterministic vessel state | PARTIAL | `navigation.state` is in the data model. The autostate plugin sets it. | The plugin has fewer states than CORE-VS-01: anchored, moored, sailing, motoring. |
+| CORE-VS-01 | Deterministic vessel state | PARTIAL | `navigation.state` is in the data model. The autostate plugin sets it. | The plugin has fewer states than CORE-VS-01: anchored, moored, sailing, motoring. [VERIFY] Looked at: plugin README only, not the code. |
 | CORE-VS-02 | State selects the alarm profile | PARTIAL | Some plugins read `navigation.state`, for example @signalk/collision-alerts. | Each plugin decides by itself. There is no central profile. |
 | CORE-VS-03 | Detect and ask; no change without the skipper | CONFLICT | The autostate plugin changes the state by itself. Example: less than 100 m in 10 minutes sets "moored". | First Mate must not use it as the state owner. |
 | CORE-VS-04 | No silent turn-off of a safety rule | CONFLICT | @signalk/collision-alerts has settings "No alarms" when moored and when at anchor. Its README says that a boat that drags onto you then "raises nothing". | This is the same defect class as Zora "docked" (SD catalogue, section 5.7). A wrong state from autostate can turn off collision alarms. |
