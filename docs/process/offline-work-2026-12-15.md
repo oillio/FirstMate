@@ -26,11 +26,11 @@ Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 in pre-check |
+| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 open |
 | O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Merged |
 | O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Merged |
 | O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
-| O10 | #109 | Capture profile tool for the week 1 captures: claim intervals (#90 item 1), PGN intervals (OQ-CS-9) | L | Independent review (larger) | Started |
+| O10 | #109 | Capture profile tool for the week 1 captures: claim intervals (#90 item 1), PGN intervals (OQ-CS-9) | L | Independent review (larger) | Merged |
 
 Not chosen, and why:
 
@@ -80,14 +80,14 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
-| O2 | #97 | | |
+| O2 | #97 | Opus pre-check found #99 (fixed by O5). Then the Coordinator final review: it asked for summaries of the five O7 fixtures, which the author added. | Open. Final review round 2, then `needs:skipper`. |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
-| O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixes in round 2. | Open. |
+| O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixed. Then NO FINDINGS. | Open, `needs:skipper`. |
 | O7 | #107 | Opus verifier, 3 rounds (two merges of `main`), then NO FINDINGS | Merged 15 Dec as 41394d2. |
 | O8 | #105 | Opus verifier, 3 rounds, then NO FINDINGS. The review overturned I1. | Merged 15 Dec. AC-CORE-4 is phase 3 in core.md section 11. The test plan rows for AC-CORE-4 and the replay interlock eval are phase 3, parts P10, P2, P6, P7. #98 closed. |
 | O9 | #106 | Opus verifier, 2 rounds, then NO FINDINGS | Merged 15 Dec. `make check` counts only rows under "Test rows" headings. |
-| O10 | | | |
+| O10 | #110 | Opus verifier, then NO FINDINGS | Merged 15 Dec. Run it on each week 1 capture (RUNBOOK part 8.3). |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
