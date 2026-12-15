@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: open. The Coordinator updates this file while the work runs (pull request #93).
+Status: complete. All items ended on 15 Dec 2026 at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -16,17 +16,17 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open |
-| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open |
+| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open, `needs:skipper` |
+| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open, `needs:skipper` |
 | O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Merged |
-| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | PR #100 open |
+| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | PR #100 open, `needs:skipper` |
 | O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
 
 Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 open |
+| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 open, `needs:skipper` |
 | O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Merged |
 | O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Merged |
 | O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
@@ -80,7 +80,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
-| O2 | #97 | Opus pre-check found #99 (fixed by O5). Then the Coordinator final review: it asked for summaries of the five O7 fixtures, which the author added. | Open. Final review round 2, then `needs:skipper`. |
+| O2 | #97 | Opus pre-check found #99 (fixed by O5). Then the Coordinator final review: it asked for summaries of the five O7 fixtures, which the author added. | Open, `needs:skipper`. Final review: NO FINDINGS. |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
 | O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixed. Then NO FINDINGS. | Open, `needs:skipper`. |
@@ -91,6 +91,10 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
+
+Summary: 6 pull requests merged (#94, #95, #105, #106, #107, #110). 4 `src/` pull requests wait for your LGTM (#96, #100, #108, #97). PR #80 (CI) still waits too.
+
+Suggested LGTM order: #96 (NAME form), #100 (ambiguous address), #108 (position and heading), then #97 (replay summaries). All four touch `src/core/dataplane/`, and #97 stores results that the other three change. So give one LGTM at a time. After each merge, the agent merges `main` into the next pull request and blesses the summaries again where needed. That push needs your LGTM on the new head. An LGTM on all four now does not survive those pushes.
 
 - O1, O2, O5 and O6 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
 - Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
