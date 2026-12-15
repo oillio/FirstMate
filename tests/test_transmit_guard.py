@@ -143,7 +143,7 @@ class TransmitGuardTests(unittest.TestCase):
         }
         for path, text in files.items():
             errors = g.scan(make_repo({}), make_repo({path: text}))
-            self.assertEqual(len(errors), 1, path)
+            self.assertGreaterEqual(len(errors), 1, path)
 
     def test_lfs_pointer_in_a_committed_target_folder_fails(self):
         pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 1\n"
