@@ -30,6 +30,8 @@ Record one labelled capture of at least 30 minutes in each state:
 
 Write the state, the date, and the devices on in the side file of each capture.
 
+After the captures, follow `docs/aboard/week1-capture-analysis.md` to turn them into answers.
+
 ## Week 1: equipment facts
 
 Answer Q-01 to Q-07 and Q-09 to Q-11. Put each answer in `docs/aboard/equipment.md` with a photo where possible.
