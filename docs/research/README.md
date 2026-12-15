@@ -10,5 +10,6 @@ Research inputs. They are not requirements. A requirement that comes from resear
 | anthropic-guidance-summary.md | Summary of Anthropic guidance for agents, prompts, and Claude Code (11 Nov 2026) | Moved from the claude.ai Project doc `claude/anthropic-guidance-summary.md` |
 | dev-wiki-design.md | Design for the developer knowledge store (Dev Wiki, v0.1) | Superseded in part by ADR-0012 |
 | sailing-wiki-boundary.md | Boundaries for a sailing knowledge store, and how the app may use it (v0.2) | Superseded in part by ADR-0012 |
+| core-host-facts.md | Public facts for the options in ADR-0014 (CORE host): boards, industrial boxes, GX device, update tools, listen-only CAN (15 Dec 2026) | DRAFT. Chooses nothing. |
 
 When you move a file, keep the text the same. Add one line at the top with the source and the date of the move.
