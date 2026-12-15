@@ -233,6 +233,10 @@ The study answers two [VERIFY] items in ADR-0006:
 - Signal K keeps one timestamp per update. For NMEA 2000 it is the receive time. There is no per-value quality field. The loss of sender time in Zora is a Signal K design limit.
 - canboat and canboatjs are active. canboatjs 3.20.0 and the server 2.38.0 were current on 13 Dec 2026.
 
+### 7.1 Addendum, 15 Dec 2026: canboat Rust crate
+
+canboat now publishes a Rust crate, `canboat`, on crates.io. Licence Apache-2.0. Version 10.0.0 of 17 Nov 2026. First published 23 Sep 2026. Versions 8 to 10 came out in two months. The effort estimate for ADR-0006 says that it decodes and encodes about 650 PGNs [VERIFY]. With ADR-0005 (Rust for CORE), this crate makes Options C and D much less work. ADR-0005 also rules out Option A. The skipper chose Option D (ADR-0006).
+
 ## 8. Open items
 
 - Test source failover with recorded data. Does Signal K raise any `notification`? Do coupled paths switch together? (CORE-DP-05, CORE-DP-07)
@@ -243,7 +247,9 @@ The study answers two [VERIFY] items in ADR-0006:
 
 ## 9. Sources
 
-All accessed 13 Dec 2026.
+All accessed 13 Dec 2026, except where a date is given.
+
+- crates.io: `canboat` crate, versions and licence. https://crates.io/crates/canboat (accessed 15 Dec 2026)
 
 - npm registry: signalk-server 2.38.0, @canboat/canboatjs 3.20.0, @signalk/n2k-signalk 4.7.0, signalk-to-nmea2000 2.24.0, and the plugins in table 2.2. https://registry.npmjs.org/
 - signalk-server 2.38.0 documentation, in the package (`docs/dist`): Source Priority, Stale Data Detection, NMEA 2000 Device Management, Data Logging, Anchor Alarm guide, Notifications API, History API, Connection Backpressure, Updating your Installation, Security. Online copy: https://demo.signalk.org/documentation/

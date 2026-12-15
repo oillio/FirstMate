@@ -1,6 +1,6 @@
 # ADR-0004: Agent-agnostic workflow
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: Two-way
 Requirements: none
@@ -40,5 +40,6 @@ Option A.
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan approved this ADR in the project chat on 2026-12-15 ("I approve ADR 1, 3, 4"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.

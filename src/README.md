@@ -1,6 +1,6 @@
 # Runtime code
 
-Empty on purpose. The layout comes with ADR-0005 (languages) and ADR-0006 (data plane).
+Empty on purpose. The languages are set (ADR-0005). The layout comes with the first CORE code and ADR-0006 (data plane).
 
 Planned split (candidate):
 

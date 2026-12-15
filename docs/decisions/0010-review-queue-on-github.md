@@ -1,6 +1,6 @@
 # ADR-0010: Review queue and task board on GitHub
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: Two-way
 Requirements: none
@@ -66,5 +66,6 @@ Until 13 Dec 2026, only the skipper merged, and a GitHub Action reopened a `need
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan, project chat, 2026-12-15 ("Approve ADR 10, 11, 12"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.
