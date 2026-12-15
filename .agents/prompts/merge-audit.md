@@ -19,6 +19,13 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and `docs/process/repository-setti
    8. Template. The pull request gives its tier, the checks run with output, and the review block.
    9. `needs:skipper`. Each `needs:skipper` issue that closed since the last run has a link to the skipper's answer.
    10. Boat facts. No boat name, make and model, crew, or personal data was added (hard rule 8).
+   11. Claims and races. For each merged pull request and its linked issue, look for these four signals (`AGENTS.md` section 6, rules 1 and 2):
+       1. Unclaimed work. An agent commit, or a review, after a hand-back (rule 6), with no `Claimed:` or `Resumed:` comment of that model ID before it.
+       2. Two workers. Two `Claimed:` or `Resumed:` comments in the same claim window, and no `Backed off` comment.
+       3. Two sessions. Consecutive agent commits with different `Claude-Session:` trailers, less than 2 hours apart, and no hand-back between them. Only Claude commits carry this trailer [VERIFY: looked at `AGENTS.md` and the git hook only]. So this signal works for Claude only.
+       4. Duplicate work. Two commits that answer the same review finding, or two review comments for the same round.
+
+      Limits: this check reads merged pull requests only. An open item with a race is not in scope. Write each hit in the "Merge audit log" comment (step 5). Open an `audit:finding` issue (step 4) only when the same kind of hit appears twice in 7 days.
 4. For each failed check, open one issue: label `audit:finding` and `source:agent`, column Inbox. Title: "Audit: #N <the rule>". Body: the evidence, with links, and what a fix needs. Do not fix it.
 5. Write one comment on "Merge audit log": the date, the range of pull requests, the number checked, the findings with links, and the last pull request number audited.
 6. On the first run of each month, also count the last month's work. For each agent and each model (from the `Model:` trailers and the review comments), count the merged pull requests, the commits, and the reviews. Open one issue for the skipper with the labels `needs:skipper` and `source:agent`, titled "Monthly work report: <month>". Put the table in it, and a short summary of how the work was spread across agents and models. End with: "Please review your credit balances and give feedback on the routing in this issue." Put the issue in the column "Needs skipper". Do not close it: the skipper closes it (`AGENTS.md` section 6, rule 4). Link the issue in "Merge audit log". The Coordinator reads the skipper's answer and proposes routing changes.
