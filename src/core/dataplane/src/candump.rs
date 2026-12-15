@@ -102,12 +102,16 @@ pub struct ParseError {
     pub kind: ParseErrorKind,
 }
 
+/// The reader stops after this many invalid lines in a row.
+const MAX_BAD_TEXT_RUN: u32 = 100;
+
 /// Reads frames from a `candump -l` log. It is an iterator.
 pub struct CandumpReader<R> {
     input: R,
     line_no: u64,
     buf: String,
     done: bool,
+    bad_text_run: u32,
 }
 
 impl<R: BufRead> CandumpReader<R> {
@@ -118,6 +122,7 @@ impl<R: BufRead> CandumpReader<R> {
             line_no: 0,
             buf: String::new(),
             done: false,
+            bad_text_run: 0,
         }
     }
 }
@@ -135,9 +140,20 @@ impl<R: BufRead> Iterator for CandumpReader<R> {
             let line = self.line_no;
             match self.input.read_line(&mut self.buf) {
                 Ok(0) => return None,
-                Ok(_) => {}
+                Ok(_) => self.bad_text_run = 0,
                 Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
                     // read_line has used the bytes of the bad line. Go on.
+                    // A reader that gives this error for ever must not loop for ever.
+                    self.bad_text_run += 1;
+                    if self.bad_text_run > MAX_BAD_TEXT_RUN {
+                        self.done = true;
+                        return Some(Err(ParseError {
+                            line,
+                            kind: ParseErrorKind::ReadFailed(
+                                "too many invalid lines in a row".to_string(),
+                            ),
+                        }));
+                    }
                     return Some(Err(ParseError {
                         line,
                         kind: ParseErrorKind::BadText,
@@ -344,6 +360,18 @@ mod tests {
         assert_eq!(items.len(), 3);
         assert_eq!(items[1].as_ref().unwrap_err().kind, ParseErrorKind::BadText);
         assert!(items[2].is_ok());
+    }
+
+    #[test]
+    fn a_reader_that_gives_invalid_data_for_ever_ends_the_reader_n1() {
+        struct Bad;
+        impl std::io::Read for Bad {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::Error::new(std::io::ErrorKind::InvalidData, "bad"))
+            }
+        }
+        let n = CandumpReader::new(std::io::BufReader::new(Bad)).count();
+        assert_eq!(n as u32, MAX_BAD_TEXT_RUN + 1);
     }
 
     #[test]

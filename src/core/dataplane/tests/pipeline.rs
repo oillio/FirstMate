@@ -403,21 +403,36 @@ fn stale_value_stays_stale_after_the_log_clock_steps_back_m1() {
     assert!(m.usable(now, p.limits()).unwrap_err().stale);
 }
 
+/// Run a log. Return the name of the claim that each address holds in the values.
+fn names_of_values(ev: &[(MonoNanos, Event)]) -> Vec<IsoName> {
+    values(ev)
+        .iter()
+        .map(|m| m.provenance().source.name)
+        .collect()
+}
+
 #[test]
-fn contested_address_keeps_the_lower_name_m2() {
-    let log = [
-        address_claim_line(T0, 7, 1),
-        address_claim_line(T0 + 1, 7, 999),
-        depth_line(T0 + 2, 7, 12.0),
-    ]
-    .join("\n");
-    let (_, ev) = run(Origin::Replay, &log);
+fn silent_holder_loses_the_address_to_a_new_device_n1() {
+    // Device A (unique 1) claims address 7, then is off. Device B (unique 999) takes address 7 later.
+    // Inside the contest window the value is rejected. After it, the value has B's identity.
+    let a = address_claim_line(T0, 7, 1);
+    let b = address_claim_line(T0 + 10_000, 7, 999);
+    let inside = depth_line(T0 + 20_000, 7, 12.0); // 10 ms after the claim of B
+    let after = depth_line(T0 + 10_000 + 1_500_000, 7, 12.0); // 1.5 s after
+    let (_, ev) = run(Origin::Replay, &[a, b, inside, after].join("\n"));
     assert!(
-        ev.iter()
-            .any(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::ClaimLost))
+        ev.iter().any(
+            |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::ClaimContested)
+        )
     );
-    let m = values(&ev)[0];
-    let low = ev
+    assert!(ev.iter().any(
+        |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::ContestedSource)
+    ));
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 1);
+    // Identity of B: the claim of B is the second Claim-less event, so compare with a claim at a free address.
+    let (_, ev_b) = run(Origin::Replay, &[address_claim_line(T0, 9, 999)].join("\n"));
+    let b_name = ev_b
         .iter()
         .find_map(|(_, e)| {
             if let Event::Claim(s) = e {
@@ -427,7 +442,29 @@ fn contested_address_keeps_the_lower_name_m2() {
             }
         })
         .unwrap();
-    assert_eq!(m.provenance().source.name, low);
+    assert_eq!(names[0], b_name);
+}
+
+#[test]
+fn real_contest_the_holder_claims_again_and_keeps_the_address_n1() {
+    let a1 = address_claim_line(T0, 7, 1);
+    let b = address_claim_line(T0 + 10_000, 7, 999);
+    let a2 = address_claim_line(T0 + 20_000, 7, 1);
+    let val = depth_line(T0 + 30_000, 7, 12.0);
+    let later = depth_line(T0 + 5_000_000, 7, 12.0);
+    let (_, ev) = run(Origin::Replay, &[a1, b, a2, val, later].join("\n"));
+    let a_name = ev
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let names = names_of_values(&ev);
+    assert_eq!(names, vec![a_name, a_name]);
 }
 
 #[test]

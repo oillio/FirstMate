@@ -3,9 +3,18 @@
 //! A device announces its ISO NAME in PGN 60928. This table maps a bus
 //! address to the NAME that claimed it. A value from an address with no
 //! claim is rejected. The skipper can block a NAME.
+//!
+//! **Contest rule.** CORE only listens. It cannot know if the holder of an
+//! address is still on the bus: a device can be off at its breaker. So when a
+//! second NAME claims a held address, the address is *contested*. Values from
+//! it are rejected during the contest window. If the holder claims again
+//! inside the window, the holder keeps the address (a real contest: the
+//! device that wins sends its claim again). If not, the new claimant takes the
+//! address. The window is a `[VERIFY]` limit (see `limits.rs`).
 
 use std::collections::{HashMap, HashSet};
 
+use crate::clock::MonoNanos;
 use crate::provenance::{IsoName, SourceId};
 
 /// Why an address has no usable identity.
@@ -15,6 +24,8 @@ pub enum IdentityError {
     Unclaimed,
     /// The skipper blocked this device (CORE-DP-03).
     Blocked(IsoName),
+    /// Two devices claim this address. The contest has not ended.
+    Contested,
 }
 
 /// Result of a claim.
@@ -22,48 +33,107 @@ pub enum IdentityError {
 pub enum ClaimOutcome {
     /// The device holds the address.
     Held,
-    /// A device with a lower NAME holds the address. The claimant has no address.
-    Lost {
-        /// NAME that keeps the address.
+    /// Another NAME holds the address. The address is contested until the window ends.
+    Contested {
+        /// NAME that held the address before this claim.
         holder: IsoName,
     },
 }
 
+#[derive(Debug, Clone, Copy)]
+enum Slot {
+    Held(IsoName),
+    Contested {
+        holder: IsoName,
+        claimant: IsoName,
+        since: MonoNanos,
+    },
+}
+
 /// Address to identity table.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct ClaimTable {
-    by_address: HashMap<u8, IsoName>,
+    by_address: HashMap<u8, Slot>,
     blocked: HashSet<IsoName>,
+    contest_window_ns: u64,
 }
 
 impl ClaimTable {
-    /// An empty table.
-    pub fn new() -> Self {
-        Self::default()
+    /// An empty table. `contest_window_ns` is the contest window `[VERIFY]`.
+    pub fn new(contest_window_ns: u64) -> Self {
+        Self {
+            by_address: HashMap::new(),
+            blocked: HashSet::new(),
+            contest_window_ns,
+        }
     }
 
-    /// Record an address claim (ISO 11783-5 contention rule).
-    ///
-    /// If another NAME holds the address, the lower NAME keeps it. The other
-    /// device must move. A device that moves to a new address loses its old one.
-    pub fn record_claim(&mut self, address: u8, name: IsoName) -> ClaimOutcome {
-        if let Some(&held) = self.by_address.get(&address)
-            && held != name
-            && held < name
-        {
-            // The holder has the lower NAME. The new claimant loses.
-            // It must not keep an earlier address either.
-            self.release(name);
-            return ClaimOutcome::Lost { holder: held };
+    /// Record an address claim at monotonic time `now`.
+    pub fn record_claim(&mut self, address: u8, name: IsoName, now: MonoNanos) -> ClaimOutcome {
+        match self.by_address.get(&address).copied() {
+            None => {
+                self.take(address, name);
+                ClaimOutcome::Held
+            }
+            Some(Slot::Held(h)) if h == name => ClaimOutcome::Held,
+            Some(Slot::Held(holder)) => {
+                self.by_address.insert(
+                    address,
+                    Slot::Contested {
+                        holder,
+                        claimant: name,
+                        since: now,
+                    },
+                );
+                ClaimOutcome::Contested { holder }
+            }
+            Some(Slot::Contested { holder, .. }) if holder == name => {
+                // The holder claimed again inside the contest. The holder keeps the address.
+                self.by_address.insert(address, Slot::Held(holder));
+                ClaimOutcome::Held
+            }
+            Some(Slot::Contested {
+                holder,
+                claimant,
+                since,
+            }) => {
+                // The claimant repeats its claim: the window does not restart.
+                // A third NAME starts a new contest against the same holder.
+                let since = if claimant == name { since } else { now };
+                self.by_address.insert(
+                    address,
+                    Slot::Contested {
+                        holder,
+                        claimant: name,
+                        since,
+                    },
+                );
+                ClaimOutcome::Contested { holder }
+            }
         }
-        self.by_address.retain(|_, n| *n != name);
-        self.by_address.insert(address, name);
-        ClaimOutcome::Held
     }
 
     /// Remove every address of `name`. Use it for "cannot claim" (source address 254).
     pub fn release(&mut self, name: IsoName) {
-        self.by_address.retain(|_, n| *n != name);
+        let addresses: Vec<u8> = self.by_address.keys().copied().collect();
+        for a in addresses {
+            match self.by_address.get(&a).copied() {
+                Some(Slot::Held(n)) if n == name => {
+                    self.by_address.remove(&a);
+                }
+                Some(Slot::Contested {
+                    holder, claimant, ..
+                }) if holder == name => {
+                    self.by_address.insert(a, Slot::Held(claimant));
+                }
+                Some(Slot::Contested {
+                    holder, claimant, ..
+                }) if claimant == name => {
+                    self.by_address.insert(a, Slot::Held(holder));
+                }
+                _ => {}
+            }
+        }
     }
 
     /// Block a device by its NAME.
@@ -71,16 +141,34 @@ impl ClaimTable {
         self.blocked.insert(name);
     }
 
-    /// Find the identity of the source at `address`.
-    pub fn identify(&self, address: u8) -> Result<SourceId, IdentityError> {
-        let name = *self
-            .by_address
-            .get(&address)
-            .ok_or(IdentityError::Unclaimed)?;
-        if self.blocked.contains(&name) {
-            return Err(IdentityError::Blocked(name));
+    /// Find the identity of the source at `address`, at monotonic time `now`.
+    /// This ends a contest whose window has passed.
+    pub fn identify(&mut self, address: u8, now: MonoNanos) -> Result<SourceId, IdentityError> {
+        if let Some(Slot::Contested {
+            claimant, since, ..
+        }) = self.by_address.get(&address).copied()
+            && now.since(since) >= self.contest_window_ns
+        {
+            // The holder did not claim again. The claimant takes the address.
+            self.take(address, claimant);
         }
-        Ok(SourceId { name, address })
+        match self.by_address.get(&address).copied() {
+            None => Err(IdentityError::Unclaimed),
+            Some(Slot::Contested { .. }) => Err(IdentityError::Contested),
+            Some(Slot::Held(name)) => {
+                if self.blocked.contains(&name) {
+                    Err(IdentityError::Blocked(name))
+                } else {
+                    Ok(SourceId { name, address })
+                }
+            }
+        }
+    }
+
+    /// `name` holds `address`. It holds no other address.
+    fn take(&mut self, address: u8, name: IsoName) {
+        self.release(name);
+        self.by_address.insert(address, Slot::Held(name));
     }
 }
 
@@ -88,18 +176,26 @@ impl ClaimTable {
 mod tests {
     use super::*;
 
+    const W: u64 = 1_000;
+    fn t(ns: u64) -> MonoNanos {
+        MonoNanos(ns)
+    }
+    fn table() -> ClaimTable {
+        ClaimTable::new(W)
+    }
+
     #[test]
     fn unclaimed_address_is_rejected() {
-        let t = ClaimTable::new();
-        assert_eq!(t.identify(7), Err(IdentityError::Unclaimed));
+        let mut t_ = table();
+        assert_eq!(t_.identify(7, t(0)), Err(IdentityError::Unclaimed));
     }
 
     #[test]
     fn claim_gives_identity() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(42));
+        let mut c = table();
+        c.record_claim(7, IsoName(42), t(0));
         assert_eq!(
-            t.identify(7),
+            c.identify(7, t(1)),
             Ok(SourceId {
                 name: IsoName(42),
                 address: 7
@@ -109,52 +205,95 @@ mod tests {
 
     #[test]
     fn device_that_moves_address_loses_the_old_one() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(42));
-        t.record_claim(9, IsoName(42));
-        assert_eq!(t.identify(7), Err(IdentityError::Unclaimed));
-        assert!(t.identify(9).is_ok());
+        let mut c = table();
+        c.record_claim(7, IsoName(42), t(0));
+        c.record_claim(9, IsoName(42), t(1));
+        assert_eq!(c.identify(7, t(2)), Err(IdentityError::Unclaimed));
+        assert!(c.identify(9, t(2)).is_ok());
     }
 
     #[test]
-    fn lower_name_wins_a_contested_address() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(1));
-        let r = t.record_claim(7, IsoName(999));
-        assert_eq!(r, ClaimOutcome::Lost { holder: IsoName(1) });
-        assert_eq!(t.identify(7).unwrap().name, IsoName(1));
+    fn a_second_name_makes_the_address_contested() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        assert_eq!(
+            c.record_claim(7, IsoName(999), t(10)),
+            ClaimOutcome::Contested { holder: IsoName(1) }
+        );
+        assert_eq!(c.identify(7, t(11)), Err(IdentityError::Contested));
     }
 
     #[test]
-    fn lower_name_takes_the_address_from_a_higher_one() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(999));
-        assert_eq!(t.record_claim(7, IsoName(1)), ClaimOutcome::Held);
-        assert_eq!(t.identify(7).unwrap().name, IsoName(1));
+    fn holder_that_claims_again_in_the_window_keeps_the_address_n1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(9, IsoName(999), t(5)); // the claimant has another address
+        c.record_claim(7, IsoName(999), t(10));
+        assert_eq!(c.record_claim(7, IsoName(1), t(20)), ClaimOutcome::Held);
+        assert_eq!(c.identify(7, t(30)).unwrap().name, IsoName(1));
+        // And it stays so after the window.
+        assert_eq!(c.identify(7, t(10 + W + 1)).unwrap().name, IsoName(1));
     }
 
     #[test]
-    fn loser_of_a_contest_keeps_no_other_address() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(1));
-        t.record_claim(9, IsoName(999));
-        t.record_claim(7, IsoName(999));
-        assert_eq!(t.identify(9), Err(IdentityError::Unclaimed));
+    fn claimant_takes_the_address_when_the_holder_is_silent_n1() {
+        // Device A is switched off. Device B takes its address. Nobody contests.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        assert_eq!(c.identify(7, t(10 + W - 1)), Err(IdentityError::Contested));
+        assert_eq!(c.identify(7, t(10 + W)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn repeated_claim_of_the_claimant_does_not_restart_the_window() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        c.record_claim(7, IsoName(999), t(10 + W - 1));
+        assert_eq!(c.identify(7, t(10 + W)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn the_winner_loses_no_other_address_until_it_wins() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(9, IsoName(999), t(1));
+        c.record_claim(7, IsoName(999), t(2));
+        assert!(c.identify(9, t(3)).is_ok());
+        // After the claimant wins, it holds one address only.
+        assert!(c.identify(7, t(2 + W)).is_ok());
+        assert_eq!(c.identify(9, t(2 + W + 1)), Err(IdentityError::Unclaimed));
     }
 
     #[test]
     fn release_removes_the_identity() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(5));
-        t.release(IsoName(5));
-        assert_eq!(t.identify(7), Err(IdentityError::Unclaimed));
+        let mut c = table();
+        c.record_claim(7, IsoName(5), t(0));
+        c.release(IsoName(5));
+        assert_eq!(c.identify(7, t(1)), Err(IdentityError::Unclaimed));
     }
 
     #[test]
     fn blocked_device_is_rejected() {
-        let mut t = ClaimTable::new();
-        t.record_claim(7, IsoName(42));
-        t.block(IsoName(42));
-        assert_eq!(t.identify(7), Err(IdentityError::Blocked(IsoName(42))));
+        let mut c = table();
+        c.record_claim(7, IsoName(42), t(0));
+        c.block(IsoName(42));
+        assert_eq!(
+            c.identify(7, t(1)),
+            Err(IdentityError::Blocked(IsoName(42)))
+        );
+    }
+
+    #[test]
+    fn blocked_claimant_stays_blocked_after_it_takes_the_address_n1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(1));
+        c.block(IsoName(999));
+        assert_eq!(
+            c.identify(7, t(1 + W)),
+            Err(IdentityError::Blocked(IsoName(999)))
+        );
     }
 }

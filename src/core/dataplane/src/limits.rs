@@ -58,12 +58,29 @@ pub struct Limits {
     depth: QuantityLimits,
     wind: QuantityLimits,
     sog: QuantityLimits,
+    claim_contest_window_ns: u64,
 }
 
 impl Limits {
     /// Make a set of limits from explicit values.
-    pub fn new(depth: QuantityLimits, wind: QuantityLimits, sog: QuantityLimits) -> Self {
-        Self { depth, wind, sog }
+    pub fn new(
+        depth: QuantityLimits,
+        wind: QuantityLimits,
+        sog: QuantityLimits,
+        claim_contest_window_ns: u64,
+    ) -> Self {
+        Self {
+            depth,
+            wind,
+            sog,
+            claim_contest_window_ns,
+        }
+    }
+
+    /// Time that a contested address stays rejected, in nanoseconds.
+    /// The device that wins a contest claims again at once. A passive listener waits this long.
+    pub fn claim_contest_window_ns(&self) -> u64 {
+        self.claim_contest_window_ns
     }
 
     /// Limits for one kind.
@@ -100,6 +117,8 @@ impl Limits {
                 max: 40.0,
                 max_age_ns: 5 * SECOND,
             },
+            // [VERIFY] contest window 1 s. ISO 11783-5 gives a shorter time [VERIFY].
+            claim_contest_window_ns: SECOND,
         }
     }
 }

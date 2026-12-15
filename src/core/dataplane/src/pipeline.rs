@@ -38,8 +38,10 @@ pub enum RejectReason {
     NoValue,
     /// A device sent "cannot claim" (source address 254, or 255). It lost its identity.
     CannotClaim,
-    /// A device with a lower NAME holds the address. The claimant has no address.
-    ClaimLost,
+    /// A second device claimed a held address. The address is contested.
+    ClaimContested,
+    /// The address is contested. The value is rejected until the contest ends.
+    ContestedSource,
 }
 
 /// A rejected value. A reject is a finding. Count it. Show it.
@@ -101,7 +103,7 @@ impl Pipeline {
         Self {
             db: Database::embedded(Units::Si),
             reassembler: Reassembler::new(),
-            claims: ClaimTable::new(),
+            claims: ClaimTable::new(limits.claim_contest_window_ns()),
             limits,
             origin,
             stats: Stats::default(),
@@ -172,7 +174,7 @@ impl Pipeline {
 
     fn handle(&mut self, d: &DecodedPgn, wall_us: u64, mono: MonoNanos) -> Vec<Event> {
         if d.pgn == PGN_ADDRESS_CLAIM {
-            return self.handle_claim(d);
+            return self.handle_claim(d, mono);
         }
         let extracted = match d.pgn {
             PGN_WATER_DEPTH => Some((
@@ -206,12 +208,13 @@ impl Pipeline {
             return Vec::new();
         };
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
-        let source = match self.claims.identify(d.src) {
+        let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
             Err(e) => {
                 let reason = match e {
                     IdentityError::Unclaimed => RejectReason::UnclaimedSource,
                     IdentityError::Blocked(n) => RejectReason::BlockedSource(n),
+                    IdentityError::Contested => RejectReason::ContestedSource,
                 };
                 return vec![self.reject(d, reason)];
             }
@@ -236,7 +239,7 @@ impl Pipeline {
         vec![Event::Value(Measurement::new(quantity, value, provenance))]
     }
 
-    fn handle_claim(&mut self, d: &DecodedPgn) -> Vec<Event> {
+    fn handle_claim(&mut self, d: &DecodedPgn, mono: MonoNanos) -> Vec<Event> {
         let Some(name) = d.iso_name().map(IsoName) else {
             return vec![self.reject(d, RejectReason::NoValue)];
         };
@@ -246,12 +249,12 @@ impl Pipeline {
             self.claims.release(name);
             return vec![self.reject(d, RejectReason::CannotClaim)];
         }
-        match self.claims.record_claim(d.src, name) {
+        match self.claims.record_claim(d.src, name, mono) {
             ClaimOutcome::Held => vec![Event::Claim(SourceId {
                 name,
                 address: d.src,
             })],
-            ClaimOutcome::Lost { .. } => vec![self.reject(d, RejectReason::ClaimLost)],
+            ClaimOutcome::Contested { .. } => vec![self.reject(d, RejectReason::ClaimContested)],
         }
     }
 
