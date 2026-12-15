@@ -552,3 +552,47 @@ fn ambiguous_address_ends_when_the_holder_cannot_claim_issue99() {
     assert_eq!(names.len(), 2);
     assert_ne!(names[0], names[1]); // the claimant takes the address
 }
+
+#[test]
+fn blocked_holder_cannot_return_under_the_name_of_a_claimant_issue99() {
+    let log = [
+        address_claim_line(T0, 7, 1),
+        depth_line(T0 + 500_000, 7, 12.0), // the holder is alive (and blocked below)
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window
+    ];
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    let mut clock = ReplayClock::new();
+    let mut ev = Vec::new();
+    for (i, l) in log.iter().enumerate() {
+        if i == 1 {
+            // Block the holder after its claim. Its NAME is the one in the claim event.
+            let name = ev
+                .iter()
+                .find_map(|e| {
+                    if let Event::Claim(s) = e {
+                        Some(s.name)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap();
+            p.block(name);
+        }
+        for f in CandumpReader::new(format!("{l}\n").as_bytes()) {
+            let f = f.unwrap();
+            let now = clock.observe(f.timestamp_us);
+            ev.extend(p.ingest(&f, now));
+        }
+    }
+    assert!(
+        values(
+            &ev.iter()
+                .cloned()
+                .map(|e| (MonoNanos(0), e))
+                .collect::<Vec<_>>()
+        )
+        .is_empty()
+    );
+    assert_eq!(p.stats().ambiguous_rejected, 1);
+}

@@ -143,7 +143,8 @@ impl ClaimTable {
                 let (since, holder_alive) = if claimant == name {
                     (since, holder_alive)
                 } else {
-                    (now, self.holder_alive(address, now))
+                    // Keep the evidence: a chain of new claims must not make CORE forget the holder.
+                    (now, holder_alive || self.holder_alive(address, now))
                 };
                 self.by_address.insert(
                     address,
@@ -222,12 +223,14 @@ impl ClaimTable {
     }
 
     /// A value arrived from the holder of `address` at `now`. It is fresh for `max_age_ns`.
-    /// Call it only after `identify` gave the identity. A value of a contested or
-    /// ambiguous address does not count: it can come from either device.
+    /// Call it before `identify`, so a blocked holder counts as alive. A value of a
+    /// contested or ambiguous address does not count: it can come from either device.
     pub fn note_value(&mut self, address: u8, now: MonoNanos, max_age_ns: u64) {
         if matches!(self.by_address.get(&address), Some(Slot::Held(_))) {
-            self.fresh_until
-                .insert(address, MonoNanos(now.0.saturating_add(max_age_ns)));
+            // Keep the later time. A value with a short maximum age must not shorten the time of an earlier one.
+            let until = now.0.saturating_add(max_age_ns);
+            let e = self.fresh_until.entry(address).or_insert(MonoNanos(0));
+            e.0 = e.0.max(until);
         }
     }
 
@@ -417,6 +420,43 @@ mod tests {
     fn alive(c: &mut ClaimTable, address: u8, at: u64) {
         assert!(c.identify(address, t(at)).is_ok());
         c.note_value(address, t(at), 5 * W);
+    }
+
+    #[test]
+    fn blocked_holder_that_is_alive_makes_the_address_ambiguous_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.block(IsoName(1));
+        // The pipeline calls note_value before identify. identify gives Blocked.
+        c.note_value(7, t(1), 5 * W);
+        assert_eq!(c.identify(7, t(1)), Err(IdentityError::Blocked(IsoName(1))));
+        c.record_claim(7, IsoName(999), t(10));
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn a_short_maximum_age_does_not_shorten_the_fresh_time_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.note_value(7, t(1), 5 * W); // fresh until 1 + 5W
+        c.note_value(7, t(2), W); // fresh until 2 + W: must not win
+        c.record_claim(7, IsoName(999), t(3 * W));
+        assert_eq!(c.identify(7, t(3 * W + W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn a_chain_of_new_claims_does_not_make_the_holder_silent_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.note_value(7, t(1), 5 * W); // fresh until 1 + 5W
+        // Six NAMEs claim in turn, each before the window ends. The last is after 5W.
+        let mut now = 10;
+        for n in 100..106 {
+            c.record_claim(7, IsoName(n), t(now));
+            now += W - 1;
+        }
+        assert!(now > 1 + 5 * W);
+        assert_eq!(c.identify(7, t(now + W)), Err(IdentityError::Ambiguous));
     }
 
     fn ambiguous_table() -> ClaimTable {

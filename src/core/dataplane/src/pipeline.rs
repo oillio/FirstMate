@@ -212,6 +212,11 @@ impl Pipeline {
             self.stats.unmapped += 1;
             return Vec::new();
         };
+        // The holder is alive: it sent a message. It is fresh for the maximum age of this quantity.
+        // Do this before the identity check, so a blocked device counts as alive too.
+        // Otherwise a blocked device could return under the NAME of a claimant.
+        self.claims
+            .note_value(d.src, mono, self.limits.get(quantity).max_age_ns);
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
         let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
@@ -228,9 +233,6 @@ impl Pipeline {
                 return vec![self.reject(d, reason)];
             }
         };
-        // The holder is alive: it sent a message. It is fresh for the maximum age of this quantity.
-        self.claims
-            .note_value(d.src, mono, self.limits.get(quantity).max_age_ns);
         let Some(value) = value else {
             return vec![self.reject(d, RejectReason::NoValue)];
         };
