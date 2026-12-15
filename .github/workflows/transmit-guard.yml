@@ -10,6 +10,10 @@ name: transmit-guard
 # A pull request that edits the guard files is a protected change: adr-approval needs the
 # skipper's LGTM for it (tools/check_adr_approval.py, GUARD_PATHS).
 #
+# First transmit file: one pull request adds the file and lists it in the allowlist. The guard then
+# uses the allowlist of the head and prints a note. The safety rests on adr-approval, which protects
+# the allowlist, runs from the base commit, and needs the skipper's LGTM.
+#
 # Not yet a required status check. Making it required changes the ruleset: the skipper decides.
 # A new workflow file runs from the base branch, so this check starts to run after the merge.
 

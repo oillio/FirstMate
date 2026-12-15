@@ -30,7 +30,7 @@ from pathlib import Path
 
 ALLOWLIST = "tools/transmit-allowlist.json"
 SUFFIXES = {
-    ".rs", ".py", ".pyx", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".c", ".h", ".cpp", ".hpp", ".go",
+    ".rs", ".py", ".pyx", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".jsx", ".mts", ".cts", ".c", ".cc", ".cxx", ".h", ".hh", ".hxx", ".cpp", ".hpp", ".inc", ".go",
     ".sh", ".bash", ".service", ".yml", ".yaml", ".toml", ".json", ".cfg", ".ini", ".conf", ".mk",
 }  # fmt: skip
 NAMES = {"Makefile", "Dockerfile", "Containerfile"}
@@ -55,7 +55,7 @@ SEND = [
     ("signalk or canboat send", r"\bsendPGN\b|\bsendPgn\b|nmea2000JsonOut|nmea2000out\b|\bnmea2000Out\b|emit\(\s*['\"]nmea2000"),
     ("signalk PUT (can command equipment)", r"\bputSelfPath\b|\bputPath\b|registerPutHandler|\bputHandler\b|[\"']put[\"']\s*:|(?<![\w.])put\s*:\s*\{|method\s*[:=]\s*[\"']PUT[\"']|\bPUT\b.{0,60}signalk|signalk.{0,60}\bPUT\b"),
     ("socketcan tool", r"\b(?:cansend|cangen|canplayer|cansequence|isotpsend|isotpperf|slcand|slcan_attach)\b"),
-    ("raw can socket", r"\bCAN_RAW\b|\bAF_CAN\b|\bPF_CAN\b|\bSocketCan\w*::|\bCanSocket\b"),
+    ("raw can socket", r"\bCAN_RAW\b|\bAF_CAN\b|\bPF_CAN\b|\bSOCK_RAW\b|\bsocket\s*\(\s*(?:libc::)?29\b|\bSocketCan\w*::|\bCanSocket\b"),
 ]  # fmt: skip
 # A CAN, NMEA 2000, or gateway library. Needs a listing in transmit_files or receive_only_files.
 LIBRARY = [
@@ -63,7 +63,7 @@ LIBRARY = [
         "can library",
         r"^\s*(?:import\s+can\b|from\s+can\b|use\s+(?:socketcan|embedded_can)\b|extern\s+crate\s+(?:socketcan|embedded_can))"
         r"|^\s*(?:socketcan|embedded[-_]can)\s*=|\b(?:socketcan|embedded_can)::|canboatjs|@canboat/|[\"']socketcan[\"']"
-        r"|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
+        r"|^\s*(?:import|from)\s+nmea2000\b|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
     ),
     ("can frame constructor", r"\bCan(?:Data|Fd|Remote|Error)?Frame\b|\bcan\.Message\b|\bMessage\s*\(\s*arbitration_id"),
     ("gateway library or format", r"actisense|\bngt-?1|\byd(?:nu|wg|gw)|\bPDGY|\bYDRAW|\bYDGW"),
@@ -113,6 +113,14 @@ def code_files(tree: Path):
             yield path, rel.as_posix()
 
 
+def symlinks(tree: Path):
+    """Each symlink outside the skipped folders. The guard does not follow one, so it must not exist."""
+    for path in sorted(tree.rglob("*")):
+        rel = path.relative_to(tree)
+        if path.is_symlink() and not any(p in SKIP_ANYWHERE for p in rel.parts) and rel.parts[0] not in SKIP_TOP:
+            yield rel.as_posix()
+
+
 def number_value(text: str) -> int | None:
     try:
         return int(text.replace("_", ""), 0) if text[:2].lower() == "0x" else int(text.replace("_", ""))
@@ -132,11 +140,24 @@ def pgn_candidates(value: int) -> list[int]:
     return out
 
 
-def scan(root: Path, head: Path | None = None) -> list[str]:
+def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -> list[str]:
     allow, errors = load_allowlist(root)
     if allow is None:
         return errors
     tree = head or root
+    if head is not None and not (head / ALLOWLIST).is_file():
+        return [f"{ALLOWLIST}: deleted in the head. adr-approval needs the skipper's LGTM for this."]
+    if head is not None and (head / ALLOWLIST).read_bytes() != (root / ALLOWLIST).read_bytes():
+        # The pull request changes the allowlist. Use the new one, so the first transmit file can
+        # merge in one pull request. The change is safe because adr-approval protects the allowlist
+        # and needs the skipper's LGTM. adr-approval runs from the base commit.
+        allow, head_errors = load_allowlist(head)
+        if allow is None:
+            return head_errors
+        if notes is not None:
+            notes.append(f"NOTE {ALLOWLIST} changed in the head. The head allowlist is used. adr-approval must pass.")
+    for rel in symlinks(tree):
+        errors.append(f"{rel}: symlink. The guard does not follow symlinks. Use a real file.")
     for kind in ("transmit", "receive"):
         for name in sorted(allow[kind]):
             if not (tree / name).is_file():
@@ -182,7 +203,10 @@ def main(argv: list[str]) -> int:
         head = Path(args[i + 1]).resolve()
         del args[i : i + 2]
     root = Path(args[0]).resolve() if args else Path(__file__).resolve().parent.parent
-    errors = scan(root, head)
+    notes: list[str] = []
+    errors = scan(root, head, notes)
+    for line in notes:
+        print(line)
     for line in errors:
         print(f"ERROR {line}")
     if errors:

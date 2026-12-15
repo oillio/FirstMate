@@ -64,6 +64,16 @@ MUST_FAIL = {
     "systemd unit": ("tools/x.service", "ExecStart=/usr/bin/cangen can0\n"),
     "toml dependency": ("crates/x/Cargo.toml", '[dependencies]\nsocketcan = "3"\n'),
     "signalk settings json": ("config/settings.json", '{"nmea2000": {"enabled": true}}\n'),
+    "jsx": ("plugins/a.jsx", "app.emit('nmea2000JsonOut', x)\n"),
+    "mts": ("plugins/a.mts", "app.emit('nmea2000JsonOut', x)\n"),
+    "cts": ("plugins/a.cts", "app.sendPGN(x)\n"),
+    "cc": ("src/a.cc", "int s = socket(AF_CAN, 3, 1);\n"),
+    "cxx": ("src/a.cxx", "int s = socket(PF_CAN, 3, 1);\n"),
+    "hh": ("src/a.hh", "#define X CAN_RAW\n"),
+    "inc": ("src/a.inc", "let s = libc::socket(libc::AF_CAN, 3, 1);\n"),
+    "python numeric socket": ("src/a.py", "s = socket.socket(29, 3, 1)\ns.send(frame)\n"),
+    "rust numeric socket": ("src/a.rs", "let s = libc::socket(29, libc::SOCK_RAW, 1);\n"),
+    "python nmea2000 package": ("src/a.py", "from nmea2000 import Message\n"),
     "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
     "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
     "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
@@ -167,24 +177,60 @@ class TransmitGuardTests(unittest.TestCase):
         (root / g.ALLOWLIST).write_text('{"allowed_pgns": [], "transmit_files": []}', encoding="utf-8")
         self.assertEqual(len(g.scan(root)), 1)
 
-    def test_head_tree_is_scanned_with_the_base_allowlist(self):
-        # The head lists its own file in a changed allowlist. The base allowlist still decides.
+    def test_head_allowlist_change_is_used_and_noted(self):
+        # One pull request adds the first transmit file and lists it. adr-approval guards the allowlist.
         base = make_repo({})
-        head = make_repo({"src/x.rs": "s.write_frame(&f)?;\n"}, transmit=["src/x.rs"])
+        head = make_repo({"src/alert.rs": "s.write_frame(&f)?;\nconst P: u32 = 126985;\n"}, transmit=["src/alert.rs"])
+        notes = []
+        self.assertEqual(g.scan(base, head, notes), [])
+        self.assertEqual(len(notes), 1)
+
+    def test_head_allowlist_does_not_excuse_other_files(self):
+        base = make_repo({})
+        head = make_repo(
+            {"src/alert.rs": "s.write_frame(&f)?;\n", "src/b.rs": "s.write_frame(&f)?;\n"}, ["src/alert.rs"]
+        )
         errors = g.scan(base, head)
         self.assertEqual(len(errors), 1)
+        self.assertIn("src/b.rs", errors[0])
+
+    def test_unchanged_head_allowlist_gives_no_note(self):
+        notes = []
+        self.assertEqual(g.scan(make_repo({}), make_repo({}), notes), [])
+        self.assertEqual(notes, [])
+
+    def test_head_that_deletes_the_allowlist_fails(self):
+        head = make_repo({})
+        (head / g.ALLOWLIST).unlink()
+        self.assertEqual(len(g.scan(make_repo({}), head)), 1)
+
+    def test_head_that_breaks_the_allowlist_fails(self):
+        head = make_repo({})
+        (head / g.ALLOWLIST).write_text("{", encoding="utf-8")
+        self.assertEqual(len(g.scan(make_repo({}), head)), 1)
+
+    def test_cli_note_and_exit_code(self):
+        base = make_repo({})
+        head = make_repo({"src/b.rs": "s.write_frame(&f)?;\n"})
+        self.assertEqual(g.main(["x", "--head", str(head), str(base)]), 1)
 
     def test_head_tree_with_clean_code_passes(self):
         base = make_repo({})
         head = make_repo({"src/x.rs": "let a = 1;\n"})
         self.assertEqual(g.scan(base, head), [])
 
-    def test_symlinks_are_not_followed(self):
-        root = make_repo({})
-        outside = Path(tempfile.mkdtemp()) / "t.py"
-        outside.write_text("bus.send(m)\n", encoding="utf-8")
+    def test_symlink_in_the_tree_fails(self):
+        root = make_repo({"notes/tx.txt": "bus.send(m)\n"})
         (root / "src").mkdir()
-        (root / "src" / "link.py").symlink_to(outside)
+        (root / "src" / "tx.py").symlink_to(root / "notes" / "tx.txt")
+        errors = g.scan(root)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("symlink", errors[0])
+
+    def test_symlink_in_a_skipped_folder_is_ignored(self):
+        root = make_repo({"x.txt": "y"})
+        (root / "node_modules").mkdir()
+        (root / "node_modules" / "l").symlink_to(root / "x.txt")
         self.assertEqual(g.scan(root), [])
 
     def test_this_repository_passes(self):
