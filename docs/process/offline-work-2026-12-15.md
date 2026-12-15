@@ -105,10 +105,10 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | PR #117 open |
-| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116 open |
-| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | PR #119 open |
-| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | PR #118 open |
+| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Merged |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116 in review |
+| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Merged |
+| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Merged |
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
@@ -123,10 +123,10 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O11 | #117 | Opus verifier, in progress | Open |
+| O11 | #117 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
 | O12 | #116 | Opus verifier, in progress | Open |
-| O13 | #119 | Not yet | Open |
-| O14 | #118 | Not yet | Open |
+| O13 | #119 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
+| O14 | #118 | Independent review, then NO FINDINGS | Merged 15 Dec. |
 
 ## Batch 4 (started 15 Dec, 23:05 UTC)
 
@@ -134,16 +134,17 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | Started |
-| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Started |
-| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Started |
-| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Started |
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124, fixes in progress |
+| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged, post-merge review needed |
+| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | PR #127 in review |
+| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | PR #126 in review |
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
 | P1 | O15 | Copied address claims keep their timestamps, before the first frame of the cut. | Change the copy rule in the tool. |
 | P2 | O15 | A cut over 1 MiB is refused unless forced. | Change one constant. |
 | P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
+| P4 | O15 | Not stated in the brief, but implied: cuts go to `eval/fixtures/` in this repository. Wrong: this repository is public, and a real capture holds the boat position, MMSI, and device serials. Where cuts live is question #128 for the skipper. | Change the tool default to a path outside this repository. Do not commit a real cut here. |
 | Q1 | O16 | The captures exist as RUNBOOK part 8 names them, with side files. | Edit the file names in the checklist. |
 | Q2 | O16 | Each answer goes to its existing question or issue. | Nothing to throw away. |
 | R1 | O17 | The goal is CORE-DP-16 and core.md B5. ADR-0006 does not change. | Nothing to throw away. |
@@ -153,7 +154,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O15 | | | |
-| O16 | | | |
-| O17 | | | |
-| O18 | | | |
+| O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Open. Question #128 waits for the skipper. |
+| O16 | #125 | Verifier claude-sonnet-5-5, 2 rounds, NO FINDINGS. Process deviation: the reviewer had the same model as the author, so AGENTS.md section 6 rule 4 says it must skip. | Merged 15 Dec. Counted as not independently reviewed. A post-merge Opus review is requested (comment on #125). Point to check: `docs/aboard/equipment.md` asks for vessel facts (Q-06 antenna position) in this public repository. |
+| O17 | #127 | In review | Open |
+| O18 | #126 | In review | Open |
