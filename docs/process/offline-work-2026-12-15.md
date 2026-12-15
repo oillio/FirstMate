@@ -38,9 +38,9 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
-| A1 | O1 | The canonical NAME is the 64-bit value of the 8 claim data bytes, little-endian, as on the bus. All 64 bits count, the reserved bit too. | Replace the conversion and the parse function in `src/core/dataplane/`. Keep the tests; change their expected values. |
+| A1 | O1 | The canonical NAME is the 64-bit value of the 8 claim data bytes, little-endian, as on the bus. All 64 bits count, the reserved bit too. | Replace the conversion and the parse function in `src/core/dataplane/`. Keep the tests; change their expected values. Note: a tool that builds the NAME from its fields sets the reserved bit to 0. Check a NAME that you copy from such a tool before the first block list. |
 | A2 | O1 | A person enters a NAME as 16 hex digits, most significant first, with or without `0x`. Other forms are an error. | Replace the parse function only. |
-| A3 | O1 | Claim arbitration uses the same 64-bit value. A lower value wins (ISO 11783-5). | Revert the arbitration part of the O1 pull request. |
+| A3 | O1 | Not applicable. `claims.rs` compares NAMEs for equality only. It does no lower-value arbitration (Opus pre-check on #96). | Nothing to throw away. |
 | B1 | O2 | The expected replay summaries use the `[VERIFY]` placeholder limits in `limits.rs`. | Nothing to throw away. Bless the summaries again when the skipper sets the limits (OQ-CORE-4). |
 | B2 | O2 | PGNs that the slice does not decode (position, AIS) show only as counts. | Nothing to throw away. The summaries grow when the slice decodes more. |
 | B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
@@ -54,7 +54,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O1 | #96 | | |
+| O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
 | O2 | #97 | | |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
@@ -62,4 +62,4 @@ The Coordinator fills this section when each item ends: the pull request, its re
 ## For the skipper
 
 - O1 and O2 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
-- Answer A1 to A3 when you review O1. They are the only assumptions that change behaviour.
+- Answer A1 and A2 when you review O1. They are the only assumptions that change behaviour. A3 does not apply.
