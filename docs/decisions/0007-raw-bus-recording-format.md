@@ -1,11 +1,12 @@
 # ADR-0007: Raw bus recording format
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: Two-way
 Requirements: CORE-REC-01, CORE-REC-02, Q-08
 Depends on: ADR-0008
 Issue: #29
+Rule: Record the raw NMEA 2000 bus as raw CAN frames in the SocketCAN candump log format. Keep the raw files read-only. Decode copies, never the originals. Never put recordings in git.
 
 ## Context
 
@@ -29,7 +30,7 @@ CORE-REC-01 requires a raw recording of the bus from the first day aboard, in a 
 - Advantages: easy to read.
 - Disadvantages: the decoder decides what is kept. A decode defect corrupts the record for ever. Fails CORE-REC-01 intent.
 
-## Recommendation
+## Recommendation before the decision
 
 Option A. Keep the raw files read-only. Decode copies, never the originals.
 
@@ -42,14 +43,17 @@ File rules:
 
 ## Decision
 
-Open until the skipper accepts it.
+Option A, with the file rules above. The skipper decided this in the project chat on 2026-12-15 ("ADR 7 select option A").
 
 ## Consequences
 
 - The recorder needs a SocketCAN interface (ADR-0008).
 - Test data for every later phase comes from these files.
+- CORE decodes the same frames for replay and for live operation (ADR-0006).
+- The recorder does not meet the file rules yet: `candump -l` does not rotate files each hour (`tools/bus-recorder/README.md`, known gaps).
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan, project chat, 2026-12-15 ("ADR 7 select option A"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.

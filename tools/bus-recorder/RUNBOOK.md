@@ -4,16 +4,16 @@ Status: DRAFT. Nobody has run this runbook yet. Update it after the first instal
 
 This runbook replaces the bench test. The skipper installs and tests the recorder on the boat, after the other network components are installed. Do the parts in order. Write each result in the test record (part 9).
 
-Requirements: CORE-REC-01, CORE-REC-02, CORE-REC-06, Q-07, Q-08, Q-13. Decisions: ADR-0007 (Proposed), ADR-0008 (Proposed), ADR-0002.
+Requirements: CORE-REC-01, CORE-REC-02, CORE-REC-06, Q-07, Q-08, Q-13. Decisions: ADR-0007, ADR-0008, ADR-0002 (all Accepted).
 
 ## Open decisions that this runbook depends on
 
 | Item | Status | Effect on this runbook |
 |---|---|---|
-| Recording format (ADR-0007) | Proposed | The runbook uses the `candump` log format (Option A). If the decision changes, parts 5 to 8 change. |
-| Recorder host and CAN interface (ADR-0008) | Proposed | Part 3 has steps for a Raspberry Pi with an MCP2515 CAN HAT. For a USB CAN adapter, skip part 3.2. |
+| Recording format (ADR-0007) | Accepted: Option A | The runbook uses the `candump` log format (Option A). If the decision changes, parts 5 to 8 change. |
+| Recorder host and CAN interface (ADR-0008) | Accepted: Option A | Part 3 has steps for a Raspberry Pi with an MCP2515 CAN HAT. For a USB CAN adapter, skip part 3.2. |
 | Exact HAT model, connection point, and power circuit | Vessel profile | This repository does not hold them (ADR-0011). Get them from the vessel profile before you start. |
-| Decoder | [STACK] | Part 7.3 uses canboat as an example only. |
+| Decoder | ADR-0006: own Rust decoder with the canboat crate | Part 7.3 uses the canboat tools to check a capture. |
 
 ## Safety rules for the whole runbook
 

@@ -6,7 +6,7 @@ Door: One-way
 Requirements: CORE-AB-13, CORE-PL-01, CORE-DP-02
 Depends on: none. This decision narrows ADR-0006 (see Consequences).
 Issue: #27
-Rule: Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python. The alarm path is critical CORE: never put TypeScript or Python code in it. A new language needs a new ADR.
+Rule: Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python, except the user interface. The user interface language is open: do not choose it without a new ADR. The alarm path is critical CORE: never put TypeScript or Python code in it.
 
 ## Context
 
@@ -14,7 +14,7 @@ First Mate has three kinds of code with different needs:
 
 1. **CORE** (data plane, alarm bus, recorder control, logbook). Highest stakes. Deterministic. Runs for months without a restart. The data rate is low for a modern computer (an NMEA 2000 bus carries at most about 250 kbit/s), so raw speed is not a criterion.
 2. **Agent layer and evals.** Calls model APIs. Must support Anthropic, OpenAI, and xAI. Changes often.
-3. **User interface.** Screens on tablets and phones at the navigation station. [STACK]
+3. **User interface.** Screens on tablets and phones at the navigation station. This ADR does not decide its language. A future ADR decides it.
 
 Process separation between CORE and the agent layer helps CORE-AB-13 (alarms work without the model). It is possible in any language.
 
@@ -61,13 +61,14 @@ The draft recommended a language spike (roadmap, week 2) for Option A and Option
 
 ## Decision
 
-Option E. The skipper decided this in the project chat on 2026-12-15: "Rust for critical Core functionality. TypeScript for Signal K plugins, Python for everything else."
+Option E. The skipper decided this in the project chat on 2026-12-15: "Rust for critical Core functionality. TypeScript for Signal K plugins, Python for everything else." Later the same day he took the user interface out: "Lets not lock Python for the UI. Carve UI out for a future decision."
 
 | Code | Language |
 |---|---|
 | Critical CORE: data plane (decode, provenance, source priority, staleness, plausibility), vessel state, alarm bus, NMEA 2000 alert transmit (ADR-0002), recorder control, logbook writes | Rust |
-| Signal K plugins and Signal K web apps | TypeScript |
-| All other code: agent layer, evals, repository tools, test harnesses, the user interface when it is not a Signal K web app | Python |
+| Signal K plugins | TypeScript |
+| All other code: agent layer, evals, repository tools, test harnesses | Python |
+| User interface | Not decided. A future ADR decides it. |
 
 Reasons, by the criteria above:
 
@@ -97,7 +98,8 @@ What becomes harder. These are real costs. Do not treat them as solved:
 
 Effect on other decisions and documents:
 
-- ADR-0006: Option A (CORE runs as Signal K plugins) is no longer possible for the alarm path, because the alarm path is Rust. Options B, C, and D stay open. [VERIFY] Signal K may support WebAssembly plugins. That does not change this decision: the alarm path stays outside the Signal K process.
+- ADR-0006: Option A (CORE runs as Signal K plugins) is no longer possible for the alarm path, because the alarm path is Rust. ADR-0006 chose Option D. [VERIFY] Signal K may support WebAssembly plugins. That does not change this decision: the alarm path stays outside the Signal K process.
+- The user interface needs its own ADR before the first user interface code.
 - ADR-0002: the stronger transmit guard is for Rust code first.
 - Roadmap: the language spike is no longer a decision gate. The same thin slice (roadmap, week 2) is a good first Rust CORE build. The Coordinator updates the roadmap in the planned roadmap review.
 - Add each language toolchain to CI (build, lint, type check, tests, coverage) when the first code in that language arrives. Not before.

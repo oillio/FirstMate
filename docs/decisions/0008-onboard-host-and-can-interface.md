@@ -1,13 +1,12 @@
 # ADR-0008: Onboard host and CAN interface
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: Two-way for the recorder. One-way for the final CORE host.
 Requirements: CORE-DP-01, CORE-REC-01, CORE-AB-04, CORE-AB-05, CORE-PRN-22, Q-07, Q-13
 Depends on: none
 Issue: #30
-
-The decision is OPEN. It is the most time-critical decision before boarding, because hardware must ship to France.
+Rule: Use a Raspberry Pi with an NMEA 2000 CAN HAT and an SSD as the recorder host. This ADR does not choose the CORE host. A new ADR decides it.
 
 ## Context
 
@@ -39,7 +38,7 @@ All product details are [VERIFY]. Confirm specifications, power input, and stock
 - Advantages: no new hardware if the boat has a gateway (Q-07).
 - Disadvantages: the laptop must stay on. Vendor format (ADR-0007, Option B). Use only as a fallback.
 
-## Recommendation (not a decision)
+## Recommendation before the decision
 
 Option A for the recorder, with an SSD, plus Option C as the fallback. Buy two CAN interfaces if the cost is low, so one failure does not stop recording.
 
@@ -51,13 +50,19 @@ Other items to order with it:
 
 ## Decision
 
-Open.
+Option A for the recorder host: a Raspberry Pi with an NMEA 2000 CAN HAT, with an SSD. The skipper decided this in the project chat on 2026-12-15 ("ADR 8 select option A").
+
+The CORE host (part 2 of the context) is not decided. A new ADR decides it before the first CORE code runs aboard.
 
 ## Consequences
 
-To be written after the decision.
+- The recorder runbook (`tools/bus-recorder/RUNBOOK.md`, part 3) applies as written.
+- Use an SSD, or an industrial SD card with a read-only root file system, because SD cards fail after power loss.
+- The exact HAT model, the power circuit, and the house voltage are vessel facts (ADR-0011). They go in the vessel profile. House voltage is still [ABOARD] (Q-13).
+- The recorder host can become a development host later. It is not the CORE host.
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan, project chat, 2026-12-15 ("ADR 8 select option A"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.

@@ -1,6 +1,6 @@
 # ADR-0011: Boat-agnostic core, separate vessel profile
 
-Status: Proposed
+Status: Accepted
 Date: 2026-11-21
 Door: One-way (it sets the shape of all code and data)
 Requirements: CORE-DP-03, CORE-DP-12, CORE-DP-13, CORE-PRN-03
@@ -49,5 +49,6 @@ Option B, with these rules.
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan, project chat, 2026-12-15 ("Approve ADR 10, 11, 12"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.

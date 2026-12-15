@@ -1,6 +1,6 @@
 # ADR-0012: Knowledge stores
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-08
 Door: Two-way
 Requirements: CORE-DP-02, CORE-DP-12, CORE-DP-13
@@ -81,5 +81,6 @@ Option B, with these rules.
 
 ## Review
 
-- Independent reviewer (model and date):
-- Findings and responses:
+- Independent reviewer (model and date): none. The skipper's LGTM replaces the independent review (AGENTS.md section 5).
+- Skipper decision: Dan, project chat, 2026-12-15 ("Approve ADR 10, 11, 12"). The skipper's LGTM on the pull request is the acceptance.
+- Findings and responses: none.

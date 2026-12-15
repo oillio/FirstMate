@@ -8,7 +8,7 @@ This file is the single source of agent instructions. Tool-specific files (for e
 
 First Mate is a safety-critical, advisory AI system for a sailing catamaran. A wrong output can put people at sea in danger. Treat reliability, failure modes, and human oversight as first-order concerns.
 
-Current phase: planning. There is no runtime code. Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else. The rest of the stack is not chosen.
+Current phase: planning. There is no runtime code. Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else except the user interface. Data plane ([ADR-0006](docs/decisions/0006-data-plane-approach.md)): own Rust decoder, Signal K beside it. The user interface language and the CORE host are not chosen.
 
 ## 2. Hard rules
 
@@ -28,7 +28,7 @@ Read [docs/principles.md](docs/principles.md) before you propose a design change
 
 ## 3. Decision status
 
-- `[STACK]`: depends on a stack decision that is still open (for example ADR-0006). The languages are set (ADR-0005).
+- `[STACK]`: depends on a stack decision that is still open (for example the user interface language or the CORE host).
 - `[VERIFY]`: depends on a fact that nobody has confirmed.
 - `[ABOARD]`: only the skipper can answer it, on the boat.
 

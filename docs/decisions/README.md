@@ -33,7 +33,13 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Transmit only the standard NMEA 2000 alert messages. Send no other message type on the bus. A failure to transmit on the bus must not stop or delay the local alarm. |
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | When the repository and another copy differ, the repository is correct. Put the results of a design chat into the repository through a pull request. |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Put each project rule in AGENTS.md, not in a tool-specific file. Put a rule that must have zero exceptions in CI. |
-| [0005](0005-implementation-languages.md) | Implementation languages | Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python. The alarm path is critical CORE: never put TypeScript or Python code in it. A new language needs a new ADR. |
+| [0005](0005-implementation-languages.md) | Implementation languages | Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python, except the user interface. The user interface language is open: do not choose it without a new ADR. The alarm path is critical CORE: never put TypeScript or Python code in it. |
+| [0006](0006-data-plane-approach.md) | Data plane: Signal K or own decoder | CORE decodes NMEA 2000 itself from raw CAN frames, in Rust, with the canboat crate at a pinned version. Signal K runs beside CORE for displays and integrations only. Never put Signal K in the alarm path, and never let it transmit on the bus. |
+| [0007](0007-raw-bus-recording-format.md) | Raw bus recording format | Record the raw NMEA 2000 bus as raw CAN frames in the SocketCAN candump log format. Keep the raw files read-only. Decode copies, never the originals. Never put recordings in git. |
+| [0008](0008-onboard-host-and-can-interface.md) | Onboard host and CAN interface | Use a Raspberry Pi with an NMEA 2000 CAN HAT and an SSD as the recorder host. This ADR does not choose the CORE host. A new ADR decides it. |
+| [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer. |
+| [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository. |
+| [0012](0012-knowledge-stores.md) | Knowledge stores | Do not build a store of sailing books or AI-development articles. Put boat facts, decisions, goals, plans, procedures, and reference notes in the vessel repository, legal and administrative decisions in the admin repository, photos, video, and original documents in the boat's Drive folder, and trackers in the Sheets. Keep safety values in the vessel repository only. Never write a First Mate observation there as a fact. |
 <!-- adr-rules:end -->
 
 ## What needs review
@@ -52,12 +58,12 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | Accepted | Two-way |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Accepted | Two-way |
 | [0005](0005-implementation-languages.md) | Implementation languages | Accepted | One-way |
-| [0006](0006-data-plane-approach.md) | Data plane: Signal K or own decoder | Proposed | One-way |
-| [0007](0007-raw-bus-recording-format.md) | Raw bus recording format | Proposed | Two-way |
-| [0008](0008-onboard-host-and-can-interface.md) | Onboard host and CAN interface | Proposed | Two-way for the recorder |
+| [0006](0006-data-plane-approach.md) | Data plane: Signal K or own decoder | Accepted | One-way |
+| [0007](0007-raw-bus-recording-format.md) | Raw bus recording format | Accepted | Two-way |
+| [0008](0008-onboard-host-and-can-interface.md) | Onboard host and CAN interface | Accepted | Two-way for the recorder |
 | [0009](0009-license.md) | Licence | Proposed | One-way (for code that others receive under the licence) |
-| [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Proposed | Two-way |
-| [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Proposed | One-way (it sets the shape of all code and data) |
-| [0012](0012-knowledge-stores.md) | Knowledge stores | Proposed | Two-way |
+| [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Accepted | Two-way |
+| [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Accepted | One-way (it sets the shape of all code and data) |
+| [0012](0012-knowledge-stores.md) | Knowledge stores | Accepted | Two-way |
 | [0013](0013-guard-files-and-approval-guard.md) | Guard files and approval guard | Deferred | Two-way |
 <!-- adr-index:end -->
