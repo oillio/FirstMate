@@ -28,7 +28,7 @@ Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 |---|---|---|---|---|---|
 | O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | Started |
 | O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Started |
-| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Started |
+| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | PR #105 open |
 | O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Started |
 
 Not chosen, and why:
@@ -63,7 +63,7 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 | G1 | O7 | Fixture gaps are 15 s, longer than any likely limit. | Make new gaps if a limit is longer. |
 | G2 | O7 | Expected results that no requirement sets are `[VERIFY]` candidates. | Edit the manifests. |
 | H1 | O9 | "AC-CORE-1 to AC-CORE-13" means each ID in the range. | Change the range parser. |
-| I1 | O8 | AC-CORE-4 belongs in phase 2. | Revert one line in core.md section 11 and one row in the test plan. |
+| I1 | O8 | First assumption: AC-CORE-4 belongs in phase 2. The review of #105 overturned it: phase 3, because the interlock targets (sounder, transmit, alarm-state journal) arrive in phase 3. The pull request uses phase 3. | Revert one line in core.md section 11 and one row in the test plan. |
 | D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
 | D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
 
