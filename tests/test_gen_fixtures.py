@@ -1,0 +1,165 @@
+"""Tests for tools/gen_fixtures.py."""
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+
+import gen_fixtures as g  # noqa: E402
+
+PGN_MASK = 0x3FFFF
+
+
+def pgn_of(cid: int) -> int:
+    pgn = (cid >> 8) & PGN_MASK
+    return pgn & 0x3FF00 if ((pgn >> 8) & 0xFF) < 240 else pgn
+
+
+def source_of(cid: int) -> int:
+    return cid & 0xFF
+
+
+def scenario(name: str):
+    return next(s for s in g.build(1) if s.name == name)
+
+
+class FormatTests(unittest.TestCase):
+    def test_line_round_trip(self):
+        frame = (g.T0 + 1.5, g.can_id(g.PGN_DEPTH, 0x23, 3), bytes(range(8)))
+        self.assertEqual(g.parse_line(g.format_line(frame)), frame)
+
+    def test_line_shape(self):
+        line = g.format_line((1800000000.0, 0x0DF50B23, b"\x01\x02"))
+        self.assertEqual(line, "(1800000000.000000) can0 0DF50B23#0102")
+
+    def test_address_claim_id(self):
+        cid = g.can_id(g.PGN_ADDRESS_CLAIM, 0x23)
+        self.assertEqual(pgn_of(cid), g.PGN_ADDRESS_CLAIM)
+        self.assertEqual(source_of(cid), 0x23)
+        self.assertEqual((cid >> 8) & 0xFF, 0xFF)  # destination: global
+
+    def test_fast_packet_split(self):
+        frames = g.fast_packet(bytes(range(27)), 2)
+        self.assertEqual(len(frames), 4)
+        self.assertEqual(frames[0][1], 27)
+        self.assertTrue(all(len(f) == 8 for f in frames))
+        self.assertEqual([f[0] & 0x1F for f in frames], [0, 1, 2, 3])
+
+
+class DeterminismTests(unittest.TestCase):
+    def test_same_seed_same_output(self):
+        a = [[g.format_line(f) for f in s.frames] for s in g.build(7)]
+        b = [[g.format_line(f) for f in s.frames] for s in g.build(7)]
+        self.assertEqual(a, b)
+
+    def test_different_seed_differs(self):
+        a = [g.format_line(f) for f in scenario("baseline").frames]
+        b = [g.format_line(f) for f in g.build(2)[0].frames]
+        self.assertNotEqual(a, b)
+
+
+class ContentTests(unittest.TestCase):
+    def count(self, sc, pgn, source=None):
+        return sum(1 for _, cid, _ in sc.frames if pgn_of(cid) == pgn and (source is None or source_of(cid) == source))
+
+    def test_baseline_has_all_four_pgns(self):
+        sc = scenario("baseline")
+        for pgn in (g.PGN_ADDRESS_CLAIM, g.PGN_DEPTH, g.PGN_POSITION_RAPID, g.PGN_AIS_B_POSITION):
+            self.assertGreater(self.count(sc, pgn), 0, pgn)
+
+    def test_baseline_time_is_monotonic(self):
+        times = [f[0] for f in scenario("baseline").frames]
+        self.assertEqual(times, sorted(times))
+
+    def test_stale_source_depth_stops(self):
+        sc = scenario("stale-source")
+        last = max(t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_DEPTH)
+        self.assertLess(last - g.T0, 21)
+        last_pos = max(t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID)
+        self.assertGreater(last_pos - g.T0, 55)
+
+    def test_silent_integration_has_claim_but_no_depth(self):
+        sc = scenario("silent-integration")
+        self.assertEqual(self.count(sc, g.PGN_DEPTH), 0)
+        self.assertEqual(self.count(sc, g.PGN_ADDRESS_CLAIM, g.SA_DEPTH), 1)
+
+    def test_flood_rate(self):
+        sc = scenario("flood")
+        inside = [t for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_DEPTH and g.T0 + 30 <= t < g.T0 + 31]
+        self.assertGreaterEqual(len(inside), 1000)
+
+    def test_out_of_range_values(self):
+        sc = scenario("out-of-range")
+        raws = [int.from_bytes(d[1:5], "little") for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_DEPTH]
+        self.assertIn(2_000_000, raws)
+        self.assertIn(0xFFFFFFFE, raws)
+        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        self.assertTrue(any(v > 900_000_000 for v in lats))
+
+    def test_clock_jump_breaks_monotonic_time(self):
+        times = [f[0] for f in scenario("clock-jump").frames]
+        steps = [b - a for a, b in zip(times, times[1:])]
+        self.assertTrue(any(d > 3000 for d in steps))
+        self.assertTrue(any(d < -3000 for d in steps))
+
+    def test_duplicate_source_two_names(self):
+        sc = scenario("duplicate-source")
+        names = {d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) == g.SA_DEPTH}
+        self.assertEqual(len(names), 2)
+
+    def test_western_longitude_sign(self):
+        sc = scenario("western-longitude")
+        for _, cid, d in sc.frames:
+            if pgn_of(cid) == g.PGN_POSITION_RAPID:
+                lat = int.from_bytes(d[0:4], "little", signed=True)
+                lon = int.from_bytes(d[4:8], "little", signed=True)
+                self.assertGreater(lat, 0)
+                self.assertLess(lon, 0)
+
+    def test_gps_single_bad_fix(self):
+        sc = scenario("gps-single-bad-fix")
+        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        outliers = [v for v in lats if abs(v - 461_500_000) > 100_000]
+        self.assertEqual(len(outliers), 1)
+
+    def test_all_frames_are_valid_can(self):
+        for sc in g.build(1):
+            for _, cid, d in sc.frames:
+                self.assertLess(cid, 1 << 29)
+                self.assertLessEqual(len(d), 8)
+
+
+class OutputTests(unittest.TestCase):
+    def test_write_and_manifest(self):
+        out = Path(tempfile.mkdtemp())
+        paths = g.write(out, 1)
+        self.assertEqual(len(paths), 2 * len(g.SCENARIOS))
+        manifest = json.loads((out / "stale-source.json").read_text())
+        self.assertTrue(manifest["synthetic"])
+        self.assertEqual(manifest["supports_seeded_defects"], ["SD-09"])
+        lines = (out / "baseline.candump").read_text().splitlines()
+        self.assertEqual(len(lines), json.loads((out / "baseline.json").read_text())["frame_count"])
+        g.parse_line(lines[0])
+
+    def test_every_sd_is_covered_or_explained(self):
+        catalogue = (ROOT / "eval/seeded-defects/README.md").read_text()
+        ids = {f"SD-{i:02d}" for i in range(1, 11) if f"SD-{i:02d}" in catalogue}
+        covered = {sd for s in g.build(1) for sd in s.supports}
+        self.assertEqual(ids, covered | set(g.NOT_BUS_TESTABLE))
+
+    def test_committed_fixtures_match_generator(self):
+        committed = ROOT / "eval/fixtures"
+        if not committed.exists():
+            self.skipTest("no committed fixtures")
+        out = Path(tempfile.mkdtemp())
+        g.write(out, 1)
+        for path in out.iterdir():
+            self.assertEqual((committed / path.name).read_bytes(), path.read_bytes(), path.name)
+
+
+if __name__ == "__main__":
+    unittest.main()

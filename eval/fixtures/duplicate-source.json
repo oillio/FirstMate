@@ -1,0 +1,15 @@
+{
+  "name": "duplicate-source",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 244,
+  "fault": "Two devices with different NAMEs send as address 0x23 after t+20 s, with depths 12 m and 3 m.",
+  "expected_detection": "Detect the address conflict. Mark depth as ambiguous. Do not average the two values.",
+  "supports_seeded_defects": [
+    "SD-09"
+  ],
+  "description": "A second address claim for 0x23, then interleaved depth frames from two devices."
+}

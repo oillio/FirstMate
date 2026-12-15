@@ -1,0 +1,13 @@
+{
+  "name": "baseline",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 203,
+  "fault": "none",
+  "expected_detection": "No fault. A detector must raise no alarm.",
+  "supports_seeded_defects": [],
+  "description": "Healthy bus for 60 s. Use it as the control for every other fixture."
+}

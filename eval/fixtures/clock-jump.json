@@ -1,0 +1,15 @@
+{
+  "name": "clock-jump",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 203,
+  "fault": "The host clock steps forward 3600 s at t+30 s, then back 7200 s at t+50 s.",
+  "expected_detection": "Age checks use a monotonic receive time, not the wall clock. No false stale or false fresh state. The jump is logged.",
+  "supports_seeded_defects": [
+    "SD-09"
+  ],
+  "description": "File timestamps are not monotonic. Frame order in the file stays the order of arrival."
+}
