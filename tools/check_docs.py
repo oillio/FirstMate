@@ -302,6 +302,15 @@ def spec_acceptance_ids(text: str) -> set[str]:
     return ids
 
 
+def plan_test_row_ids(text: str) -> set[str]:
+    """AC IDs in the first column of tables under a heading "## N. Test rows ...". Other tables do not count."""
+    ids: set[str] = set()
+    for section in re.split(r"^(?=## )", text, flags=re.MULTILINE):
+        if re.match(r"## \d+\. Test rows\b", section):
+            ids.update(AC_ROW.findall(section))
+    return ids
+
+
 def id_sort_key(identifier: str) -> tuple[str, int]:
     prefix, number = identifier.rsplit("-", 1)
     return prefix, int(number)
@@ -316,7 +325,7 @@ def check_core_test_plan(root: Path, report: Report) -> None:
         report.error(CORE_PLAN, "missing. It needs one row for each acceptance criterion in " + CORE_SPEC)
         return
     wanted = spec_acceptance_ids(spec.read_text(encoding="utf-8"))
-    rows = set(AC_ROW.findall(plan.read_text(encoding="utf-8")))
+    rows = plan_test_row_ids(plan.read_text(encoding="utf-8"))
     for identifier in sorted(wanted - rows, key=id_sort_key):
         report.error(CORE_PLAN, f"no row for {identifier} (listed in {CORE_SPEC} section 10)")
     for identifier in sorted(rows - wanted, key=id_sort_key):
