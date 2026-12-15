@@ -37,11 +37,11 @@ Rotation, for broad input:
 - Each month, the Coordinator opens one read-only "architecture review" issue for each outside agent. Each issue covers one area that the agent has not reviewed yet. The result is a comment with findings, not a pull request.
 - The independent-review rules in `AGENTS.md` section 5 still apply. The rotation never makes a reviewer the same model as the author.
 
-One runner for each agent label. Two scheduled tasks with the same `agent:` label race on the claim rule. The skipper runs one pickup task for each agent label:
+One runner for each agent label, with one exception. Two scheduled tasks with the same `agent:` label race on the claim rule. So the two Claude pickup tasks (Sonnet and Opus) start at least 2 hours apart, and each run stops after 90 minutes (`AGENTS.md` section 6, rule 10). The skipper runs one pickup task for each agent label:
 
 | Agent label | Runner |
 |---|---|
-| `agent:claude` | Claude Code scheduled task (when the skipper sets it up) |
+| `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
 
