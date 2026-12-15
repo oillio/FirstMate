@@ -1,0 +1,100 @@
+# Offline work, 15 Dec 2026
+
+Status: complete. All items ended on 15 Dec 2026 at 19:03 UTC (pull request #93).
+
+The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
+
+## Rules for this work
+
+- Each item holds under any first project (roadmap DRAFT 0.2 leaves it open). Every path needs the CORE data plane and its tests.
+- No item touches the transmit path, ADR acceptance, or an open ADR (ADR-0014 to ADR-0016).
+- No item changes a `[VERIFY]` or `[ABOARD]` value.
+- Normal review rules apply (`AGENTS.md` section 5). Nothing that needs the skipper's LGTM merges. Each `src/` pull request waits with `needs:skipper` after its review.
+- Builds: Claude Sonnet. Reviews: Claude Opus, or a different role as the tier needs. Exception: #97 also had an outside review by Grok.
+
+## Items
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open, `needs:skipper` |
+| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open, `needs:skipper` |
+| O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Merged |
+| O5 | #99 | Data plane: an address contest with a live holder becomes ambiguous, not a silent hand-over. Found by the O2 pre-check. | R | Skipper LGTM (`src/`) | PR #100 open, `needs:skipper` |
+| O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
+
+Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 open, `needs:skipper` |
+| O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Merged |
+| O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Merged |
+| O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
+| O10 | #109 | Capture profile tool for the week 1 captures: claim intervals (#90 item 1), PGN intervals (OQ-CS-9) | L | Independent review (larger) | Merged |
+
+Not chosen, and why:
+
+| Candidate | Why not |
+|---|---|
+| #89 item 3, Rust in CI | It is PR #80. That PR waits on an outside review and the skipper's LGTM. |
+| #87 item 1, P7 queue rule | Transmit path. The queue size is not set. |
+| #85, PGN-checked send function | Transmit path. Needs the skipper (ADR-0002). |
+| #90, address claims at start, limit values | Needs the skipper's answers. |
+| Source priority and failover (CORE-DP-04 to DP-08) | Needs limits and an order that only the skipper can set (OQ-CORE-3, OQ-CORE-4). |
+| Roadmap and first-project work | Needs the skipper's decision. |
+| #101, visible warning for an ambiguous address | Where the warning shows is an alarm path choice. |
+| More `src/` work after O6 | Four `src/` pull requests already wait for the skipper's LGTM. More would add review load and merge conflicts, not value. |
+
+## Assumptions
+
+Each assumption, what it changes, and what to throw away if it is wrong.
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| A1 | O1 | The canonical NAME is the 64-bit value of the 8 claim data bytes, little-endian, as on the bus. All 64 bits count, the reserved bit too. | Replace the conversion and the parse function in `src/core/dataplane/`. Keep the tests; change their expected values. Note: a tool that builds the NAME from its fields sets the reserved bit to 0. Check a NAME that you copy from such a tool before the first block list. |
+| A2 | O1 | A person enters a NAME as 16 hex digits, most significant first, with or without `0x`. Other forms are an error. | Replace the parse function only. |
+| A3 | O1 | Not applicable. `claims.rs` compares NAMEs for equality only. It does no lower-value arbitration (Opus pre-check on #96). | Nothing to throw away. |
+| B1 | O2 | The expected replay summaries use the `[VERIFY]` placeholder limits in `limits.rs`. | Nothing to throw away. Bless the summaries again when the skipper sets the limits (OQ-CORE-4). |
+| B2 | O2 | PGNs that the slice does not decode (position, AIS) show only as counts. | Nothing to throw away. The summaries grow when the slice decodes more. |
+| B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
+| C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. At start, P6 rebuilds from the newest complete snapshot and the entries after it. No new number. | Revert the B9 paragraph change of #94 in `docs/specs/core.md`. |
+| E1 | O5 | When a second NAME claims a held address and the holder still has a fresh value, the address is ambiguous until a device moves, sends "cannot claim", or the holder claims again. Values from it are rejected. A silent holder keeps today's rule. No new number. | Revert the ambiguous state in `claims.rs` and its tests. |
+| F1 | O6 | Latitude -90 to 90, longitude -180 to 180, heading 0 to 360. These are unit definitions, not guesses. | Nothing to throw away. |
+| F2 | O6 | Maximum age 5 s for position and heading, a `[VERIFY]` placeholder like the others. | Nothing to throw away. Set the real value with OQ-CORE-4. |
+| F3 | O6 | No jump filter and no "one bad fix" filter (SD-05). | Nothing to throw away. |
+| F4 | O6 | Magnetic heading keeps its reference. No variation or deviation correction. | Nothing to throw away. |
+| G1 | O7 | Fixture gaps are 15 s, longer than any likely limit. | Make new gaps if a limit is longer. |
+| G2 | O7 | Expected results that no requirement sets are `[VERIFY]` candidates. | Edit the manifests. |
+| H1 | O9 | "AC-CORE-1 to AC-CORE-13" means each ID in the range. | Change the range parser. |
+| I1 | O8 | First assumption: AC-CORE-4 belongs in phase 2. The review of #105 overturned it: phase 3, because the interlock targets (sounder, transmit, alarm-state journal) arrive in phase 3. The pull request uses phase 3. | Revert one line in core.md section 11 and one row in the test plan. |
+| J1 | O10 | PGN and source come from the 29-bit CAN ID by the public J1939 rule. `[VERIFY]` with a decoder. | Fix the ID parser. |
+| J2 | O10 | A small fast-packet PGN list in the tool, `[VERIFY]`. | Edit the list. |
+| J3 | O10 | The candidate maximum age is only a number for the skipper to read. | Nothing to throw away. |
+| D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
+| D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
+
+## What was built
+
+The Coordinator fills this section when each item ends: the pull request, its review, and its state.
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O1 | #96 | Verifier pre-check, claude-opus-5-5: passed | Open, `needs:skipper`. Waits for your LGTM. |
+| O2 | #97 | Opus pre-check: CHANGES NEEDED; it found defect #99. Independent review: Grok (`grok-4.7`, a different company), NO FINDINGS on head ee17b59. Coordinator final review: CHANGES NEEDED with three findings (FR1: the test failed after `main` got the O7 fixtures, so five summaries were missing; FR2 and FR3: `bus-silence` and three other fixtures needed `not_covered` notes). After the fixes: NO FINDINGS. | Open, `needs:skipper`. Defect #99 stays in the stored `duplicate-source` summary as a known defect until #100 merges. The second of #97 and #100 to merge blesses that summary again. `bus-silence` shows that this slice does not detect bus silence (AC-CORE-1, not covered yet). |
+| O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
+| O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
+| O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixed. Then NO FINDINGS. | Open, `needs:skipper`. |
+| O7 | #107 | Opus verifier, 3 rounds (two merges of `main`), then NO FINDINGS | Merged 15 Dec as 41394d2. |
+| O8 | #105 | Opus verifier, 3 rounds, then NO FINDINGS. The review overturned I1. | Merged 15 Dec. AC-CORE-4 is phase 3 in core.md section 11. The test plan rows for AC-CORE-4 and the replay interlock eval are phase 3, parts P10, P2, P6, P7. #98 closed. |
+| O9 | #106 | Opus verifier, 2 rounds, then NO FINDINGS | Merged 15 Dec. `make check` counts only rows under "Test rows" headings. |
+| O10 | #110 | Opus verifier, then NO FINDINGS | Merged 15 Dec. Run it on each week 1 capture (RUNBOOK part 8.3). |
+| O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
+
+## For the skipper
+
+Summary: 6 pull requests merged (#94, #95, #105, #106, #107, #110). 4 `src/` pull requests wait for your LGTM (#96, #100, #108, #97). PR #80 (CI) still waits too.
+
+Suggested LGTM order: #96 (NAME form), #100 (ambiguous address), #108 (position and heading), then #97 (replay summaries). All four touch `src/core/dataplane/`, and #97 stores results that the other three change. So give one LGTM at a time. After each merge, the agent merges `main` into the next pull request and blesses the summaries again where needed. That push needs your LGTM on the new head. An LGTM on all four now does not survive those pushes.
+
+- O1, O2, O5 and O6 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
+- Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
