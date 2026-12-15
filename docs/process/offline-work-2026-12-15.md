@@ -26,10 +26,11 @@ Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | Started |
-| O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Started |
+| O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | PR #108 in pre-check |
+| O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Merged |
 | O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | Merged |
 | O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
+| O10 | #109 | Capture profile tool for the week 1 captures: claim intervals (#90 item 1), PGN intervals (OQ-CS-9) | L | Independent review (larger) | Started |
 
 Not chosen, and why:
 
@@ -41,6 +42,8 @@ Not chosen, and why:
 | #90, address claims at start, limit values | Needs the skipper's answers. |
 | Source priority and failover (CORE-DP-04 to DP-08) | Needs limits and an order that only the skipper can set (OQ-CORE-3, OQ-CORE-4). |
 | Roadmap and first-project work | Needs the skipper's decision. |
+| #101, visible warning for an ambiguous address | Where the warning shows is an alarm path choice. |
+| More `src/` work after O6 | Four `src/` pull requests already wait for the skipper's LGTM. More would add review load and merge conflicts, not value. |
 
 ## Assumptions
 
@@ -64,6 +67,9 @@ Each assumption, what it changes, and what to throw away if it is wrong.
 | G2 | O7 | Expected results that no requirement sets are `[VERIFY]` candidates. | Edit the manifests. |
 | H1 | O9 | "AC-CORE-1 to AC-CORE-13" means each ID in the range. | Change the range parser. |
 | I1 | O8 | First assumption: AC-CORE-4 belongs in phase 2. The review of #105 overturned it: phase 3, because the interlock targets (sounder, transmit, alarm-state journal) arrive in phase 3. The pull request uses phase 3. | Revert one line in core.md section 11 and one row in the test plan. |
+| J1 | O10 | PGN and source come from the 29-bit CAN ID by the public J1939 rule. `[VERIFY]` with a decoder. | Fix the ID parser. |
+| J2 | O10 | A small fast-packet PGN list in the tool, `[VERIFY]`. | Edit the list. |
+| J3 | O10 | The candidate maximum age is only a number for the skipper to read. | Nothing to throw away. |
 | D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
 | D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
 
@@ -77,10 +83,11 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O2 | #97 | | |
 | O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O5 | #100 | Verifier pre-check, claude-opus-5-5: F1 to F3 fixed, then NO FINDINGS | Open, `needs:skipper`. Follow-up #101 (a visible warning) is not assigned: where it shows is your choice. |
-| O6 | | | |
-| O7 | | | |
+| O6 | #108 | Opus pre-check round 1: a bad latitude or longitude left the other half usable; out-of-range values counted as "no value". Fixes in round 2. | Open. |
+| O7 | #107 | Opus verifier, 3 rounds (two merges of `main`), then NO FINDINGS | Merged 15 Dec as 41394d2. |
 | O8 | #105 | Opus verifier, 3 rounds, then NO FINDINGS. The review overturned I1. | Merged 15 Dec. AC-CORE-4 is phase 3 in core.md section 11. The test plan rows for AC-CORE-4 and the replay interlock eval are phase 3, parts P10, P2, P6, P7. #98 closed. |
 | O9 | #106 | Opus verifier, 2 rounds, then NO FINDINGS | Merged 15 Dec. `make check` counts only rows under "Test rows" headings. |
+| O10 | | | |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
