@@ -37,8 +37,11 @@ SUFFIXES = {
     ".sh", ".bash", ".service", ".yml", ".yaml", ".toml", ".json", ".cfg", ".ini", ".conf", ".mk",
 }  # fmt: skip
 NAMES = {"Makefile", "Dockerfile", "Containerfile"}
-# Skipped at any depth.
+# Skipped at any depth in a work tree (build output and local environments are not committed).
 SKIP_ANYWHERE = {".git", "node_modules", "target", "__pycache__", ".venv", "venv"}
+# Skipped at any depth in a committed tree (--head). A commit can hold source in a folder with one of
+# the names above, for example src/target/mod.rs. Only .git stays skipped.
+SKIP_COMMITTED = {".git"}
 # Skipped only at the top level of the repository.
 SKIP_TOP = {"docs", "tests", "data"}
 # The guard describes its own patterns. Its files are protected by adr-approval instead.
@@ -92,9 +95,9 @@ def load_allowlist(root: Path) -> tuple[dict | None, list[str]]:
     return allow, []
 
 
-def is_scanned(path: Path, rel: Path) -> bool:
+def is_scanned(path: Path, rel: Path, skip=SKIP_ANYWHERE) -> bool:
     parts = rel.parts
-    if any(p in SKIP_ANYWHERE for p in parts) or parts[0] in SKIP_TOP:
+    if any(p in skip for p in parts) or parts[0] in SKIP_TOP:
         return False
     if rel.as_posix() in SKIP_FILES or path.name in SKIP_NAMES or path.is_symlink() or not path.is_file():
         return False
@@ -109,10 +112,10 @@ def is_scanned(path: Path, rel: Path) -> bool:
     return False
 
 
-def code_files(tree: Path):
+def code_files(tree: Path, skip=SKIP_ANYWHERE):
     for path in sorted(tree.rglob("*")):
         rel = path.relative_to(tree)
-        if is_scanned(path, rel):
+        if is_scanned(path, rel, skip):
             yield path, rel.as_posix()
 
 
@@ -120,7 +123,7 @@ SYMLINK_MARK = b"GUARD-SYMLINK\n"
 LFS_MARK = b"version https://git-lfs"
 
 
-def special_files(tree: Path):
+def special_files(tree: Path, skip=SKIP_ANYWHERE):
     """Yield (path, problem) for each file that the scan cannot read as code.
 
     - A symlink (a real one, or an exported placeholder). The guard never follows a symlink.
@@ -129,7 +132,7 @@ def special_files(tree: Path):
     """
     for path in sorted(tree.rglob("*")):
         rel = path.relative_to(tree)
-        if any(p in SKIP_ANYWHERE for p in rel.parts) or rel.parts[0] in SKIP_TOP:
+        if any(p in skip for p in rel.parts) or rel.parts[0] in SKIP_TOP:
             continue
         if path.is_symlink():
             yield rel.as_posix(), "symlink. The guard does not follow symlinks. Use a real file."
@@ -184,13 +187,14 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
             return head_errors
         if notes is not None:
             notes.append(f"NOTE {ALLOWLIST} changed in the head. The head allowlist is used. adr-approval must pass.")
-    for rel, problem in special_files(tree):
+    skip = SKIP_ANYWHERE if head is None else SKIP_COMMITTED
+    for rel, problem in special_files(tree, skip):
         errors.append(f"{rel}: {problem}")
     for kind in ("transmit", "receive"):
         for name in sorted(allow[kind]):
             if not (tree / name).is_file():
                 errors.append(f"{ALLOWLIST}: {kind} file '{name}' does not exist")
-    for path, rel in code_files(tree):
+    for path, rel in code_files(tree, skip):
         can_send = rel in allow["transmit"]
         listed = can_send or rel in allow["receive"]
         library_reported = False

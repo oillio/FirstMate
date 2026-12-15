@@ -126,11 +126,29 @@ class TransmitGuardTests(unittest.TestCase):
         root = make_repo({"docs/a.py": "bus.send(1)\n", "tests/t.py": "bus.send(1)\n", "data/d.py": "bus.send(1)\n"})
         self.assertEqual(g.scan(root), [])
 
-    def test_node_modules_and_target_are_not_scanned(self):
+    def test_work_tree_skips_build_folders(self):
         root = make_repo(
             {"plugins/node_modules/x/i.js": "app.sendPGN(1)\n", "crates/target/debug/x.rs": "s.transmit(1)\n"}
         )
         self.assertEqual(g.scan(root), [])
+
+    def test_committed_source_in_folders_named_like_build_output_fails(self):
+        # In a head tree (a commit), these folders hold source. They must be scanned.
+        files = {
+            "src/target/mod.rs": "sock.write_frame(&f)?;\n",
+            "src/node_modules/hide.js": "app.sendPGN(1)\n",
+            "src/venv/tx.py": "bus.send(m)\n",
+            "src/.venv/tx.py": "bus.send(m)\n",
+            "src/__pycache__/tx.py": "bus.send(m)\n",
+        }
+        for path, text in files.items():
+            errors = g.scan(make_repo({}), make_repo({path: text}))
+            self.assertEqual(len(errors), 1, path)
+
+    def test_lfs_pointer_in_a_committed_target_folder_fails(self):
+        pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 1\n"
+        errors = g.scan(make_repo({}), make_repo({"src/target/x.bin": pointer}))
+        self.assertEqual(len(errors), 1)
 
     def test_other_pgns_in_a_listed_file_fail(self):
         for text in (
