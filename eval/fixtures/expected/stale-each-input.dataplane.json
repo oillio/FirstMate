@@ -1,0 +1,40 @@
+{
+  "fixture": "stale-each-input",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "Position (same device) is not decoded in this slice. The summary does not show that position goes on after SOG stops."
+  ],
+  "frames_parsed": 269,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 4,
+  "values_replay_flag": 125,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "decode_errors": 0,
+    "frames": 269,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 80
+  },
+  "values_by_pgn_and_source": {
+    "apparent_wind_speed_mps pgn=130306 0x00008200222003EC@80": 25,
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 60,
+    "speed_over_ground_mps pgn=129026 0x00009100222003EA@16": 40
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {
+    "apparent_wind_speed_mps 0x00008200222003EC@80": 1,
+    "speed_over_ground_mps 0x00009100222003EA@16": 1
+  },
+  "state_of_newest_value_at_end": {
+    "apparent_wind_speed_mps 0x00008200222003EC@80": "not usable (stale=true, out_of_range=false)",
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "speed_over_ground_mps 0x00009100222003EA@16": "not usable (stale=true, out_of_range=false)"
+  }
+}
