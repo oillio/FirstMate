@@ -252,9 +252,56 @@ class TransmitGuardTests(unittest.TestCase):
         finally:
             os.chdir(cwd)
         self.assertTrue((out / "src" / "tx.py").is_file())
-        self.assertTrue((out / "src" / "ln.py").is_symlink())
+        self.assertFalse((out / "src" / "ln.py").is_symlink())  # a placeholder file, never a symlink
         errors = g.scan(make_repo({}), out)
         self.assertEqual(len(errors), 2)  # the send, and the symlink
+
+    def test_export_never_writes_outside_the_folder(self):
+        # Two entries named "a": a symlink to an outside folder, then a folder "a" that holds x.py.
+        repo = make_repo({})
+        run = lambda *a, **k: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True, **k)  # noqa: E731
+        run("init", "-q")
+        outside = Path(tempfile.mkdtemp())
+        link = run("hash-object", "-w", "--stdin", input=str(outside).encode()).stdout.decode().strip()
+        blob = run("hash-object", "-w", "--stdin", input=b"owned\n").stdout.decode().strip()
+        sub = run("mktree", input=f"100644 blob {blob}\tx.py\n".encode()).stdout.decode().strip()
+        listing = f"120000 blob {link}\ta\n040000 tree {sub}\ta\n"
+        tree = run("mktree", input=listing.encode()).stdout.decode().strip()
+        out = Path(tempfile.mkdtemp()) / "exp"
+        cwd = os.getcwd()
+        os.chdir(repo)
+        try:
+            with self.assertRaises(SystemExit):
+                g.export_tree(tree, out)
+        finally:
+            os.chdir(cwd)
+        self.assertEqual(list(outside.iterdir()), [])
+
+    def test_export_rejects_unsafe_paths(self):
+        for bad in ("../x.py", "/abs/x.py", "a/../b.py", "a//b.py", "./c.py"):
+            listing = f"100644 blob {'0' * 40}\t{bad}\0".encode()
+            fake = subprocess.CompletedProcess([], 0, stdout=listing)
+            real_run = subprocess.run
+            subprocess.run = lambda *a, **k: fake  # noqa: B023
+            try:
+                with self.assertRaises(SystemExit, msg=bad):
+                    g.export_tree("HEAD", Path(tempfile.mkdtemp()))
+            finally:
+                subprocess.run = real_run
+
+    def test_lfs_pointer_fails(self):
+        pointer = "version https://git-lfs.github.com/spec/v1\noid sha256:abc\nsize 12\n"
+        errors = g.scan(make_repo({"src/tx.py": pointer}))
+        self.assertEqual(len(errors), 1)
+        self.assertIn("LFS", errors[0])
+
+    def test_gitattributes_filter_fails(self):
+        for text in ("*.py filter=lfs diff=lfs merge=lfs -text\n", "src/** filter = x\n"):
+            errors = g.scan(make_repo({".gitattributes": text}))
+            self.assertEqual(len(errors), 1, text)
+
+    def test_plain_gitattributes_passes(self):
+        self.assertEqual(g.scan(make_repo({".gitattributes": "* text=auto\n*.png binary\n"})), [])
 
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])

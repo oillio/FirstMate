@@ -116,12 +116,37 @@ def code_files(tree: Path):
             yield path, rel.as_posix()
 
 
-def symlinks(tree: Path):
-    """Each symlink outside the skipped folders. The guard does not follow one, so it must not exist."""
+SYMLINK_MARK = b"GUARD-SYMLINK\n"
+LFS_MARK = b"version https://git-lfs"
+
+
+def special_files(tree: Path):
+    """Yield (path, problem) for each file that the scan cannot read as code.
+
+    - A symlink (a real one, or an exported placeholder). The guard never follows a symlink.
+    - A Git LFS pointer. The real file is not in git, so the scan sees only the pointer.
+    - A .gitattributes line with filter=. A filter changes the file that a checkout writes.
+    """
     for path in sorted(tree.rglob("*")):
         rel = path.relative_to(tree)
-        if path.is_symlink() and not any(p in SKIP_ANYWHERE for p in rel.parts) and rel.parts[0] not in SKIP_TOP:
-            yield rel.as_posix()
+        if any(p in SKIP_ANYWHERE for p in rel.parts) or rel.parts[0] in SKIP_TOP:
+            continue
+        if path.is_symlink():
+            yield rel.as_posix(), "symlink. The guard does not follow symlinks. Use a real file."
+        elif path.is_file():
+            try:
+                with path.open("rb") as handle:
+                    start = handle.read(64)
+                    if path.name == ".gitattributes":
+                        start = start + handle.read()
+            except OSError:
+                continue
+            if start.startswith(SYMLINK_MARK):
+                yield rel.as_posix(), "symlink. The guard does not follow symlinks. Use a real file."
+            elif start.startswith(LFS_MARK):
+                yield rel.as_posix(), "Git LFS pointer. The scan cannot read the real file. Do not use LFS."
+            elif path.name == ".gitattributes" and re.search(rb"\bfilter\s*=", start):
+                yield rel.as_posix(), ".gitattributes sets filter=. A filter changes what a checkout writes."
 
 
 def number_value(text: str) -> int | None:
@@ -159,8 +184,8 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
             return head_errors
         if notes is not None:
             notes.append(f"NOTE {ALLOWLIST} changed in the head. The head allowlist is used. adr-approval must pass.")
-    for rel in symlinks(tree):
-        errors.append(f"{rel}: symlink. The guard does not follow symlinks. Use a real file.")
+    for rel, problem in special_files(tree):
+        errors.append(f"{rel}: {problem}")
     for kind in ("transmit", "receive"):
         for name in sorted(allow[kind]):
             if not (tree / name).is_file():
@@ -203,8 +228,16 @@ def export_tree(ref: str, dest: Path) -> None:
 
     `git archive` obeys export-ignore in a .gitattributes file of the tree, so a pull request could
     hide files from the scan. This uses git ls-tree and git cat-file. Neither reads attributes.
-    A symlink is written as a symlink. A submodule is skipped. A path with ".." or a leading slash fails.
+
+    The tree is untrusted. This function never creates a symlink and never writes outside dest:
+    - A symlink entry becomes a small file that starts with SYMLINK_MARK. The scan fails on it.
+    - A path that is absolute, has "..", or has an empty or "." part fails.
+    - Each file is created with O_EXCL and O_NOFOLLOW. A duplicate path fails.
+    - Each parent folder must resolve to a place inside dest.
+    - A submodule entry is skipped.
     """
+    dest.mkdir(parents=True, exist_ok=True)
+    base = dest.resolve()
     listing = subprocess.run(
         ["git", "ls-tree", "-r", "-z", "--full-tree", ref], check=True, capture_output=True
     ).stdout.split(b"\0")
@@ -212,18 +245,24 @@ def export_tree(ref: str, dest: Path) -> None:
         meta, _, raw_path = entry.partition(b"\t")
         mode, kind, sha = meta.decode().split()
         path = raw_path.decode("utf-8", errors="surrogateescape")
-        parts = Path(path).parts
-        if path.startswith("/") or ".." in parts:
+        parts = path.split("/")
+        if path.startswith("/") or any(p in ("", ".", "..") for p in parts) or "\0" in path:
             raise SystemExit(f"unsafe path in tree: {path!r}")
         if kind != "blob":
             continue  # a submodule (commit) has no files here
-        target = dest / path
-        target.parent.mkdir(parents=True, exist_ok=True)
         data = subprocess.run(["git", "cat-file", "blob", sha], check=True, capture_output=True).stdout
         if mode == "120000":
-            os.symlink(data.decode("utf-8", errors="surrogateescape"), target)
-        else:
-            target.write_bytes(data)
+            data = SYMLINK_MARK + data
+        target = base.joinpath(*parts)
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if not target.parent.resolve().is_relative_to(base):
+                raise SystemExit(f"path leaves the export folder: {path!r}")
+            fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+        except OSError as exc:
+            raise SystemExit(f"cannot export {path!r} ({exc.__class__.__name__}): duplicate or unsafe path") from exc
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(data)
 
 
 def main(argv: list[str]) -> int:

@@ -45,10 +45,12 @@ jobs:
         run: |
           set -euo pipefail
           git fetch --no-tags origin "+refs/pull/${NUMBER}/head:refs/remotes/pr/head"
+          # Defense in depth: run a copy of the base script that the export cannot reach.
+          cp tools/check_transmit_guard.py "$RUNNER_TEMP/guard.py"
           mkdir "$RUNNER_TEMP/head"
           # Not git archive: it obeys export-ignore in a .gitattributes file of the pull request.
-          python tools/check_transmit_guard.py --export refs/remotes/pr/head "$RUNNER_TEMP/head"
-          python tools/check_transmit_guard.py --head "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --export refs/remotes/pr/head "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --head "$RUNNER_TEMP/head" "$GITHUB_WORKSPACE"
       - name: Scan main
         if: github.event_name == 'push'
         run: python tools/check_transmit_guard.py
