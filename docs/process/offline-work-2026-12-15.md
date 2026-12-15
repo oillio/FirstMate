@@ -1,0 +1,65 @@
+# Offline work, 15 Dec 2026
+
+Status: open. The Coordinator updates this file while the work runs.
+
+The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
+
+## Rules for this work
+
+- Each item holds under any first project (roadmap DRAFT 0.2 leaves it open). Every path needs the CORE data plane and its tests.
+- No item touches the transmit path, ADR acceptance, or an open ADR (ADR-0014 to ADR-0016).
+- No item changes a `[VERIFY]` or `[ABOARD]` value.
+- Normal review rules apply (`AGENTS.md` section 5). Nothing that needs the skipper's LGTM merges. Each `src/` pull request waits with `needs:skipper` after its review.
+- Builds: Claude Sonnet. Reviews: Claude Opus, or a different role as the tier needs.
+
+## Items
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | Started |
+| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | Started |
+| O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Started |
+| O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Started |
+
+Not chosen, and why:
+
+| Candidate | Why not |
+|---|---|
+| #89 item 3, Rust in CI | It is PR #80. That PR waits on an outside review and the skipper's LGTM. |
+| #87 item 1, P7 queue rule | Transmit path. The queue size is not set. |
+| #85, PGN-checked send function | Transmit path. Needs the skipper (ADR-0002). |
+| #90, address claims at start, limit values | Needs the skipper's answers. |
+| Source priority and failover (CORE-DP-04 to DP-08) | Needs limits and an order that only the skipper can set (OQ-CORE-3, OQ-CORE-4). |
+| Roadmap and first-project work | Needs the skipper's decision. |
+
+## Assumptions
+
+Each assumption, what it changes, and what to throw away if it is wrong.
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| A1 | O1 | The canonical NAME is the 64-bit value of the 8 claim data bytes, little-endian, as on the bus. All 64 bits count, the reserved bit too. | Replace the conversion and the parse function in `src/core/dataplane/`. Keep the tests; change their expected values. |
+| A2 | O1 | A person enters a NAME as 16 hex digits, most significant first, with or without `0x`. Other forms are an error. | Replace the parse function only. |
+| A3 | O1 | Claim arbitration uses the same 64-bit value. A lower value wins (ISO 11783-5). | Revert the arbitration part of the O1 pull request. |
+| B1 | O2 | The expected replay summaries use the `[VERIFY]` placeholder limits in `limits.rs`. | Nothing to throw away. Bless the summaries again when the skipper sets the limits (OQ-CORE-4). |
+| B2 | O2 | PGNs that the slice does not decode (position, AIS) show only as counts. | Nothing to throw away. The summaries grow when the slice decodes more. |
+| B3 | O2 | `tools/gen_fixtures.py` stays the source of the fixtures. | Nothing to throw away. |
+| C1 | O4 | When the move of an old journal file fails, the file stays on reserved storage and the journal bound alarm covers it. No new number. | Revert one paragraph in `docs/specs/core.md`. |
+| D1 | O3 | The test plan lists AC-CS-n as proposals. It does not make them requirements. | Nothing to throw away. |
+| D2 | O3 | The test plan follows `docs/specs/core.md` as merged. | Edit the rows that the new spec changes. |
+
+## What was built
+
+The Coordinator fills this section when each item ends: the pull request, its review, and its state.
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O1 | | | |
+| O2 | | | |
+| O3 | | | |
+| O4 | | | |
+
+## For the skipper
+
+- O1 and O2 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
+- Answer A1 to A3 when you review O1. They are the only assumptions that change behaviour.
