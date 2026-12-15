@@ -16,9 +16,9 @@ The skipper was offline on the night of 15 Dec 2026. The skipper asked for the m
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | Started |
-| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | Started |
-| O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Started |
+| O1 | #89 (items 1, 2) | Data plane: replay note in the README, canonical ISO NAME form, NAME parse, tests | R | Skipper LGTM (`src/`) | PR #96 open |
+| O2 | #91 | Replay regression test over all synthetic fixtures; first SD-09 test | R | Skipper LGTM (`src/`) | PR #97 open |
+| O3 | #92 | CORE test plan: one row per acceptance criterion and eval | L | Independent review | Merged |
 | O4 | #87 (items 2, 3) | CORE spec: journal move failure rule (B9), order of AC-CS-11 | L | Independent review | Merged |
 
 Not chosen, and why:
@@ -54,9 +54,9 @@ The Coordinator fills this section when each item ends: the pull request, its re
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O1 | | | |
-| O2 | | | |
-| O3 | | | |
+| O1 | #96 | | |
+| O2 | #97 | | |
+| O3 | #95 | Architect, claude-opus-5-5, 2 rounds, then NO FINDINGS | Merged 15 Dec. Finding F4 (phase of AC-CORE-4) is issue #98. |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
