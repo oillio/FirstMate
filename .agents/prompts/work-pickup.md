@@ -21,14 +21,21 @@ Make list A. Include each open issue and pull request that matches one of these:
 
 | Kind | How to find it | What to do |
 |---|---|---|
-| A1. Your claim | Label `claimed`. The latest `Claimed:`, `Taken over:`, or `Resumed:` comment names a model ID of your family. | Continue the work. |
+| A1. Your claim | Label `claimed`. The latest `Claimed:`, `Taken over:`, or `Resumed:` comment names a model ID of your family. The claim is idle (see below). | Continue the work. |
 | A2. Your pull request, handed back | Its review request (`Review request: author <model ID>, ...`) names your family as author. It has your `agent:` label and `ready` again, and no `role:verifier`. | Read the latest review. CHANGES NEEDED or BLOCK: fix each finding, or give a reason not to fix it. NO FINDINGS: continue with `AGENTS.md` section 6, rule 6. |
 | A3. Your pull request with an LGTM | `needs:skipper`, an LGTM from the skipper on the head commit, and your family as author in the review request (rule 7). | Re-run `adr-approval`. Merge when all checks are green. |
 | A4. Your pull request with failed checks | Your family is the author (review request, or `Model:` trailers when there is no review request). A required check failed on the head commit. It is not with a reviewer (no `role:verifier`, no `final-review`). | Fix the cause. Do not skip or weaken a test. |
 | A5. Your pull request with new comments | Your family is the author. A comment or a review came after your last commit and after your last comment, and it asks a question or asks for a change. It is not with a reviewer. | Answer each one in the pull request. Make the fix if the comment needs one. |
 | A6. Your released issue | Label `ready` and your `agent:` label. Your family wrote the last `Released:` comment. | Continue from the `Released:` comment. Do not start again from `main`. |
 
-A2 and A6 items have `ready`. Claim them (rule 1) before you work. For an A1 item, comment `Resumed: <exact model ID>, <role>, <UTC time>`. This comment also keeps your claim fresh (rule 2). For A3, A4, and A5, add `claimed` while you work, and comment `Resumed: ...`.
+**Live sessions.** Another session of your family can be active on the same item now. For example, a Claude thread that watches its own pull request acts on a review when it arrives. Two sessions with the same model ID cannot tell their claims apart. So:
+
+- A claim of your family is **idle** when 2 hours passed with no commit from your family on its branch and no comment from your family on the item. Take an A1 item only when its claim is idle. Otherwise skip it: a live session holds it.
+- A live session also follows rule 1. Before it acts on a review, a failed check, or a comment, it claims the item, and backs off if another claim came first.
+- Skip an A3, A4, or A5 item that has `claimed` with a claim of your family that is not idle.
+- When two claims race, rule 1 decides: the earlier `Claimed:` or `Resumed:` comment wins. The other session comments `Backed off` and stops.
+
+A2 and A6 items have `ready`. Claim them (rule 1) before you work. For an A1 item, comment `Resumed: <exact model ID>, <role>, <UTC time>`. This comment also keeps your claim fresh (rule 2). For A3, A4, and A5, add `claimed`, comment `Resumed: ...`, then read the comments again as rule 1 says.
 
 ## 3. Find new work (only when list A is empty)
 
@@ -46,7 +53,7 @@ Look for items that nobody takes (rule 11), with any `agent:` label: `ready` wit
 
 1. If list A and list B are both empty, stop.
 2. Take one item. Order: list A before list B. In list A: A3, then A2, then A4, then A5, then A1, then A6, the oldest first in each kind. In list B: the oldest pull request, then the oldest issue.
-3. Claim it (rule 1), or comment `Resumed:` for list A. If you backed off, go back to step 2 once. Then stop.
+3. Claim it (rule 1), or comment `Resumed:` for list A. Then read the comments again. If an earlier claim or `Resumed:` comment of another session is there, comment `Backed off`. If you backed off, go back to step 2 once. Then stop.
 
 ## 6. Do the work
 
