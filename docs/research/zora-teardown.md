@@ -8,7 +8,7 @@ Checked again on 15 December 2026 against a text snapshot of the live guide (219
 
 Changes found on 15 December 2026
 The hazard rule is now documented [245]. Underway at 0.5 kn or more, Zora checks the charts ahead for the warn time (twice the alarm time; alarm 2 to 10 minutes, default 5). Range 0.1 to 3 NM, 10° each side. Keel margin 0 to 3 m, default 0.5 m, at chart datum with no tide. One notification at a time. It clears after 30 seconds with nothing ahead, or at once below 0.5 kn.
-The alarm model changed in 3.37.4. MUTE is gone. You acknowledge a notification, per screen, and the acknowledgement survives a reload. The banner shows emergencies only [10].
+The alarm model changed in 3.37.4. The MUTE button for notifications is gone. You acknowledge a notification, per screen, and the acknowledgement survives a reload. The banner shows emergencies only [10].
 Login is now enforced. A browser that has not logged in sees only the login screen. The published code reset sequence is gone. Third-party apps keep read-only Signal K on port 3000 [39].
 Updates are two steps: download, then install when the crew says so. An automatic option exists [39]. No rollback, version pinning or staged rollout is documented.
 Data history is now 24 hours or 7 days, not 30 days [50].
@@ -280,7 +280,7 @@ User limits on twelve navigation values [10].
 Automatic notifications: shallow water, pressure, AIS, hazards ahead, server temperature, radar guard zone [10]. [Dec 2026: hazards ahead added]
 Routine notifications collect into panels [12].
 Routine warnings go silent while underway [12].
-Acknowledge and shelve [10]. [Dec 2026] MUTE was removed in 3.37.4. An acknowledgement is per screen and survives a reload. The banner shows emergencies only.
+Acknowledge and shelve [10]. [Dec 2026] The notification MUTE button was removed in 3.37.4. An acknowledgement is per screen and survives a reload. The banner shows emergencies only.
 Sound per level per screen; tone repeats every 15 seconds; emergencies always sound [10].
 Alarm groups that arm and disarm together [39].
 Away mode sends chosen alarms by email and SMS [10]. [Dec 2026] The anchor alarm ships with email and SMS on, the mooring alarm with email on.
