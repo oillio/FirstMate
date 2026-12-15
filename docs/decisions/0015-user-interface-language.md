@@ -33,7 +33,7 @@ One open question touches this ADR: OQ-CORE-7. It asks which device is the last 
 ### Facts that affect the options
 
 - Signal K serves web apps, and its plugins and apps are JavaScript or TypeScript (ADR-0006, Signal K gap analysis).
-- A web app installed on the home screen (a progressive web app) works offline after its first load [VERIFY]. On iOS, notifications from a web app come through the push service, which needs internet. Reports say they do not arrive reliably when the phone is asleep or the app is closed ([Apple developer forums](https://developer.apple.com/forums/thread/765585)) [VERIFY].
+- A web app installed on the home screen (a progressive web app) works offline after its first load [VERIFY]. On iOS, notifications from a web app come through the push service, which needs internet. One forum post reports that they did not arrive when the phone was asleep or the app was closed ([Apple developer forums](https://developer.apple.com/forums/thread/765585)) [VERIFY].
 - A native app can schedule local notifications and keep a local network link without internet [VERIFY: background limits on iOS and Android].
 - The skipper is the only human reviewer. Each new language adds review load (ADR-0005, criterion 6).
 
@@ -93,13 +93,13 @@ Ratings are the author's judgement. Nobody measured them.
 | AI agents write and test it well [VERIFY] | High | Medium | Medium | Low to medium | High |
 | Signal K app fit | High | Low | Low | Low | High |
 
-## Recommendation before the decision
+## Points for the decision
 
-None. The skipper chooses. Points for the decision:
+This ADR makes no recommendation. The skipper chooses. The points below are the author's view. They are not a recommendation, and an option that a point names is not a choice.
 
 1. The user interface is not in the alarm path. Choose for speed of change, correct display of age and flags, and review load.
-2. The hard question is OQ-CORE-7. If a phone must be the last escalation step with no internet, a browser app cannot do it [VERIFY]. Decide OQ-CORE-7 first, or choose an option that leaves room for it (A or E).
-3. Option B saves a language only on paper. Live screens bring browser script back.
+2. The hard question is OQ-CORE-7. If a phone must be the last escalation step with no internet, a browser app cannot do it [VERIFY]. One way is to decide OQ-CORE-7 first. Another is to choose an option that leaves room for it. In the author's view, A and E do.
+3. In the author's view, Option B saves less than it seems: live screens bring browser script back.
 4. The first screens are two-way: a status page and a value table. Many screens later make a change costly.
 
 ## Questions for the skipper

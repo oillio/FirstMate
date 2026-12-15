@@ -69,7 +69,7 @@ Two identical Raspberry Pi CORE hosts. One is active. The other runs the same bi
 
 - Advantages: a host failure does not stop the alarm bus for long. The spare is already installed and tested.
 - Disadvantages: failover logic is new code in the alarm path, at tier R+. Two hosts that both think they are active can send duplicate alerts, or both stay silent. Twice the power draw.
-- Risks: the failover design is harder than the host choice. A cold spare (Option A) with a fast swap procedure gives much of the same value with no new code. Do not choose this option before the alarm bus has worked on one host.
+- Risks: the failover design is harder than the host choice. A cold spare (Option A) with a fast swap procedure gives much of the same value with no new code. The author's view: this option is easier after the alarm bus has worked on one host.
 
 ### Option D: Use the recorder host as the CORE host
 
@@ -102,14 +102,14 @@ Ratings are the author's judgement. Nobody measured them.
 | New alarm-path code | None | None | Failover logic (R+) | None | Packaging |
 | Same build target as recorder | Yes | Maybe | Yes | Yes | No |
 
-## Recommendation before the decision
+## Points for the decision
 
-None. The skipper chooses. Points for the decision:
+This ADR makes no recommendation. The skipper chooses. The points below are the author's view. They are not a recommendation, and an option that a point names is not a choice.
 
 1. Options D and E conflict with other decisions (ADR-0008 and ADR-0006). The author lists them for completeness.
-2. The real choice is A or B. It is a trade of cost and spares against hardware fit. The independent watchdog and sounder 2 are in every option. They cover the case where the host stops.
+2. In the author's view, the main choice is A or B. It is a trade of cost and spares against hardware fit. The independent watchdog and sounder 2 are in every option. They cover the case where the host stops.
 3. Option C is a later step on top of A. It is not a separate first choice.
-4. A two-way path exists: start development on Option A hardware, and keep the Rust build target portable. Then a move to B later costs a new image, not a new design. The one-way part is the wiring of sounder 2, the watchdog, and the CAN transmit path.
+4. One two-way path exists, if the skipper wants it: start development on Option A hardware, and keep the Rust build target portable. Then a move to B later costs a new image, not a new design. The one-way part is the wiring of sounder 2, the watchdog, and the CAN transmit path.
 
 ## Questions for the skipper
 

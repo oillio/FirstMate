@@ -5,7 +5,7 @@ Date: 2026-12-15
 Door: One-way. First Mate writes to a shared safety bus.
 Requirements: DEC-001, CORE-AB-04, CORE-AB-15, CORE-AB-18, CORE-DP-03, CORE-DP-16, OQ-CORE-1
 Depends on: ADR-0002, ADR-0005, ADR-0006
-Supersedes: ADR-0002, if the skipper accepts Option A, B, C, or D. The skipper's LGTM on the acceptance pull request also sets ADR-0002 to "Superseded by ADR-0016".
+Supersedes: ADR-0002, whichever option the skipper accepts. Each option changes the ADR-0002 exception. The skipper's LGTM on the acceptance pull request also sets ADR-0002 to "Superseded by ADR-0016".
 Rule: Draft, not in force. It depends on the option. Example for Option B: Transmit only the PGNs in the allowlist of this ADR, from one transmit module. Send PGN 126208 only as an acknowledgement, never as a command or a request.
 
 ## Context
@@ -24,8 +24,8 @@ This is a draft for the skipper. It chooses nothing.
 ### Facts
 
 - The NMEA 2000 standard is not public. The PGN lists below come from vendor manuals, not from the standard. The list of PGNs that a certified device must support is [VERIFY].
-- Raymarine lists these administration PGNs on its displays: 59392 ISO Acknowledgement, 59904 ISO Request, 60928 ISO Address Claim, 126208 group function (command, request, acknowledge), 126464 PGN List, 126993 Heartbeat, 126996 Product Information ([Raymarine supported PGNs](https://docs.raymarine.com/87465/en-US/latest/SupportedNMEA2000PGNs-374CE059.html)). Garmin lists a similar set, with Configuration Information (126998) ([Garmin PGN information](https://www8.garmin.com/manuals/webhelp/GUID-900F784C-8371-433B-B263-67611C27A94C/EN-US/GUID-40CD391C-01FD-456B-BA2C-5FEC7CDFC0D8.html)).
-- Raymarine LightHouse shows NMEA 2000 alerts from third-party devices: PGN 126983 (Alert) and PGN 126985 (Alert Text). The display responds with PGN 126984 (Alert Response). Alerts that use pre-defined alert codes are not supported. The display needs LightHouse 4 v4.8.164 or later ([Raymarine alarm sources](https://docs.raymarine.com/81406/en-US/latest/NMEA2000Alerts-33B254EE.html)). [VERIFY] Confirm for the software version on the Axiom aboard. [ABOARD] Test it.
+- Raymarine lists these administration PGNs on its displays: 59392 ISO Acknowledgement, 59904 ISO Request, 60928 ISO Address Claim, 126208 group function (command, request, acknowledge), 126464 PGN List, 126993 Heartbeat, 126996 Product Information, 126998 Configuration Information ([Raymarine supported PGNs](https://docs.raymarine.com/87465/en-US/latest/SupportedNMEA2000PGNs-374CE059.html)). This list is partial: the page also lists 65240 and the transport PGNs. Garmin manuals list a similar set [VERIFY: the Garmin page found during research did not load for the reviewer].
+- Raymarine LightHouse shows NMEA 2000 alerts from third-party devices: PGN 126983 (Alert) and PGN 126985 (Alert Text). The display responds with PGN 126984 (Alert Response). Alerts that use pre-defined alert codes are not supported. The page says the display "requires LightHouse v4.8.164 or later" ([Raymarine alarm sources](https://docs.raymarine.com/81406/en-US/latest/NMEA2000Alerts-33B254EE.html)). [VERIFY] Confirm for the software version on the Axiom aboard. [ABOARD] Test it.
 - So the alert PGNs that First Mate transmits can be narrower than the ADR-0002 candidate range (126983 to 126988): 126983 and 126985. First Mate receives 126984, and does not send it.
 - PGN 126208 is on the forbidden list in `tools/check_docs.py` (a text tripwire). It carries commands and requests, and also the acknowledgement of a command. A device that ignores a group function request is not fully compliant [VERIFY].
 - The Signal K gap analysis (PR #62, section 5.1) found that Signal K transmits address claims and instance commands by default on a CAN interface. CORE-DP-16 now requires read-only paths for read-only components.
@@ -43,7 +43,7 @@ This is a draft for the skipper. It chooses nothing.
 
 Allowlist: 126983 and 126985 (alerts), plus 60928 (address claim), answers to 59904 (ISO Request) for 60928 and 126996, and 126996 (Product Information). No other PGN.
 
-- Advantages: the smallest change to ADR-0002. Easy to review. The recommendation in OQ-CORE-1.
+- Advantages: the smallest change to ADR-0002. Easy to review. The requirements audit (OQ-CORE-1) recommends it.
 - Disadvantages: the device does not answer other requests with a NACK (59392), sends no heartbeat (126993), and gives no PGN list (126464). Some displays or network tools can show it as faulty, or drop it [VERIFY].
 - Risks: a display ignores alerts from a device that looks non-compliant. Only a test aboard shows this [ABOARD].
 
@@ -92,9 +92,9 @@ Ratings are the author's judgement. Nobody measured them.
 | Extra hardware | No | No | Yes | No | No |
 | Keeps the Axiom alarm path | Yes, if Axiom accepts it [ABOARD] | Yes | Yes, with device limits | Yes | No |
 
-## Recommendation before the decision
+## Points for the decision
 
-None. The skipper chooses. Points for the decision:
+This ADR makes no recommendation. The skipper chooses. The points below are the author's view. They are not a recommendation, and an option that a point names is not a choice.
 
 1. The conflict in ADR-0002 must close before any transmit code is written. Until then, no option is in force, and the CI tripwire stays as it is.
 2. The real trade is code risk against compliance. Option B is more compliant but puts PGN 126208 in First Mate code. Option C removes transmit code but adds hardware.
@@ -114,11 +114,16 @@ Open. The skipper decides.
 
 ## Consequences
 
-To fill in after the decision. For each transmit option:
+To fill in after the decision.
+
+For every option:
 
 - ADR-0002 becomes "Superseded by ADR-0016" in the acceptance pull request.
-- `tools/check_docs.py`: the forbidden list and the `LEGACY_RULES` entry for 0002 change to match. That change is in `tools/`, so it is a "larger" change for review (AGENTS.md section 5).
+- `tools/check_docs.py`: the forbidden list and the `LEGACY_RULES` entry for 0002 change to match the option. That change is in `tools/`, so it is a "larger" change for review (AGENTS.md section 5).
 - Requirements: OQ-CORE-1 closes. Section 2 (DEC-001) points to this ADR.
+
+For each option where First Mate code transmits (A, B, D):
+
 - The seeded-defect catalogue gets a case: the transmit module tries to send a PGN that is not on the allowlist, and the test must see the block.
 
 ## Review
