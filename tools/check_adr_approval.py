@@ -119,10 +119,13 @@ def fetch_reviews(repo: str, number: str, token: str) -> list[dict]:
     page = 1
     while True:
         url = f"https://api.github.com/repos/{repo}/pulls/{number}/reviews?per_page=100&page={page}"
-        request = urllib.request.Request(url, headers={
-            "Authorization": f"Bearer {token}",
-            "Accept": "application/vnd.github+json",
-        })
+        request = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Accept": "application/vnd.github+json",
+            },
+        )
         with urllib.request.urlopen(request, timeout=30) as response:
             batch = json.load(response)
         reviews.extend(batch)
@@ -145,8 +148,10 @@ def main() -> int:
     if has_lgtm(reviews, int(env["SKIPPER_ID"]), head):
         print("PASS: the skipper gave an LGTM on the head commit.")
         return 0
-    print("FAIL: no LGTM from the skipper on the head commit. "
-          "The skipper approves the pull request, or submits a review that starts with LGTM.")
+    print(
+        "FAIL: no LGTM from the skipper on the head commit. "
+        "The skipper approves the pull request, or submits a review that starts with LGTM."
+    )
     return 1
 
 

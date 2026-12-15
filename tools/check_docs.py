@@ -280,9 +280,7 @@ def check_command_guard(root: Path, report: Report) -> None:
 
 def markdown_files(root: Path) -> list[Path]:
     skip = {".git", "node_modules", "data"}
-    return sorted(
-        path for path in root.rglob("*.md") if not any(part in skip for part in path.relative_to(root).parts)
-    )
+    return sorted(path for path in root.rglob("*.md") if not any(part in skip for part in path.relative_to(root).parts))
 
 
 def run(root: Path) -> Report:
