@@ -10,10 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 
 import check_transmit_guard as g  # noqa: E402
 
+ALERT_PGNS = (126983, 126984, 126985, 126986, 126987, 126988)
 
-def make_repo(files: dict[str, str], transmit_files=(), pgns=(126983, 126984, 126985, 126986, 126987, 126988)) -> Path:
+
+def make_repo(files: dict[str, str], transmit=(), receive=(), pgns=ALERT_PGNS) -> Path:
     root = Path(tempfile.mkdtemp())
-    allow = {"allowed_pgns": list(pgns), "transmit_files": list(transmit_files)}
+    allow = {"allowed_pgns": list(pgns), "transmit_files": list(transmit), "receive_only_files": list(receive)}
     files = {g.ALLOWLIST: json.dumps(allow), **files}
     for name, text in files.items():
         path = root / name
@@ -22,55 +24,124 @@ def make_repo(files: dict[str, str], transmit_files=(), pgns=(126983, 126984, 12
     return root
 
 
+# One transmit pattern in each case. Each must fail in a file that is not listed.
+MUST_FAIL = {
+    "rust write_frame": ("src/a.rs", "sock.write_frame(&f)?;\n"),
+    "rust write_frame_insist": ("src/a.rs", "s.write_frame_insist(&f)?;\n"),
+    "rust transmit": ("src/a.rs", "can.transmit(&frame)?;\n"),
+    "rust raw libc socket": (
+        "crates/x/src/a.rs",
+        "let s = libc::socket(libc::AF_CAN, libc::SOCK_RAW, libc::CAN_RAW);\n",
+    ),
+    "rust socketcan use": ("src/a.rs", "use socketcan::CanSocket;\n"),
+    "rust embedded_can use": ("src/a.rs", "use embedded_can::Frame;\n"),
+    "rust frame constructor": ("src/a.rs", "let f = CanDataFrame::new(id, &data);\n"),
+    "python bus.send": ("src/a.py", "bus.send(msg)\n"),
+    "python self._bus.send": ("src/a.py", "self._bus.send(m)\n"),
+    "python b.send via import": ("src/a.py", "import can\nb = can.Bus()\nb.send(m)\n"),
+    "python import alias": ("src/a.py", "from can import Message as M\nm = M(arbitration_id=1)\n"),
+    "python can.Message": ("tools/x.py", "m = can.Message(arbitration_id=1)\n"),
+    "python send_periodic": ("src/a.py", "task = bus.send_periodic(m, 1.0)\n"),
+    "python raw socket": ("src/a.py", "s = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)\n"),
+    "serial write to gateway": ("src/a.py", "ser = serial.Serial('/dev/ttyUSB0')\nser.write(frame)\n"),
+    "udp gateway": ("src/a.py", "sock.sendto(b'x', (gw, 1457))\n"),
+    "actisense": ("src/a.py", "frame = actisense_encode(x)\n"),
+    "ydgw raw": ("src/a.py", "line = 'YDRAW ' + data\n"),
+    "signalk emit": ("plugins/p.ts", "app.emit('nmea2000JsonOut', pgn)\n"),
+    "signalk sendPGN": ("plugins/p.ts", "app.sendPGN(x)\n"),
+    "signalk putSelfPath": ("plugins/p.ts", "app.putSelfPath('steering.autopilot.target.headingTrue', x)\n"),
+    "signalk registerPutHandler": ("plugins/p.ts", "app.registerPutHandler(ctx, path, cb)\n"),
+    "signalk fetch PUT": ("plugins/p.ts", "fetch(url + '/signalk/v1/api/vessels/self/x', { method: 'PUT' })\n"),
+    "signalk websocket put": (
+        "plugins/p.js",
+        "ws.send(JSON.stringify({ requestId: 1, put: { path: 'x', value: 1 } }))\n",
+    ),
+    "shell cansend": ("tools/r.sh", "cansend can0 123#00\n"),
+    "shell canplayer": ("tools/bus-recorder/x.sh", "canplayer -I log\n"),
+    "shebang script with no suffix": ("tools/run", "#!/bin/sh\ncansend can0 1#00\n"),
+    "yaml compose": ("deploy/compose.yml", "command: canplayer -I /log\n"),
+    "makefile": ("Makefile", "replay:\n\tcanplayer -I log\n"),
+    "systemd unit": ("tools/x.service", "ExecStart=/usr/bin/cangen can0\n"),
+    "toml dependency": ("crates/x/Cargo.toml", '[dependencies]\nsocketcan = "3"\n'),
+    "signalk settings json": ("config/settings.json", '{"nmea2000": {"enabled": true}}\n'),
+    "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
+    "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
+    "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
+    "dir named tests": ("crates/x/tests/tx.rs", "s.write_frame(&f)?;\n"),
+    "dir named dist": ("crates/x/dist/tx.js", "app.sendPGN(x)\n"),
+    "deep folder": ("a/b/c/d/e/f.py", "bus.send(m)\n"),
+    "c socket": ("src/a.c", "int s = socket(PF_CAN, SOCK_RAW, CAN_RAW);\n"),
+    "go sendto": ("src/a.go", "conn.sendto(b)\n"),
+}
+
+
 class TransmitGuardTests(unittest.TestCase):
     def test_repo_without_code_passes(self):
         self.assertEqual(g.scan(make_repo({"README.md": "x"})), [])
 
-    def test_receive_only_code_passes(self):
-        root = make_repo({"src/rx.rs": "let f = socket.read_frame()?;\n", "src/rx.py": "msg = bus.recv()\n"})
+    def test_every_transmit_pattern_fails(self):
+        missed = []
+        for name, (path, text) in MUST_FAIL.items():
+            if not g.scan(make_repo({path: text})):
+                missed.append(name)
+        self.assertEqual(missed, [])
+
+    def test_listed_transmit_file_may_send_alert_pgns(self):
+        root = make_repo({"src/alert.rs": "const P: u32 = 126985;\nsock.write_frame(&f)?;\n"}, ["src/alert.rs"])
         self.assertEqual(g.scan(root), [])
 
-    def test_rust_write_outside_allowlist_fails(self):
-        errors = g.scan(make_repo({"src/a.rs": "sock.write_frame(&f)?;\n"}))
-        self.assertEqual(len(errors), 1)
-        self.assertIn("src/a.rs:1", errors[0])
+    def test_receive_only_file_may_use_library_but_not_send(self):
+        ok = make_repo({"src/rx.py": "import can\nmsg = bus.recv()\n"}, receive=["src/rx.py"])
+        self.assertEqual(g.scan(ok), [])
+        bad = make_repo({"src/rx.py": "import can\nbus.send(m)\n"}, receive=["src/rx.py"])
+        self.assertEqual(len(g.scan(bad)), 1)
 
-    def test_python_send_fails(self):
-        self.assertEqual(len(g.scan(make_repo({"src/a.py": "bus.send(msg)\n"}))), 1)
-
-    def test_python_message_constructor_fails(self):
-        self.assertEqual(len(g.scan(make_repo({"tools/x.py": "m = can.Message(arbitration_id=1)\n"}))), 1)
-
-    def test_signalk_send_fails(self):
-        self.assertEqual(len(g.scan(make_repo({"plugins/p.ts": "app.emit('nmea2000JsonOut', pgn)\n"}))), 1)
-
-    def test_shell_cansend_fails(self):
-        self.assertEqual(len(g.scan(make_repo({"tools/r.sh": "cansend can0 123#00\n"}))), 1)
-
-    def test_tool_folders_are_scanned(self):
-        self.assertEqual(len(g.scan(make_repo({"tools/bus-recorder/x.sh": "canplayer -I log\n"}))), 1)
-
-    def test_docs_and_tests_are_not_scanned(self):
-        root = make_repo({"docs/a.md": "x", "docs/a.py": "bus.send(1)\n", "tests/t.py": "bus.send(1)\n"})
+    def test_receive_code_without_a_library_passes(self):
+        root = make_repo(
+            {"src/rx.rs": "let n = rx.recv().await;\nlet f = parse(&bytes);\n", "src/t.py": "tx.send(1)\n"}
+        )
         self.assertEqual(g.scan(root), [])
 
-    def test_listed_file_with_alert_pgn_passes(self):
-        root = make_repo({"src/alert.rs": "let pgn = 126985;\nsock.write_frame(&f)?;\n"}, ["src/alert.rs"])
+    def test_unrelated_code_is_not_flagged(self):
+        text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
+        self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
+
+    def test_top_level_docs_tests_data_are_not_scanned(self):
+        root = make_repo({"docs/a.py": "bus.send(1)\n", "tests/t.py": "bus.send(1)\n", "data/d.py": "bus.send(1)\n"})
         self.assertEqual(g.scan(root), [])
 
-    def test_listed_file_with_other_pgn_fails(self):
-        root = make_repo({"src/alert.rs": "let pgn: u32 = 127237;\nsock.write_frame(&f)?;\n"}, ["src/alert.rs"])
-        errors = g.scan(root)
-        self.assertEqual(len(errors), 1)
-        self.assertIn("127237", errors[0])
+    def test_node_modules_and_target_are_not_scanned(self):
+        root = make_repo(
+            {"plugins/node_modules/x/i.js": "app.sendPGN(1)\n", "crates/target/debug/x.rs": "s.transmit(1)\n"}
+        )
+        self.assertEqual(g.scan(root), [])
 
-    def test_hex_pgn_is_read(self):
-        root = make_repo({"src/alert.rs": "let pgn = 0x1ED00;\nsock.write_frame(&f)?;\n"}, ["src/alert.rs"])
-        self.assertEqual(len(g.scan(root)), 1)
+    def test_other_pgns_in_a_listed_file_fail(self):
+        for text in (
+            "let pgn: u32 = 127237;\n",
+            "const AP: u32 = 127237;\n",
+            "let pgn =\n    127237;\n",
+            "let p = 127_237;\n",
+            "let p = 0x1F105;\n",
+            "let id = 0x09F10D00;\n",  # 29-bit CAN ID that holds PGN 127245
+            "let p = 126208;\n",
+            "let p = 60928;\n",
+        ):
+            root = make_repo({"src/alert.rs": text}, ["src/alert.rs"])
+            self.assertEqual(len(g.scan(root)), 1, text)
+
+    def test_sizes_and_years_in_a_listed_file_pass(self):
+        text = "let a = 65536;\nlet b = 131071;\nlet c = 2016;\nlet d = [0u8; 8];\n// pgn spec from 2016\n"
+        self.assertEqual(g.scan(make_repo({"src/alert.rs": text}, ["src/alert.rs"])), [])
+
+    def test_alert_pgn_as_can_id_passes(self):
+        # PGN 126985 = 0x1F009. CAN ID: priority 6, PGN, source 0x23.
+        root = make_repo({"src/alert.rs": "let id = 0x19F00923;\n"}, ["src/alert.rs"])
+        self.assertEqual(g.scan(root), [])
 
     def test_other_file_still_fails_when_one_is_listed(self):
         root = make_repo(
-            {"src/alert.rs": "sock.write_frame(&f)?;\n", "src/b.rs": "s.write_frame(&f)?;\n"}, ["src/alert.rs"]
+            {"src/alert.rs": "s.write_frame(&f)?;\n", "src/b.rs": "s.write_frame(&f)?;\n"}, ["src/alert.rs"]
         )
         errors = g.scan(root)
         self.assertEqual(len(errors), 1)
@@ -78,11 +149,39 @@ class TransmitGuardTests(unittest.TestCase):
 
     def test_listed_file_that_does_not_exist_fails(self):
         self.assertEqual(len(g.scan(make_repo({}, ["src/gone.rs"]))), 1)
+        self.assertEqual(len(g.scan(make_repo({}, receive=["src/gone.rs"]))), 1)
 
-    def test_missing_allowlist_fails(self):
+    def test_missing_or_broken_allowlist_fails(self):
         root = make_repo({})
+        (root / g.ALLOWLIST).write_text("{", encoding="utf-8")
+        self.assertEqual(len(g.scan(root)), 1)
         (root / g.ALLOWLIST).unlink()
         self.assertEqual(len(g.scan(root)), 1)
+
+    def test_old_allowlist_without_receive_key_fails(self):
+        root = make_repo({})
+        (root / g.ALLOWLIST).write_text('{"allowed_pgns": [], "transmit_files": []}', encoding="utf-8")
+        self.assertEqual(len(g.scan(root)), 1)
+
+    def test_head_tree_is_scanned_with_the_base_allowlist(self):
+        # The head lists its own file in a changed allowlist. The base allowlist still decides.
+        base = make_repo({})
+        head = make_repo({"src/x.rs": "s.write_frame(&f)?;\n"}, transmit=["src/x.rs"])
+        errors = g.scan(base, head)
+        self.assertEqual(len(errors), 1)
+
+    def test_head_tree_with_clean_code_passes(self):
+        base = make_repo({})
+        head = make_repo({"src/x.rs": "let a = 1;\n"})
+        self.assertEqual(g.scan(base, head), [])
+
+    def test_symlinks_are_not_followed(self):
+        root = make_repo({})
+        outside = Path(tempfile.mkdtemp()) / "t.py"
+        outside.write_text("bus.send(m)\n", encoding="utf-8")
+        (root / "src").mkdir()
+        (root / "src" / "link.py").symlink_to(outside)
+        self.assertEqual(g.scan(root), [])
 
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])

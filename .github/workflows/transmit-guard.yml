@@ -1,13 +1,21 @@
 name: transmit-guard
 
-# Advisory guard for ADR-0002. Fails when code puts a frame on a CAN or NMEA 2000 bus
-# outside the allowlist in tools/transmit-allowlist.json. It is a text tripwire, not proof.
-# It is not a required status check. Read its result before you merge.
-# It runs the script from the pull request. A pull request that edits the script or the
-# allowlist shows the change in the diff: review those two files with care.
+# Guard for ADR-0002. Fails when code puts a frame on a CAN or NMEA 2000 bus, sends a Signal K
+# PUT, or writes to a gateway, outside the allowlist in tools/transmit-allowlist.json.
+# It is a text tripwire, not proof.
+#
+# The script and the allowlist come from the BASE commit, so a pull request cannot weaken the
+# check that judges it (same pattern as adr-approval). The pull request head is only read as data:
+# it is unpacked with git archive, and the script never runs or imports anything from it.
+# A pull request that edits the guard files is a protected change: adr-approval needs the
+# skipper's LGTM for it (tools/check_adr_approval.py, GUARD_PATHS).
+#
+# Not yet a required status check. Making it required changes the ruleset: the skipper decides.
+# A new workflow file runs from the base branch, so this check starts to run after the merge.
 
 on:
-  pull_request:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -20,7 +28,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python tools/check_transmit_guard.py
+      - name: Scan the pull request head (read only)
+        if: github.event_name == 'pull_request_target'
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/pull/${NUMBER}/head:refs/remotes/pr/head"
+          mkdir "$RUNNER_TEMP/head"
+          git archive refs/remotes/pr/head | tar -x -C "$RUNNER_TEMP/head"
+          python tools/check_transmit_guard.py --head "$RUNNER_TEMP/head"
+      - name: Scan main
+        if: github.event_name == 'push'
+        run: python tools/check_transmit_guard.py

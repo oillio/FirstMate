@@ -47,6 +47,10 @@ class ReasonTests(unittest.TestCase):
         self.assertEqual(len(c.reasons([("tools/check_adr_approval.py", "a", "b")])), 1)
         self.assertEqual(len(c.reasons([(".github/workflows/adr-approval.yml", None, "b")])), 1)
 
+    def test_transmit_guard_files_are_protected(self):
+        for path in c.GUARD_PATHS:
+            self.assertEqual(len(c.reasons([(path, "a", "b")])), 1, path)
+
     def test_other_files_need_nothing(self):
         self.assertEqual(c.reasons([("docs/roadmap.md", "a", "b"), ("docs/decisions/README.md", "a", "b")]), [])
 

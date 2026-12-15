@@ -9,3 +9,7 @@ select = ["E", "F", "W", "B", "I"]
 # The adr-approval check judges itself from the base commit. Any edit needs the skipper's LGTM,
 # so a formatting pass must not touch it.
 exclude = ["tools/check_adr_approval.py"]
+
+[lint.per-file-ignores]
+# Long regular expressions. One pattern for each line is easier to review.
+"tools/check_transmit_guard.py" = ["E501"]

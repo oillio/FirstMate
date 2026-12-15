@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
-"""Advisory guard: fail on any CAN or NMEA 2000 transmit code outside the ADR-0002 allowlist.
+"""Guard for ADR-0002: fail on any bus transmit code outside the allowlist.
 
 Standard library only. This is a text tripwire. It is not proof (ADR-0002, Consequences).
+The real control is a code review of the one send function (see the pull request notes).
 
 Rules:
-  1. A transmit call or a CAN frame constructor may appear only in a file listed in
-     `transmit_files` in tools/transmit-allowlist.json.
-  2. In a listed file, each PGN number must be in `allowed_pgns`.
-  3. The file tools/transmit-allowlist.json must exist and be valid.
+  1. A send call, a Signal K PUT, or a gateway write may appear only in a file listed in
+     `transmit_files` (tools/transmit-allowlist.json).
+  2. A file that uses a CAN, NMEA 2000, or gateway library must be in `transmit_files` or in
+     `receive_only_files`. Receive-only files may not contain a send call.
+  3. In a `transmit_files` file, each number that looks like a PGN or a CAN ID must be an
+     allowed PGN.
+  4. The allowlist must exist and be valid.
 
 There is no inline suppression comment on purpose.
-Usage: python3 tools/check_transmit_guard.py [ROOT]
+
+Usage: python3 tools/check_transmit_guard.py [--head DIR] [ROOT]
+  ROOT  holds the trusted allowlist. In CI it is the BASE commit. Default: this repository.
+  DIR   the tree to scan. In CI it is the pull request head, read as data. Default: ROOT.
+The script never imports or runs anything from DIR.
 """
 
 from __future__ import annotations
@@ -21,72 +29,155 @@ import sys
 from pathlib import Path
 
 ALLOWLIST = "tools/transmit-allowlist.json"
-SUFFIXES = {".rs", ".py", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".c", ".h", ".cpp", ".go", ".sh", ".service"}
-SKIP_DIRS = {".git", "node_modules", "target", "dist", "build", "__pycache__", ".venv", "venv", "data", "docs", "tests"}
-# The guard and its own files describe the patterns. They are not scanned.
-SKIP_FILES = {"tools/check_transmit_guard.py"}
+SUFFIXES = {
+    ".rs", ".py", ".pyx", ".ts", ".tsx", ".js", ".mjs", ".cjs", ".c", ".h", ".cpp", ".hpp", ".go",
+    ".sh", ".bash", ".service", ".yml", ".yaml", ".toml", ".json", ".cfg", ".ini", ".conf", ".mk",
+}  # fmt: skip
+NAMES = {"Makefile", "Dockerfile", "Containerfile"}
+# Skipped at any depth.
+SKIP_ANYWHERE = {".git", "node_modules", "target", "__pycache__", ".venv", "venv"}
+# Skipped only at the top level of the repository.
+SKIP_TOP = {"docs", "tests", "data"}
+# The guard describes its own patterns. Its files are protected by adr-approval instead.
+SKIP_FILES = {"tools/check_transmit_guard.py", ALLOWLIST}
+SKIP_NAMES = {"package-lock.json", "pnpm-lock.yaml", "yarn.lock"}
 
-# (name, regex). Each regex finds a call or a command that puts a frame on a bus.
-SINKS = [
-    ("rust frame write", r"\bwrite_frame\b|\bsend_frame\b|\bwrite_all_frames\b"),
-    ("rust frame constructor", r"\bCan(?:Data|Fd|Remote)?Frame::(?:new|from_raw_id|init)\b|\bFrame::new\b"),
-    ("python-can send", r"\bbus\.send\(|\.send_periodic\(|\bcan\.Message\("),
-    ("signalk/canboat send", r"\bsendPGN\b|\bsendPgn\b|nmea2000JsonOut|nmea2000out|\bnmea2000Out\b"),
-    ("socketcan tool", r"\b(?:cansend|cangen|canplayer|cansequence|isotpsend|isotpperf)\b"),
-    ("raw can socket write", r"\bPF_CAN\b|\bAF_CAN\b"),
-]
-SINK_RES = [(name, re.compile(rx)) for name, rx in SINKS]
-PGN_RE = re.compile(r"pgn.{0,16}?(?<![0-9A-Za-z])(0x[0-9a-fA-F]+|\d{4,6})(?![0-9A-Za-z])", re.IGNORECASE)
+# A call or a command that puts a frame, a PUT, or bytes on a bus or a gateway. Forbidden in
+# every file that is not in transmit_files.
+SEND = [
+    ("rust transmit or write_frame", r"\btransmit\s*\(|\bwrite_frame\w*|\bsend_frame\w*|\bwrite_all_frames\w*"),
+    ("bus send_periodic", r"\.send_periodic\s*\(|\.send_all\s*\("),
+    (
+        "send on a bus, socket, or port object",
+        r"(?:\w*(?:bus|sock|serial|gateway|tty)\w*|(?<![A-Za-z])(?:can|gw|ser)\w*)\s*\.\s*(?:send|write|transmit)\w*\s*\(",
+    ),
+    ("datagram send", r"\bsendto\s*\(|\.send_to\s*\("),
+    ("signalk or canboat send", r"\bsendPGN\b|\bsendPgn\b|nmea2000JsonOut|nmea2000out\b|\bnmea2000Out\b|emit\(\s*['\"]nmea2000"),
+    ("signalk PUT (can command equipment)", r"\bputSelfPath\b|\bputPath\b|registerPutHandler|\bputHandler\b|[\"']put[\"']\s*:|(?<![\w.])put\s*:\s*\{|method\s*[:=]\s*[\"']PUT[\"']|\bPUT\b.{0,60}signalk|signalk.{0,60}\bPUT\b"),
+    ("socketcan tool", r"\b(?:cansend|cangen|canplayer|cansequence|isotpsend|isotpperf|slcand|slcan_attach)\b"),
+    ("raw can socket", r"\bCAN_RAW\b|\bAF_CAN\b|\bPF_CAN\b|\bSocketCan\w*::|\bCanSocket\b"),
+]  # fmt: skip
+# A CAN, NMEA 2000, or gateway library. Needs a listing in transmit_files or receive_only_files.
+LIBRARY = [
+    ("can library", r"^\s*(?:import\s+can\b|from\s+can\b|import\s+can\.|use\s+socketcan|use\s+embedded_can|extern\s+crate\s+(?:socketcan|embedded_can))|\bsocketcan\b|\bembedded[-_]can\b|\bpython-can\b|\bcanboat\w*|\bnmea2000\b"),
+    ("can frame constructor", r"\bCan(?:Data|Fd|Remote|Error)?Frame\b|\bcan\.Message\b|\bMessage\s*\(\s*arbitration_id"),
+    ("gateway library or format", r"actisense|\bngt-?1|\byd(?:nu|wg|gw)|\bPDGY|\bYDRAW|\bYDGW"),
+    ("serial port", r"\bserial\.Serial\b|\bserialport\b|\btokio_serial\b|\bserialport::|\bpyserial\b"),
+]  # fmt: skip
+SEND_RES = [(n, re.compile(rx, re.IGNORECASE if n.startswith("signalk PUT") else 0)) for n, rx in SEND]
+LIB_RES = [(n, re.compile(rx, re.IGNORECASE)) for n, rx in LIBRARY]
+NUMBER_RE = re.compile(r"(?<![\w.])(0[xX][0-9a-fA-F_]+|\d[\d_]*)(?![\w.])")
+PGN_LOW, PGN_HIGH = 59392, 131071  # ISO 11783 PGN range with proprietary messages: 0xE800 to 0x1FFFF
 
 
 def load_allowlist(root: Path) -> tuple[dict | None, list[str]]:
     path = root / ALLOWLIST
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-        pgns = {int(p) for p in data["allowed_pgns"]}
-        files = [str(f) for f in data["transmit_files"]]
+        allow = {
+            "pgns": {int(p) for p in data["allowed_pgns"]},
+            "transmit": {str(f) for f in data["transmit_files"]},
+            "receive": {str(f) for f in data["receive_only_files"]},
+        }
     except (OSError, ValueError, KeyError, TypeError) as exc:
         return None, [f"{ALLOWLIST}: missing or invalid ({exc.__class__.__name__}: {exc})"]
-    return {"pgns": pgns, "files": set(files)}, []
+    return allow, []
 
 
-def code_files(root: Path):
-    for path in sorted(root.rglob("*")):
-        rel = path.relative_to(root)
-        if any(part in SKIP_DIRS for part in rel.parts) or rel.as_posix() in SKIP_FILES:
-            continue
-        if path.is_file() and path.suffix in SUFFIXES:
+def is_scanned(path: Path, rel: Path) -> bool:
+    parts = rel.parts
+    if any(p in SKIP_ANYWHERE for p in parts) or parts[0] in SKIP_TOP:
+        return False
+    if rel.as_posix() in SKIP_FILES or path.name in SKIP_NAMES or path.is_symlink() or not path.is_file():
+        return False
+    if path.suffix in SUFFIXES or path.name in NAMES:
+        return True
+    if path.suffix == "":  # a script with no suffix: read the first line
+        try:
+            with path.open("rb") as handle:
+                return handle.read(2) == b"#!"
+        except OSError:
+            return False
+    return False
+
+
+def code_files(tree: Path):
+    for path in sorted(tree.rglob("*")):
+        rel = path.relative_to(tree)
+        if is_scanned(path, rel):
             yield path, rel.as_posix()
 
 
-def scan(root: Path) -> list[str]:
+def number_value(text: str) -> int | None:
+    try:
+        return int(text.replace("_", ""), 0) if text[:2].lower() == "0x" else int(text.replace("_", ""))
+    except ValueError:
+        return None
+
+
+def pgn_candidates(value: int) -> list[int]:
+    """The PGN values that a number can stand for: the number, or the PGN inside a 29-bit CAN ID."""
+    out = []
+    if PGN_LOW <= value <= PGN_HIGH and value & (value - 1) and (value + 1) & value:
+        out.append(value)  # skip powers of two and 2^n - 1: they are sizes, not PGNs
+    if 0x01000000 <= value <= 0x1FFFFFFF:
+        pf = (value >> 16) & 0xFF
+        pgn = (value >> 8) & 0x3FFFF if pf >= 240 else (value >> 8) & 0x3FF00
+        out.append(pgn)
+    return out
+
+
+def scan(root: Path, head: Path | None = None) -> list[str]:
     allow, errors = load_allowlist(root)
     if allow is None:
         return errors
-    for name in sorted(allow["files"]):
-        if not (root / name).is_file():
-            errors.append(f"{ALLOWLIST}: transmit_files entry '{name}' does not exist")
-    for path, rel in code_files(root):
-        allowed_here = rel in allow["files"]
+    tree = head or root
+    for kind in ("transmit", "receive"):
+        for name in sorted(allow[kind]):
+            if not (tree / name).is_file():
+                errors.append(f"{ALLOWLIST}: {kind} file '{name}' does not exist")
+    for path, rel in code_files(tree):
+        can_send = rel in allow["transmit"]
+        listed = can_send or rel in allow["receive"]
+        library_reported = False
         text = path.read_text(encoding="utf-8", errors="replace")
         for number, line in enumerate(text.splitlines(), 1):
-            for name, rx in SINK_RES:
-                if rx.search(line) and not allowed_here:
-                    errors.append(
-                        f"{rel}:{number}: {name} outside the transmit allowlist (ADR-0002). "
-                        f"Only alert messages may go on the bus."
-                    )
-            if allowed_here:
-                for match in PGN_RE.finditer(line):
-                    value = int(match.group(1), 0)
-                    if value not in allow["pgns"]:
-                        errors.append(f"{rel}:{number}: PGN {value} is not in allowed_pgns (ADR-0002).")
+            if not can_send:
+                for name, rx in SEND_RES:
+                    if rx.search(line):
+                        errors.append(
+                            f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
+                            "Only alert messages may go on the bus."
+                        )
+            if not listed and not library_reported:
+                for name, rx in LIB_RES:
+                    if rx.search(line):
+                        errors.append(
+                            f"{rel}:{number}: {name} in a file that is not in transmit_files "
+                            "or receive_only_files (ADR-0002)."
+                        )
+                        library_reported = True
+                        break
+            if can_send:
+                for match in NUMBER_RE.finditer(line):
+                    value = number_value(match.group(1))
+                    if value is None:
+                        continue
+                    for pgn in pgn_candidates(value):
+                        if pgn not in allow["pgns"]:
+                            errors.append(f"{rel}:{number}: PGN {pgn} is not in allowed_pgns (ADR-0002).")
     return errors
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1]).resolve() if len(argv) > 1 else Path(__file__).resolve().parent.parent
-    errors = scan(root)
+    args = argv[1:]
+    head = None
+    if "--head" in args:
+        i = args.index("--head")
+        head = Path(args[i + 1]).resolve()
+        del args[i : i + 2]
+    root = Path(args[0]).resolve() if args else Path(__file__).resolve().parent.parent
+    errors = scan(root, head)
     for line in errors:
         print(f"ERROR {line}")
     if errors:
