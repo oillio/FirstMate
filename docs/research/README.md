@@ -8,6 +8,8 @@ Research inputs. They are not requirements. A requirement that comes from resear
 | first-project-options.md | Options study: anchor watch against five other first projects, for the roadmap review (13 Dec 2026) | DRAFT. Chooses nothing. |
 | signalk-gap-analysis.md | Gap analysis: each CORE requirement against Signal K server 2.38.0 and its plugins, for ADR-0006 (13 Dec 2026) | DRAFT. Chooses nothing. |
 | ui-offline-alerts-facts.md | Facts on phone alerts with no internet, iOS and Android, for ADR-0015 and OQ-CORE-7 (15 Dec 2026) | DRAFT. Chooses nothing. |
+| signalk-read-only-input.md | Study: how Signal K can read NMEA 2000 with no way to transmit (OQ-CS-8, #86). Methods table, with sources (15 Dec 2026) | DRAFT. Chooses nothing. |
+| independent-watchdog-sounder.md | Hardware options for P12, the independent watchdog and sounder 2, with facts and source links (15 Dec 2026) | DRAFT. Chooses nothing. |
 | n2k-network-management-facts.md | Public-source facts for ADR-0016: network management PGNs, Option C products, library defaults, plotter heartbeat behaviour (15 Dec 2026) | DRAFT. Chooses nothing. |
 | anthropic-guidance-summary.md | Summary of Anthropic guidance for agents, prompts, and Claude Code (11 Nov 2026) | Moved from the claude.ai Project doc `claude/anthropic-guidance-summary.md` |
 | dev-wiki-design.md | Design for the developer knowledge store (Dev Wiki, v0.1) | Superseded in part by ADR-0012 |
