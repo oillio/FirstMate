@@ -1,0 +1,16 @@
+{
+  "name": "gps-single-bad-fix",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 203,
+  "fault": "One position fix at t+30 s is about 7 km from the others. The vessel is at anchor.",
+  "expected_detection": "No requirement in this repository sets the expected result yet. [VERIFY] Candidate: a drag alarm needs more than one fix in a row (AW design inputs, requirements 5.1).",
+  "requirements": [],
+  "supports_seeded_defects": [
+    "SD-05"
+  ],
+  "description": "Stationary position, one outlier fix."
+}

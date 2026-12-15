@@ -1,0 +1,16 @@
+{
+  "name": "flood",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 2203,
+  "fault": "One source sends 1000 frames per second for 2 s at t+30 s.",
+  "expected_detection": "First Mate detects the flood from one source and protects itself (CORE-DP-14). [VERIFY] Candidate: it keeps the other sources alive. It does not drop all frames.",
+  "requirements": [
+    "CORE-DP-14"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Burst of 2000 depth frames. All other traffic stays at normal rate."
+}
