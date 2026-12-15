@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: complete. All items ended on 15 Dec 2026 at 19:03 UTC (pull request #93).
+Status: open again for batch 3 (20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -98,3 +98,32 @@ Suggested LGTM order: #96 (NAME form), #100 (ambiguous address), #108 (position 
 
 - O1, O2, O5 and O6 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
 - Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
+
+## Batch 3 (started 15 Dec, 20:40 UTC)
+
+The skipper had quota left and asked for more work. Four `src/` pull requests already wait for the skipper's LGTM, so batch 3 has no `src/` work. It gives research input for the open ADRs and a requirements audit. Nothing in it chooses an option or changes a requirement.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Started |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | Started |
+| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Started |
+| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Started |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| K1 | O11 | The ADR-0014 option list is complete enough. Other products go in an "Other" list. | Add an option to the ADR. The research file stays. |
+| K2 | O11 | A third-party power measurement counts as a source, marked so. | Mark those rows `[VERIFY]`. |
+| L1 | O12 | "No internet" means boat Wi-Fi with no route out, and no mobile data. | Redo the rows that depend on it. |
+| L2 | O12 | Vendor documentation wins over a forum post. | Nothing to throw away. |
+| M1 | O13 | Research only: no transmit code, no allowlist change. | Nothing to throw away. |
+| M2 | O13 | A fact that only the NMEA 2000 standard gives stays `[VERIFY]`. | Nothing to throw away. |
+| N1 | O14 | The audit proposes questions only. It changes no requirement, number, or ID. | Nothing to throw away. |
+| N2 | O14 | Section 5 is candidate text. A finding there is input for that subsystem spec. | Nothing to throw away. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O11 | | | |
+| O12 | | | |
+| O13 | | | |
+| O14 | | | |
