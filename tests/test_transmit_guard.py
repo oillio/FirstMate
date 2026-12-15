@@ -1,6 +1,8 @@
 """Tests for tools/check_transmit_guard.py. Each test makes a small repository in a temporary folder."""
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -232,6 +234,27 @@ class TransmitGuardTests(unittest.TestCase):
         (root / "node_modules").mkdir()
         (root / "node_modules" / "l").symlink_to(root / "x.txt")
         self.assertEqual(g.scan(root), [])
+
+    def test_export_ignores_gitattributes(self):
+        repo = make_repo({".gitattributes": "src/** export-ignore\n", "src/tx.py": "bus.send(m)\n", "src/ln.py": ""})
+        (repo / "src" / "ln.py").unlink()
+        (repo / "src" / "ln.py").symlink_to("tx.py")
+        run = lambda *a: subprocess.run(["git", *a], cwd=repo, check=True, capture_output=True)  # noqa: E731
+        run("init", "-q")
+        run("add", "-A")
+        run("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "x")
+        # git archive would leave out src/. The export must keep it.
+        out = Path(tempfile.mkdtemp())
+        cwd = os.getcwd()
+        os.chdir(repo)
+        try:
+            g.export_tree("HEAD", out)
+        finally:
+            os.chdir(cwd)
+        self.assertTrue((out / "src" / "tx.py").is_file())
+        self.assertTrue((out / "src" / "ln.py").is_symlink())
+        errors = g.scan(make_repo({}), out)
+        self.assertEqual(len(errors), 2)  # the send, and the symlink
 
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])

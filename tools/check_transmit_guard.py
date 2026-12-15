@@ -16,6 +16,7 @@ Rules:
 There is no inline suppression comment on purpose.
 
 Usage: python3 tools/check_transmit_guard.py [--head DIR] [ROOT]
+       python3 tools/check_transmit_guard.py --export REF DIR   (unpack a commit as data, no attributes)
   ROOT  holds the trusted allowlist. In CI it is the BASE commit. Default: this repository.
   DIR   the tree to scan. In CI it is the pull request head, read as data. Default: ROOT.
 The script never imports or runs anything from DIR.
@@ -24,7 +25,9 @@ The script never imports or runs anything from DIR.
 from __future__ import annotations
 
 import json
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -195,8 +198,40 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
     return errors
 
 
+def export_tree(ref: str, dest: Path) -> None:
+    """Write the files of a git commit to dest as plain data, with no attribute rules.
+
+    `git archive` obeys export-ignore in a .gitattributes file of the tree, so a pull request could
+    hide files from the scan. This uses git ls-tree and git cat-file. Neither reads attributes.
+    A symlink is written as a symlink. A submodule is skipped. A path with ".." or a leading slash fails.
+    """
+    listing = subprocess.run(
+        ["git", "ls-tree", "-r", "-z", "--full-tree", ref], check=True, capture_output=True
+    ).stdout.split(b"\0")
+    for entry in filter(None, listing):
+        meta, _, raw_path = entry.partition(b"\t")
+        mode, kind, sha = meta.decode().split()
+        path = raw_path.decode("utf-8", errors="surrogateescape")
+        parts = Path(path).parts
+        if path.startswith("/") or ".." in parts:
+            raise SystemExit(f"unsafe path in tree: {path!r}")
+        if kind != "blob":
+            continue  # a submodule (commit) has no files here
+        target = dest / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        data = subprocess.run(["git", "cat-file", "blob", sha], check=True, capture_output=True).stdout
+        if mode == "120000":
+            os.symlink(data.decode("utf-8", errors="surrogateescape"), target)
+        else:
+            target.write_bytes(data)
+
+
 def main(argv: list[str]) -> int:
     args = argv[1:]
+    if "--export" in args:  # --export REF DIR
+        i = args.index("--export")
+        export_tree(args[i + 1], Path(args[i + 2]))
+        return 0
     head = None
     if "--head" in args:
         i = args.index("--head")
