@@ -120,10 +120,11 @@ def cog_sog_frame(t: float, source: int, sid: int, cog_rad: float, sog_ms: float
     return (t, can_id(PGN_COG_SOG_RAPID, source, priority=2), data)
 
 
-def system_time_frame(t: float, source: int, sid: int, sec_of_day: float) -> Frame:
+def system_time_frame(t: float, source: int, sid: int) -> Frame:
     """System time (PGN 126992): SID, time source (0 = GPS) + reserved, date in days, time 0.0001 s. Single frame.
-    The date is invented (day 20000 since 1970-01-01)."""
-    data = bytes([sid & 0xFF, 0xF0]) + u(20000, 2) + u(round(sec_of_day * 10000), 4)
+    The date and time come from the frame time t, so the GNSS time agrees with the file time."""
+    days, sec_of_day = divmod(t, 86400.0)
+    data = bytes([sid & 0xFF, 0xF0]) + u(int(days), 2) + u(round(sec_of_day * 10000), 4)
     return (t, can_id(PGN_SYSTEM_TIME, source, priority=3), data)
 
 
@@ -318,10 +319,10 @@ def sc_gnss_failover(rng: random.Random) -> Scenario:
         t = T0 + 1.0 + sec
         frames.append(position_frame(t + 0.250, SA_GNSS2, MID_LAT + sec * 1e-5, MID_LON + sec * 1e-5))
         frames.append(cog_sog_frame(t + 0.650, SA_GNSS2, sec, 1.2, 2.5))
-        frames.append(system_time_frame(t + 0.700, SA_GNSS2, sec, 43200.0 + sec))
+        frames.append(system_time_frame(t + 0.700, SA_GNSS2, sec))
         if sec < 20 or sec >= 40:
             frames.append(cog_sog_frame(t + 0.600, SA_GNSS, sec, 1.2, 2.5))
-            frames.append(system_time_frame(t + 0.680, SA_GNSS, sec, 43200.0 + sec))
+            frames.append(system_time_frame(t + 0.680, SA_GNSS, sec))
     return Scenario("gnss-failover", "Two GNSS sources with different NAMEs (0x10 and 0x11). Source 0x10 stops at t+20 s. It comes back at t+40 s and stays.",
                     "Position (PGN 129025), COG and SOG (129026), and GNSS time (system time, 126992) switch to source 0x11 together, with an audible warning (CORE-DP-05, CORE-DP-07). "
                     "The preferred source is 0x10. A replay test sets that as configuration (CORE-DP-04). "

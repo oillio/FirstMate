@@ -153,6 +153,15 @@ class ContentTests(unittest.TestCase):
             self.assertTrue([t for t in a if t < 20], pgn)
             self.assertGreater(len(b), 55, pgn)  # the second source never stops
 
+    def test_gnss_time_matches_frame_time(self):
+        sc = scenario("gnss-failover")
+        frames = [(t, d) for t, cid, d in sc.frames if pgn_of(cid) == g.PGN_SYSTEM_TIME]
+        self.assertTrue(frames)
+        for t, d in frames:
+            days = int.from_bytes(d[2:4], "little")
+            sec = int.from_bytes(d[4:8], "little") / 10000
+            self.assertAlmostEqual(days * 86400 + sec, t, delta=0.001)
+
     def test_gnss_failover_does_not_claim_dp06(self):
         self.assertNotIn("CORE-DP-06", scenario("gnss-failover").requirements)
 
