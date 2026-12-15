@@ -99,13 +99,13 @@ This section is not in the template. CORE has many parts, and the inputs and out
 | P4 Vessel state | Keeps the vessel state. Detects a probable change and asks the skipper. | Rust | CORE-VS-01 to CORE-VS-04 |
 | P5 Rule engine | Runs each armed rule. Each rule declares its inputs. Raises a sensor-loss alarm for each lost, stale, or invalid input. | Rust | CORE-AB-10, CORE-VS-02 |
 | P6 Alarm bus | Latch, escalation, silence, sound policy, grouping. Keeps alarm state across a restart in its own alarm-state journal (B9). Drives sounder 1. Sends the heartbeat to the watchdog only after a full processing cycle (B8). Watches the print service (B10). | Rust | CORE-AB-01 to CORE-AB-14, CORE-AB-16 to CORE-AB-18, CORE-PRN-18 |
-| P7 Transmitter | The one part that can transmit. Allowlist in code, rate limit, one off switch. Its own thread or process. P6 gives it messages through a bounded queue and never waits for it (B4). | Rust, in a separate module that the transmit guard covers | CORE-AB-15, CORE-DP-17, ADR-0002 |
+| P7 Transmitter | The one part that can transmit, on its own CAN interface (B4a). Allowlist in code, rate limit, one off switch. Its own thread or process. P6 gives it messages through a bounded queue and never waits for it (B4). | Rust, in a separate module that the transmit guard covers | CORE-AB-15, CORE-DP-17, ADR-0002 |
 | P8 Logbook | Append-only stream of typed events, with a correlation ID on each alarm event. Trips and stops. Export. | Rust for writes (ADR-0005). Export can be Python. | CORE-LOG-01 to CORE-LOG-08, CORE-AB-14 |
 | P9 Recorder | Writes raw frames to `candump` files. Separate from the CORE process, so a CORE fault does not stop the recording. | `candump` writes the files. Recorder control (rotation, storage levels, health) is Rust (ADR-0005). | CORE-REC-01, CORE-REC-02, CORE-REC-06, ADR-0007 |
 | P10 Replay source | Feeds recorded files to P2 in place of P1. Sets the replay flag on each value. | Rust | CORE-REC-03 to CORE-REC-05 |
 | P11 Print service | Reads the log stream. Builds and prints the packs. Reports printer health and each print result to P6. It is an input source only. P6 detects its silence (B10). | Python by ADR-0005 (not critical CORE). See OQ-CS-3. | CORE-PRN-01 to CORE-PRN-21, CORE-PRN-30 |
 | P12 Watchdog and sounder 2 | Hardware that sounds when the heartbeat from P6 stops. Not in the CORE process and not on the CORE power path [VERIFY]. | Hardware | CORE-AB-04, CORE-AB-05 |
-| P13 Supervisor | Starts CORE, restarts it after a crash, and logs the gap. | Operating system service [STACK] | ADR-0005 (Rust panic) |
+| P13 Supervisor | Starts CORE. Restarts it after a crash, and after a hang: it reads the same progress signal as P12 (B8), and restarts CORE when the signal stops for longer than its limit [VERIFY]. Logs each gap. | Operating system service [STACK] | ADR-0005 (Rust panic), CORE-AB-05 |
 | P14 Interface | One versioned, language-neutral schema for all data that leaves CORE or enters it. | Schema format [STACK] | ADR-0005 |
 | P15 Comparison check | Compares CORE values with Signal K values for the same source and time. Logs each difference as a finding. Not an alarm input. | Python (not critical CORE). Reads P14 and Signal K only. | ADR-0006 |
 
@@ -146,13 +146,13 @@ Requirements that no software part owns:
 - B1. Data leaves CORE through P14 only. P14 is read-only for every consumer.
 - B2. Only these requests enter CORE through P14: acknowledge, silence, confirm vessel state, and skipper settings (section 2.2). Each request carries the person and the device. CORE logs each one.
 - B3. The agent layer can send no request in B2, except a proposal of a vessel state change. The proposal needs the skipper's confirmation (CORE-VS-03).
-- B4. P7 is the only part with a transmit-capable socket. Every other part, and every other First Mate component, uses a read-only path (CORE-DP-16, CORE-DP-17). P6 puts each alert message in a bounded queue and does not wait. P7 reads the queue on its own thread or process. When the queue is full, P7 drops the oldest message and logs it. A slow or failed transmission never delays the local alarm (ADR-0002).
-- B4a. The read-only claim for P1 depends on OQ-CS-2. With a second CAN interface for P7, P1 is listen-only in hardware. With one shared interface, P1 is read-only in code only. Then the transmit code must be in its own module, and the transmit guard (ADR-0002) must cover that module. CORE-DP-16 is met only with the second interface or with a test that proves the code-only path [VERIFY].
+- B4. P7 is the only part with a transmit-capable socket. Every other part, and every other First Mate component, uses a read-only path (CORE-DP-16, CORE-DP-17). P6 puts each alert message in a bounded queue and does not wait. P7 reads the queue on its own thread or process. The queue keeps one entry for each alarm ID. A new state of an alarm replaces its old entry, so the queue always holds the latest state of each alarm. When the queue has no free entry for a new alarm ID, P7 drops the entry with the lowest level and logs it. It never drops an alarm or emergency entry for a lower level. The queue size is [VERIFY]. A slow or failed transmission never delays the local alarm (ADR-0002).
+- B4a. P7 has its own CAN interface. P1 uses a listen-only CAN interface. This is the only design in this file that meets CORE-DP-16 as written. One shared, transmit-capable interface for P1 and P7 does not meet CORE-DP-16, whatever a test shows. A shared interface needs a requirements pull request that changes CORE-DP-16 first (OQ-CS-2). The transmit code is in its own module, and the transmit guard (ADR-0002) covers that module.
 - B5. Signal K is not an input to P3. Its data can go to P15 only. A difference is a finding, not an alarm input (ADR-0006). P15 finds a decoder defect only when Signal K decodes the raw frames itself (OQ-CS-8).
 - B6. An alarm from third-party software enters P6 as an input event only. P6 owns its latch, escalation, silence, and sound (CORE-AB-18).
 - B7. The replay interlock is structural. A CORE process starts in one mode: live or replay. A replay process does not open the sounder, the transmit socket, or the live alarm-state journal. This is the proposal for CORE-REC-04. See OQ-CS-1.
 - B8. Heartbeat from progress, not from a timer. P6 sends a heartbeat to P12 only when one full cycle is complete in the period: P1 or P10 delivered frames or reported bus silence, P3 updated the ages, P5 evaluated each armed rule, and P6 processed the result. A hang or a deadlock in any of P1 to P6 stops the heartbeat. Then P12 sounds sounder 2. The period is [VERIFY] (OQ-CORE-4).
-- B9. Alarm state has its own store. P6 writes each alarm state change to a small append-only alarm-state journal, on reserved storage that the recorder and the log cannot fill [STACK]. P6 starts the sound first. The sound never waits for a write. A failed journal write raises its own alarm, and the first alarm keeps sounding. At start, P6 rebuilds alarm state from the journal. The log gets a copy of each change for the audit. The journal wins if the two differ. See OQ-CS-4.
+- B9. Alarm state has its own store. P6 writes each alarm state change to a small append-only alarm-state journal, on reserved storage that the recorder and the log cannot fill [STACK]. The journal has a size bound. At fixed points, P6 writes a snapshot of the current state of all alarms to a new journal file. Then it starts the new journal after the snapshot, and moves the old file to the log storage. The bound and the snapshot points are [VERIFY], for example every N entries and at each start. The bound must hold the snapshot of the largest expected alarm set plus a storm of changes [VERIFY]. A journal at its bound raises an alarm. Grouping (CORE-AB-11) does not reduce the entries, because each alarm keeps its own state. P6 starts the sound first. The sound never waits for a write. A failed journal write raises its own alarm, and the first alarm keeps sounding. At start, P6 rebuilds alarm state from the journal. The log gets a copy of each change for the audit. The journal wins if the two differ. See OQ-CS-4.
 - B10. P6 watches the print service. P11 sends a status report at a fixed interval, and a result for each print. P6 knows the print schedule from the vessel state (CORE-PRN-11). No report from P11 within its interval, or no result for a scheduled print, raises the latched warning of CORE-PRN-18 in P6. P6 needs no help from P11 to do this. The interval is [VERIFY].
 
 ### 3.4 Rust rules for critical CORE
@@ -225,7 +225,7 @@ Candidate rule for a maximum age (OQ-CORE-4): three times the nominal transmit i
 | Sources flap between good and bad | Many failovers | Failover count in a period | Return to the preferred source only after the stable period (CORE-DP-06). Log each failover. |
 | System clock jumps | A stale value looks fresh | P3 uses the monotonic clock only (CORE-DP-18) | Log the change. Flag values with a large sensor time difference. |
 | Decoder defect or a `canboat` crate change | Wrong values | Replay tests on recorded data; the Signal K comparison check | Pin the crate. Update only through a reviewed pull request (ADR-0006). |
-| Hang, deadlock, or stalled queue in P1 to P6 | No rule runs. No alarm can fire. | The heartbeat stops, because it needs a full cycle (B8) | P12 sounds sounder 2. P13 restarts CORE. CORE logs the gap. |
+| Hang, deadlock, or stalled queue in P1 to P6 | No rule runs. No alarm can fire. The process stays alive. | The progress heartbeat stops, because it needs a full cycle (B8). P12 and P13 both read it. | P12 sounds sounder 2. P13 stops and restarts CORE on the missing progress signal, not on process exit. CORE logs the gap. |
 | Rust panic or crash in CORE | All CORE stops | P13 supervisor; P12 watchdog | P12 sounds sounder 2. P13 restarts CORE. CORE logs the gap. Alarm state comes back (CORE-AB-17). |
 | Alarm-state journal is damaged at restart | Alarms lost | Integrity check at start [STACK] | Raise an alarm. Treat every armed rule as unknown until its inputs are fresh. |
 | Alarm-state journal write fails | An alarm may not come back after a restart | Write error in P6 | The first alarm keeps sounding. Raise a separate alarm (B9). |
@@ -258,9 +258,9 @@ CORE has no model. Its evals are deterministic tests. A failure is a defect, not
 | Replay regression | Cuts from the raw recordings (`eval/`), labelled with the source file | 100% match to the stored expected events | Yes, per crate version. A change needs a reviewed pull request. |
 | Replay interlock (AC-CORE-4) | Replay with a live alarm bus present | 100%: no replayed value reaches it | Yes |
 | Model off (AC-CORE-5) | All alarm tests with the agent layer off | 100% | Yes |
-| Restart persistence (AC-CS-3, AC-CS-12) | Each alarm state, then a restart; also with full storage | 100% | Yes |
+| Restart persistence (AC-CS-3, AC-CS-12, AC-CS-13) | Each alarm state, then a restart; also with full storage | 100% | Yes |
 | Hang detection (AC-CS-10) | A stall injected in each of P1 to P6 | 100% | Yes |
-| Transmit allowlist and isolation (AC-CS-2) | Every code path of P7; a blocked transmit | 100%: no message outside the allowlist, no delay to the local alarm | Yes |
+| Transmit allowlist, isolation, and queue (AC-CS-2, AC-CS-14) | Every code path of P7; a blocked transmit | 100%: no message outside the allowlist, no delay to the local alarm | Yes |
 | 30 nights aboard (AC-CORE-7) | Live use with the alarm bus armed | Zero missed events. False-alarm limit: OQ-CORE-5 [VERIFY]. | Not applicable |
 
 ## 9. Silent Drift signals
@@ -301,7 +301,9 @@ Proposed new criteria. Each needs a requirements pull request before it binds.
 - AC-CS-7. No NAME: values from an address with no address claim do not reach P3 (CORE-DP-15).
 - AC-CS-8. Lints: CI fails on `unwrap`, `expect`, or `panic` in the alarm path, and on `unsafe` outside the reviewed list (ADR-0005).
 - AC-CS-9. Replay flag: in replay, the flag reaches every display, log entry, print, and agent output (CORE-REC-03). No fix record prints (CORE-PRN-06).
-- AC-CS-10. Hang: stop progress in each of P1 to P6 in turn, with the process still alive. The heartbeat stops, and sounder 2 sounds within the watchdog time (B8, CORE-AB-05).
+- AC-CS-10. Hang: stop progress in each of P1 to P6 in turn, with the process still alive. The heartbeat stops, and sounder 2 sounds within the watchdog time. P13 restarts CORE, and the alarm state comes back (B8, B9, CORE-AB-05).
+- AC-CS-13. Journal bound: raise and clear one alarm many times, past the snapshot point. The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9).
+- AC-CS-14. Transmit queue: fill the P7 queue with lower-level entries, then raise an emergency. The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4).
 - AC-CS-11. Print service silent: stop P11. P6 raises the latched print warning within the report interval [VERIFY] (B10, CORE-PRN-18).
 - AC-CS-12. Full storage: fill the log and recorder storage, then raise an alarm and restart CORE. The alarm sounds at once and comes back after the restart (B9, CORE-AB-17).
 
@@ -313,7 +315,7 @@ This maps the parts to the roadmap phases. It is a proposal for the roadmap revi
 |---|---|---|
 | Thin slice (roadmap section 2) | P10, P2, P3, P5, P6 on recorded files: one value, one staleness rule, one latched alarm | Replay test of a latched sensor-loss alarm |
 | 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CORE-4, AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
-| 3. CORE alarm bus | P4, P5, P6, P12, P7 (after OQ-CORE-1) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 |
+| 3. CORE alarm bus | P4, P5, P6, P12, P7 (after OQ-CORE-1) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 to AC-CS-14 |
 | 4. CORE logbook and paper record | P8, P11, P15 | AC-CORE-8 to AC-CORE-13, AC-CS-9, AC-CS-11 |
 
 WARNING: The first pull request with code in `src/` needs the skipper's LGTM (hard rule 9). So does each change to the alarm path.
@@ -335,7 +337,7 @@ Open questions from the requirements that block parts of this specification:
 New questions from this specification. Decision: skipper, unless marked [STACK].
 
 - OQ-CS-1. Is the structural interlock in B7 (one mode for each process start) the design for CORE-REC-04? Recommendation: yes. A flag that a running process checks is weaker, because a defect can skip the check.
-- OQ-CS-2. Does P7 use a second CAN interface, or the same interface as P1? A second interface keeps P1 listen-only in hardware. It costs one more device. Recommendation: a second interface, so that every reading part stays on a listen-only interface. [STACK] It depends on the CORE host.
+- OQ-CS-2. Does P7 use a second CAN interface, or the same interface as P1? This file uses a second interface (B4a), because only that meets CORE-DP-16 as written. It costs one more device. A shared interface needs a change to CORE-DP-16 in a requirements pull request first. Recommendation: a second interface. [STACK] It depends on the CORE host.
 - OQ-CS-3. ADR-0005 does not list the print service as critical CORE, so it is Python. The fix record holds positions, and SD-04 (western longitude printed as south) is a print defect. Recommendation: P8 produces the fix record content in Rust, with its hemisphere letters. P11 only lays it out and prints it.
 - OQ-CS-4. Where does the alarm state live across a restart (CORE-AB-17)? Recommendation: a small append-only alarm-state journal on reserved storage (B9). The log keeps a copy for the audit, and the journal wins if they differ. A rebuild from the log alone fails when the log storage is full. Open: a second storage device for the journal, so that one SSD failure does not remove both [STACK].
 - OQ-CS-5. Must the alarm path sound when storage is full? Recommendation: yes. P6 sounds first and writes the journal after (B9). A journal write failure is a separate alarm. This works with OQ-CS-4 because the journal has reserved space.
