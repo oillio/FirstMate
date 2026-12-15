@@ -13,8 +13,10 @@ Window:
 Personal data (hard rule 8, ADR-0011, issue 128):
   A real capture holds the boat position, the own MMSI and name, and serial
   numbers. There is no default output directory: --out-dir is required.
-  If --out-dir is inside this repository, the tool refuses a cut that holds a
-  position or identity PGN, unless you give --allow-personal-data. The tool
+  The tool finds a public First Mate checkout from the output path, not from
+  its own place (a worktree or a copy of tools/ gives the same result). If
+  --out-dir is inside one, the tool refuses a cut that holds a PGN that is not
+  in the allowlist SAFE_PGNS, unless you give --allow-personal-data. The tool
   does not copy the side file text unless you give --include-side-file-text.
 
 Edge effects:
@@ -42,6 +44,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -51,18 +54,36 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_profile as cp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-# Position and identity PGNs (CORE-DP / ADR-0011 hard rule 8): boat position, own AIS identity, product information.
-SENSITIVE_PGNS = {
-    129025: "position, rapid update",
-    129026: "COG and SOG, rapid update",
-    129029: "GNSS position data",
-    129038: "AIS class A position",
-    129039: "AIS class B position",
-    129794: "AIS class A static data (MMSI, name)",
-    129809: "AIS class B static data A (MMSI, name)",
-    129810: "AIS class B static data B (MMSI, call sign)",
-    126996: "product information (serial number)",
-}
+# Allowlist (fails closed). Inside the public repository, a cut may hold only these PGNs.
+# They hold no position, no identity, and no free text. Every other PGN is refused, also a PGN that nobody knows.
+# [VERIFY] the list against the decoder (ADR-0006) and the first capture.
+SAFE_PGNS = frozenset(
+    {
+        59392,  # ISO acknowledgement
+        59904,  # ISO request (holds a PGN number only)
+        60928,  # ISO address claim (holds the NAME; see issue 128)
+        126992,  # system time
+        126993,  # heartbeat
+        127245,  # rudder
+        127250,  # vessel heading
+        127251,  # rate of turn
+        127257,  # attitude
+        127488,  # engine parameters, rapid update
+        127489,  # engine parameters, dynamic
+        127493,  # transmission parameters
+        127505,  # fluid level
+        127506,  # DC detailed status
+        127508,  # battery status
+        128259,  # speed through water
+        128267,  # water depth
+        130306,  # wind data
+        130310,  # environmental parameters
+        130311,  # environmental parameters
+        130312,  # temperature
+        130314,  # actual pressure
+        130316,  # temperature, extended range
+    }
+)
 EDGE_NOTE = (
     "The cut is frame by frame. A fast-packet or transport message that crosses the start or the end "
     "of the window loses frames. A replay can show reassembly errors that are not in the real stream. "
@@ -146,12 +167,32 @@ def claim_contests(frames, start: float) -> list:
     return [{"source": s, "names": n} for s, n in sorted(names.items()) if len(n) > 1]
 
 
-def inside_repo(path: Path) -> bool:
+PUBLIC_REMOTE = re.compile(r"[/:][^/:]+/FirstMate(\.git)?/?$", re.IGNORECASE)
+
+
+def _remote_urls(folder: Path):
     try:
-        path.resolve().relative_to(ROOT.resolve())
-    except ValueError:
-        return False
-    return True
+        out = subprocess.run(["git", "-C", str(folder), "remote", "-v"], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [line.split()[1] for line in out.stdout.splitlines() if len(line.split()) >= 2]
+
+
+def inside_repo(path: Path) -> bool:
+    """True if the path is inside a public First Mate checkout. The test uses the path, not the place of this tool.
+
+    A folder counts if it holds tools/cut_capture.py, or if it is the top of a git checkout
+    whose remote URL ends in /FirstMate. Fails closed: an unreadable remote does not clear a folder
+    that has the marker file."""
+    resolved = path.resolve()
+    if ROOT.resolve() in (resolved, *resolved.parents):
+        return True
+    for folder in (resolved, *resolved.parents):
+        if (folder / "tools" / "cut_capture.py").is_file():
+            return True
+        if (folder / ".git").exists() and any(PUBLIC_REMOTE.search(u) for u in _remote_urls(folder)):
+            return True
+    return False
 
 
 def sha256_file(path: Path) -> str:
@@ -194,12 +235,11 @@ def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims:
     if not window:
         raise CutError("no frames in the window")
 
-    found = {f[1] for f in window} & SENSITIVE_PGNS.keys()
-    if found and inside_repo(out_dir) and not allow_personal_data:
-        listing = ", ".join(f"{p} ({SENSITIVE_PGNS[p]})" for p in sorted(found))
+    found = {f[1] for f in window} - SAFE_PGNS
+    if found and not allow_personal_data and inside_repo(out_dir):
         raise CutError(
-            "the output directory is inside this public repository and the cut holds position or identity PGNs: "
-            f"{listing}. Write the cut to the private vessel repository, or use --allow-personal-data"
+            "the output directory is inside a public First Mate checkout and the cut holds PGNs that are not in the safe list: "
+            f"{', '.join(map(str, sorted(found)))}. Write the cut to the private vessel repository, or use --allow-personal-data"
         )
 
     text = "".join(f[3] + "\n" for f in claims + window)
@@ -235,7 +275,7 @@ def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims:
         "claim_contests": contests,
         "split_messages": split,
         "edge_note": EDGE_NOTE,
-        "sensitive_pgns": sorted(found),
+        "unlisted_pgns": sorted(found),
         "skipped_lines": bad,
         "fault": "",
         "expected_detection": "",
@@ -258,7 +298,7 @@ def main(argv=None) -> int:
     ap.add_argument("--keep-claims", action="store_true", help="copy the newest address claim of each source from before the start")
     ap.add_argument("--allow-large", action="store_true", help="allow a cut over 1 MiB")
     ap.add_argument("--out-dir", type=Path, required=True, help="output directory (no default; real captures hold personal data)")
-    ap.add_argument("--allow-personal-data", action="store_true", help="allow position or identity PGNs in a cut inside this public repository")
+    ap.add_argument("--allow-personal-data", action="store_true", help="allow PGNs that are not in the safe list in a cut inside a public First Mate checkout")
     ap.add_argument("--include-side-file-text", action="store_true", help="copy the text of the side file into the manifest")
     ap.add_argument("--force", action="store_true", help="replace existing output files")
     args = ap.parse_args(argv)

@@ -18,7 +18,9 @@ Recorded bus data is the main test input (CORE-REC-02). The raw files stay outsi
 `python3 tools/cut_capture.py CAPTURE --start 10 --end 20 --name harbour --out-dir DIR [--keep-claims]`
 
 - `--out-dir` is required. There is no default. A real capture holds the boat position, the own MMSI and name, and serial numbers (hard rule 8, ADR-0011). Write real cuts to the private vessel repository, not here (issue 128 decides the policy).
-- If `--out-dir` is inside this repository, the tool refuses a cut with a position or identity PGN (129025, 129026, 129029, 129038, 129039, 129794, 129809, 129810, 126996). It prints the PGNs. `--allow-personal-data` overrides this. Do not use it for a public commit.
+- The tool finds a public First Mate checkout from the output path, not from its own place. A folder counts if it holds `tools/cut_capture.py`, or if it is the top of a git checkout whose remote URL ends in `/FirstMate`. A worktree or a copy of `tools/` gives the same result.
+- Inside such a checkout, the tool uses an allowlist (`SAFE_PGNS` in the tool): PGNs that hold no position, no identity, and no free text (for example depth, wind, speed through water, heading, attitude, engine, battery, tank, temperature, pressure, address claim). It refuses a cut with any other PGN, also an unknown PGN, and prints them. `--allow-personal-data` overrides this. Do not use it for a public commit. The list is a candidate: [VERIFY] it against the decoder and the first capture.
+- Two items are open under #128: the capture file name in `source_file` (ADR-0007 puts the host name in it), and the NAME in the copied address claims.
 - `--start` and `--end` are seconds from the first frame, or UTC times (ISO 8601). The window is START <= time < END.
 - The tool writes `real-capture-<name>.candump` and `.json`. The manifest has `"synthetic": false`, the source file name, the SHA-256 of the source, the first and last frame times, the frame count, and the name of the side file (`<capture>.txt`) if it exists.
 - The manifest does not hold the side file text unless you give `--include-side-file-text`.

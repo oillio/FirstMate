@@ -2,6 +2,8 @@
 
 import hashlib
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -142,6 +144,53 @@ class CutTests(unittest.TestCase):
         self.assertFalse((repo / "eval").exists())
         self.assertEqual(cc.main(args + ["--allow-personal-data"]), 0)
         self.assertEqual(cc.main([str(src), "--start", "0", "--end", "1", "--name", "m", "--out-dir", str(self.out / "elsewhere")]), 0)
+
+    def test_guard_uses_output_path_not_tool_place(self):
+        # ROOT (the place of the tool) is elsewhere. The target holds the marker file of a checkout.
+        src = self.out / "cap.candump"
+        src.write_text("(100.000000) can0 19F80505#2000" + "00" * 6 + "\n")  # 129029, fast packet, not in the allowlist
+        elsewhere = self.out / "elsewhere"
+        elsewhere.mkdir()
+        old = cc.ROOT
+        cc.ROOT = elsewhere
+        self.addCleanup(setattr, cc, "ROOT", old)
+        checkout = self.out / "copy"
+        (checkout / "tools").mkdir(parents=True)
+        (checkout / "tools" / "cut_capture.py").write_text("")
+        args = [str(src), "--start", "0", "--end", "1", "--name", "n"]
+        with redirect_stderr(StringIO()):
+            self.assertEqual(cc.main(args + ["--out-dir", str(checkout / "eval" / "x")]), 2)
+        self.assertEqual(cc.main(args + ["--out-dir", str(self.out / "private")]), 0)
+
+    def test_guard_uses_git_remote(self):
+        if shutil.which("git") is None:
+            self.skipTest("no git")
+        repo = self.out / "clone"
+        repo.mkdir()
+        for cmd in (["init", "-q"], ["remote", "add", "origin", "https://github.com/someone/FirstMate.git"]):
+            subprocess.run(["git", "-C", str(repo), *cmd], check=True, capture_output=True)
+        self.assertTrue(cc.inside_repo(repo / "eval"))
+        other = self.out / "vessel"
+        other.mkdir()
+        subprocess.run(["git", "-C", str(other), "init", "-q"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(other), "remote", "add", "origin", "https://github.com/someone/firstmate-vessel-nala.git"], check=True, capture_output=True)
+        self.assertFalse(cc.inside_repo(other / "fixtures"))
+
+    def test_allowlist_fails_closed(self):
+        src = self.out / "cap.candump"
+        # 128267 depth is allowed. 129284 (navigation data) is not in the list.
+        src.write_text("(100.000000) can0 0DF50B23#00B30400000000FF\n(101.000000) can0 19F90405#2000000000000000\n")
+        repo = self.out / "repo"
+        repo.mkdir()
+        old = cc.ROOT
+        cc.ROOT = repo
+        self.addCleanup(setattr, cc, "ROOT", old)
+        err = StringIO()
+        with redirect_stderr(err):
+            code = cc.main([str(src), "--start", "0", "--end", "5", "--name", "n", "--out-dir", str(repo / "e")])
+        self.assertEqual(code, 2)
+        self.assertIn("129284", err.getvalue())
+        self.assertNotIn("128267", err.getvalue())
 
     def test_split_fast_packet_counted(self):
         # PGN 129029, source 5, one message of 3 frames (length 14), then a second message.
