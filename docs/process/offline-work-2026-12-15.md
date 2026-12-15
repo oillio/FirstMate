@@ -29,7 +29,7 @@ Second batch (started 15 Dec, 18:50 UTC, after the skipper asked for more work):
 | O6 | #102 | Data plane: decode position (129025) and heading (127250) | R | Skipper LGTM (`src/`) | Started |
 | O7 | #103 | Five synthetic fixtures from the test plan: no-name source, bus silence, GNSS failover, stale and implausible wind and SOG | L | Independent review (larger) | Started |
 | O8 | #98 | CORE spec: AC-CORE-4 in one phase (test plan finding F4) | L | Independent review | PR #105 open |
-| O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Started |
+| O9 | #104 | Check that the test plan has a row for each acceptance criterion | L | Independent review (larger) | Merged |
 
 Not chosen, and why:
 
@@ -80,7 +80,7 @@ The Coordinator fills this section when each item ends: the pull request, its re
 | O6 | | | |
 | O7 | | | |
 | O8 | | | |
-| O9 | | | |
+| O9 | #106 | Opus verifier, 2 rounds, then NO FINDINGS | Merged 15 Dec. `make check` counts only rows under "Test rows" headings. |
 | O4 | #94 | Verifier, claude-opus-5-5, 2 rounds: F1 (B9 rebuild source) fixed, then NO FINDINGS | Merged 15 Dec. #87 item 1 stays open, not ready. |
 
 ## For the skipper
