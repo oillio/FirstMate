@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: open for batches 3 and 4 (from 20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
+Status: open for batches 3 to 5 (from 20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -106,7 +106,7 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
 | O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Merged |
-| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116 in review |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116, review passed |
 | O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Merged |
 | O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Merged |
 
@@ -124,7 +124,7 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O11 | #117 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
-| O12 | #116 | Opus verifier, in progress | Open |
+| O12 | #116 | Opus verifier, review passed | Cleared to merge. |
 | O13 | #119 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
 | O14 | #118 | Independent review, then NO FINDINGS | Merged 15 Dec. |
 
@@ -134,10 +134,10 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124, fixes in progress |
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124 in review round 3 |
 | O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged, post-merge review needed |
-| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | PR #127 in review |
-| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | PR #126 in review |
+| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Merged |
+| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Merged |
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
@@ -158,5 +158,31 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 |---|---|---|---|
 | O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Open. Question #128 waits for the skipper. |
 | O16 | #125 | Verifier claude-sonnet-5-5, 2 rounds, NO FINDINGS. Process deviation: the reviewer had the same model as the author, so AGENTS.md section 6 rule 4 says it must skip. | Merged 15 Dec. Counted as not independently reviewed. A post-merge Opus review is requested (comment on #125). Point to check: `docs/aboard/equipment.md` asks for vessel facts (Q-06 antenna position) in this public repository. |
-| O17 | #127 | In review | Open |
-| O18 | #126 | In review | Open |
+| O17 | #127 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
+| O18 | #126 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
+
+## Batch 5 (started 15 Dec, 23:20 UTC)
+
+The skipper still says to keep working. Batch 5 has no `src/` work. It makes tonight's research easy to read, adds three fixtures, and brings the indexes up to date.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O19 | #131 | Decision digest: one page per open decision, from tonight's research | L | Independent review, different model | Started |
+| O20 | #132 | Fixtures: gnss-jump, ais-flood, radar-standby | L | Independent review, different model | Started |
+| O21 | #133 | Indexes: seeded-defect status, docs map, test plan section 8 | L | Independent review, not the author's model | Started |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| T1 | O19 | The digest only summarises merged research and open issues. Each claim links to its source. | Nothing to throw away. |
+| T2 | O19 | The digest recommends nothing. | Nothing to throw away. |
+| U1 | O20 | Jumps of 2 km and 30 m/s are past any likely limit. The limit is a vessel-profile value. | Make a new fixture. |
+| U2 | O20 | 300 AIS targets in 10 s stands for an internet AIS feed. The threshold is OQ-CORE-3. | Make a new fixture. |
+| U3 | O20 | The radar device function and PGN follow the public canboat description, `[VERIFY]`. | Fix the fixture with the first capture. |
+| V1 | O21 | Index status comes only from linked files and pull requests. | Nothing to throw away. |
+| V2 | O21 | A test in an open `src/` pull request is "open", never "exists". | Nothing to throw away. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O19 | | | |
+| O20 | | | |
+| O21 | | | |
