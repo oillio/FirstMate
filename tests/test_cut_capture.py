@@ -91,6 +91,10 @@ class CutTests(unittest.TestCase):
         cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--out-dir", str(out)])
         m = json.loads((out / "real-capture-n.json").read_text())
         self.assertEqual(m["side_file"], "cap.txt")
+        self.assertIsNone(m["side_file_text"])  # not copied by default
+        out2 = self.out / "o2"
+        cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--out-dir", str(out2), "--include-side-file-text"])
+        m = json.loads((out2 / "real-capture-n.json").read_text())
         self.assertEqual(m["side_file_text"], "engines on, at anchor\n")
 
     def test_utc_times(self):
@@ -117,6 +121,62 @@ class CutTests(unittest.TestCase):
         self.assertIn("limit", err.getvalue())
         self.assertFalse((out / "real-capture-n.candump").exists())
         self.assertEqual(cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--allow-large", "--out-dir", str(out)]), 0)
+
+    def test_out_dir_required(self):
+        with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
+            cc.main([str(BASELINE), "--start", "0", "--end", "1", "--name", "n"])
+
+    def test_refuses_personal_data_inside_repo(self):
+        src = self.out / "cap.candump"
+        src.write_text("(100.000000) can0 09F80110#8093DC14007C28E8\n")  # PGN 129025 position
+        repo = self.out / "repo"
+        repo.mkdir()
+        old = cc.ROOT
+        cc.ROOT = repo
+        self.addCleanup(setattr, cc, "ROOT", old)
+        args = [str(src), "--start", "0", "--end", "1", "--name", "n", "--out-dir", str(repo / "eval")]
+        err = StringIO()
+        with redirect_stderr(err):
+            self.assertEqual(cc.main(args), 2)
+        self.assertIn("129025", err.getvalue())
+        self.assertFalse((repo / "eval").exists())
+        self.assertEqual(cc.main(args + ["--allow-personal-data"]), 0)
+        self.assertEqual(cc.main([str(src), "--start", "0", "--end", "1", "--name", "m", "--out-dir", str(self.out / "elsewhere")]), 0)
+
+    def test_split_fast_packet_counted(self):
+        # PGN 129029, source 5, one message of 3 frames (length 14), then a second message.
+        base = "(%d.000000) can0 19F80505#%s\n"
+        rows = [(100, "200E" + "00" * 6), (101, "21" + "00" * 7), (102, "22" + "00" * 7),
+                (103, "400E" + "00" * 6), (104, "41" + "00" * 7), (105, "42" + "00" * 7)]
+        src = self.out / "cap.candump"
+        src.write_text("".join(base % r for r in rows))
+        out = self.out / "o"
+        # window 101..104: starts mid-message (frames 1,2), then a message cut after frame 1
+        cc.main([str(src), "--start", "1", "--end", "4.5", "--name", "n", "--out-dir", str(out)])
+        m = json.loads((out / "real-capture-n.json").read_text())
+        self.assertEqual(m["split_messages"], {"at_start": 1, "at_end": 1})
+        self.assertIn("reassembly", m["edge_note"])
+        out2 = self.out / "o2"
+        cc.main([str(src), "--start", "0", "--end", "6", "--name", "n", "--out-dir", str(out2)])
+        m = json.loads((out2 / "real-capture-n.json").read_text())
+        self.assertEqual(m["split_messages"], {"at_start": 0, "at_end": 0})
+
+    def test_claim_contest_listed(self):
+        src = self.out / "cap.candump"
+        src.write_text(
+            "(100.000000) can0 18EEFF23#0100000000000000\n"
+            "(105.000000) can0 18EEFF23#0200000000000000\n"
+            "(110.000000) can0 0DF50B23#00B30400000000FF\n"
+        )
+        out = self.out / "o"
+        err = StringIO()
+        with redirect_stderr(err):
+            cc.main([str(src), "--start", "9", "--end", "11", "--name", "n", "--keep-claims", "--out-dir", str(out)])
+        m = json.loads((out / "real-capture-n.json").read_text())
+        self.assertEqual(len(m["claim_contests"]), 1)
+        self.assertEqual(m["claim_contests"][0]["source"], 0x23)
+        self.assertEqual(len(m["claim_contests"][0]["names"]), 2)
+        self.assertIn("0x23", err.getvalue())
 
     def test_errors(self):
         self.assertEqual(self.run_cut(start="20", end="10")[0], 2)  # end before start

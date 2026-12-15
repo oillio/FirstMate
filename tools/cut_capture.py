@@ -10,6 +10,21 @@ Window:
   times (ISO 8601, for example 2026-12-15T10:00:00Z). The window is
   START <= time < END. Both can be mixed.
 
+Personal data (hard rule 8, ADR-0011, issue 128):
+  A real capture holds the boat position, the own MMSI and name, and serial
+  numbers. There is no default output directory: --out-dir is required.
+  If --out-dir is inside this repository, the tool refuses a cut that holds a
+  position or identity PGN, unless you give --allow-personal-data. The tool
+  does not copy the side file text unless you give --include-side-file-text.
+
+Edge effects:
+  A cut at START or END can split a fast-packet message. The manifest has
+  "split_messages" (a count) and "edge_note". A replay of the cut can show
+  reassembly errors that are not in the real stream. A transport session
+  (ISO 11783 TP, NMEA 2000 ISO) can split in the same way, and the tool does not count it.
+  With --keep-claims, the manifest lists each address that more than one NAME
+  claimed before START ("claim_contests"). The cut shows only the newest claim.
+
 Assumptions (issue 120, record item O15):
   P1  --keep-claims copies the newest address claim (PGN 60928) of each source
       address from before the start. The copies keep their original time stamps.
@@ -18,7 +33,7 @@ Assumptions (issue 120, record item O15):
   P3  A cut keeps all frames in the window. No filter by PGN.
 
 Usage:
-  python3 tools/cut_capture.py CAPTURE --start 10 --end 20 --name harbour [--keep-claims]
+  python3 tools/cut_capture.py CAPTURE --start 10 --end 20 --name harbour --out-dir DIR [--keep-claims]
 """
 
 from __future__ import annotations
@@ -36,7 +51,23 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import capture_profile as cp  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_OUT_DIR = ROOT / "eval" / "fixtures"
+# Position and identity PGNs (CORE-DP / ADR-0011 hard rule 8): boat position, own AIS identity, product information.
+SENSITIVE_PGNS = {
+    129025: "position, rapid update",
+    129026: "COG and SOG, rapid update",
+    129029: "GNSS position data",
+    129038: "AIS class A position",
+    129039: "AIS class B position",
+    129794: "AIS class A static data (MMSI, name)",
+    129809: "AIS class B static data A (MMSI, name)",
+    129810: "AIS class B static data B (MMSI, call sign)",
+    126996: "product information (serial number)",
+}
+EDGE_NOTE = (
+    "The cut is frame by frame. A fast-packet or transport message that crosses the start or the end "
+    "of the window loses frames. A replay can show reassembly errors that are not in the real stream. "
+    "Do not read such an error as a fault."
+)
 MAX_BYTES = 1024 * 1024
 NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*$")
 
@@ -73,8 +104,54 @@ def read_frames(path: Path):
                 bad += 1
                 continue
             _, pgn, source = cp.split_id(int(m.group(3), 16))
-            frames.append((float(m.group(1)), pgn, source, raw.rstrip("\r\n")))
+            frames.append((float(m.group(1)), pgn, source, raw.rstrip("\r\n"), bytes.fromhex(m.group(4))))
     return frames, bad
+
+
+def split_messages(window) -> dict:
+    """Count fast-packet messages that the window edges split. Only PGNs in FAST_PACKET_PGNS."""
+    state = {}  # (pgn, source) -> [next_index, frames_left] of an open message, or None
+    started = set()
+    at_start = 0
+    for _, pgn, source, _, data in window:
+        if pgn not in cp.FAST_PACKET_PGNS or not data:
+            continue
+        key = (pgn, source)
+        index = data[0] & 0x1F
+        if index == 0 and len(data) > 1:
+            total = 1 + max(0, -(-(data[1] - 6) // 7))
+            state[key] = [1, total - 1] if total > 1 else None
+            started.add(key)
+        elif key in state and state[key] and state[key][0] == index:
+            state[key][0] += 1
+            state[key][1] -= 1
+            if state[key][1] <= 0:
+                state[key] = None
+        elif key not in started:
+            at_start += 1  # a continuation frame with no first frame: the start edge cut it
+            started.add(key)
+    at_end = sum(1 for v in state.values() if v)
+    return {"at_start": at_start, "at_end": at_end}
+
+
+def claim_contests(frames, start: float) -> list:
+    """Addresses that more than one NAME claimed before START."""
+    names = {}
+    for t, pgn, source, _, data in frames:
+        if t < start and pgn == cp.PGN_ADDRESS_CLAIM and len(data) == 8:
+            names.setdefault(source, [])
+            n = cp.name_hex(data)
+            if n not in names[source]:
+                names[source].append(n)
+    return [{"source": s, "names": n} for s, n in sorted(names.items()) if len(n) > 1]
+
+
+def inside_repo(path: Path) -> bool:
+    try:
+        path.resolve().relative_to(ROOT.resolve())
+    except ValueError:
+        return False
+    return True
 
 
 def sha256_file(path: Path) -> str:
@@ -99,7 +176,8 @@ def cut(frames, start: float, end: float, keep_claims: bool):
 
 
 def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims: bool,
-          allow_large: bool, out_dir: Path, force: bool = False) -> dict:
+          allow_large: bool, out_dir: Path, force: bool = False,
+          allow_personal_data: bool = False, include_side_file_text: bool = False) -> dict:
     if not NAME_RE.match(name):
         raise CutError("the name can use letters, digits, '-' and '_' only")
     if not capture.is_file():
@@ -116,6 +194,14 @@ def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims:
     if not window:
         raise CutError("no frames in the window")
 
+    found = {f[1] for f in window} & SENSITIVE_PGNS.keys()
+    if found and inside_repo(out_dir) and not allow_personal_data:
+        listing = ", ".join(f"{p} ({SENSITIVE_PGNS[p]})" for p in sorted(found))
+        raise CutError(
+            "the output directory is inside this public repository and the cut holds position or identity PGNs: "
+            f"{listing}. Write the cut to the private vessel repository, or use --allow-personal-data"
+        )
+
     text = "".join(f[3] + "\n" for f in claims + window)
     size = len(text.encode("utf-8"))
     if size > MAX_BYTES and not allow_large:
@@ -127,7 +213,10 @@ def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims:
         raise CutError(f"{fixture.name} or its manifest exists. Use --force to replace them")
 
     side = capture.with_suffix(".txt")
-    side_text = side.read_text(encoding="utf-8") if side.is_file() and side != capture else None
+    has_side = side.is_file() and side != capture
+    side_text = side.read_text(encoding="utf-8") if has_side and include_side_file_text else None
+    contests = claim_contests(frames, start) if keep_claims else []
+    split = split_messages(window)
 
     manifest = {
         "name": f"real-capture-{name}",
@@ -141,8 +230,12 @@ def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims:
         "frame_count": len(window),
         "keep_claims": keep_claims,
         "copied_claims": [{"time": c[0], "source": c[2], "line": c[3]} for c in claims],
-        "side_file": side.name if side_text is not None else None,
+        "side_file": side.name if has_side else None,
         "side_file_text": side_text,
+        "claim_contests": contests,
+        "split_messages": split,
+        "edge_note": EDGE_NOTE,
+        "sensitive_pgns": sorted(found),
         "skipped_lines": bad,
         "fault": "",
         "expected_detection": "",
@@ -164,12 +257,15 @@ def main(argv=None) -> int:
     ap.add_argument("--name", required=True, help="fixture name; the file is real-capture-<name>.candump")
     ap.add_argument("--keep-claims", action="store_true", help="copy the newest address claim of each source from before the start")
     ap.add_argument("--allow-large", action="store_true", help="allow a cut over 1 MiB")
-    ap.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="default: eval/fixtures")
+    ap.add_argument("--out-dir", type=Path, required=True, help="output directory (no default; real captures hold personal data)")
+    ap.add_argument("--allow-personal-data", action="store_true", help="allow position or identity PGNs in a cut inside this public repository")
+    ap.add_argument("--include-side-file-text", action="store_true", help="copy the text of the side file into the manifest")
     ap.add_argument("--force", action="store_true", help="replace existing output files")
     args = ap.parse_args(argv)
     try:
         m = build(args.capture, args.start, args.end, args.name, args.keep_claims,
-                  args.allow_large, args.out_dir, args.force)
+                  args.allow_large, args.out_dir, args.force,
+                  args.allow_personal_data, args.include_side_file_text)
     except CutError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -177,6 +273,12 @@ def main(argv=None) -> int:
     print(f"wrote {m['_files'][1]}")
     if m["skipped_lines"]:
         print(f"warning: {m['skipped_lines']} lines did not parse and are not in the cut", file=sys.stderr)
+    if m["claim_contests"]:
+        print("warning: more than one NAME claimed these addresses before the start; the cut shows the newest claim only: "
+              + ", ".join(f"0x{c['source']:02X}" for c in m["claim_contests"]), file=sys.stderr)
+    sp = m["split_messages"]
+    if sp["at_start"] or sp["at_end"]:
+        print(f"warning: the edges split fast-packet messages (start {sp['at_start']}, end {sp['at_end']})", file=sys.stderr)
     print("Fill in fault, expected_detection and requirements in the manifest.")
     return 0
 

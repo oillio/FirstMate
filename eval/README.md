@@ -15,11 +15,15 @@ Recorded bus data is the main test input (CORE-REC-02). The raw files stay outsi
 
 `tools/cut_capture.py` cuts a small fixture from a real `candump -l` recording (CORE-REC-02, ADR-0007). The raw file stays outside git. Run:
 
-`python3 tools/cut_capture.py CAPTURE --start 10 --end 20 --name harbour [--keep-claims]`
+`python3 tools/cut_capture.py CAPTURE --start 10 --end 20 --name harbour --out-dir DIR [--keep-claims]`
 
+- `--out-dir` is required. There is no default. A real capture holds the boat position, the own MMSI and name, and serial numbers (hard rule 8, ADR-0011). Write real cuts to the private vessel repository, not here (issue 128 decides the policy).
+- If `--out-dir` is inside this repository, the tool refuses a cut with a position or identity PGN (129025, 129026, 129029, 129038, 129039, 129794, 129809, 129810, 126996). It prints the PGNs. `--allow-personal-data` overrides this. Do not use it for a public commit.
 - `--start` and `--end` are seconds from the first frame, or UTC times (ISO 8601). The window is START <= time < END.
-- The tool writes `eval/fixtures/real-capture-<name>.candump` and `.json`. The manifest has `"synthetic": false`, the source file name, the SHA-256 of the source, the first and last frame times, the frame count, and the text of the side file (`<capture>.txt`) if it exists.
+- The tool writes `real-capture-<name>.candump` and `.json`. The manifest has `"synthetic": false`, the source file name, the SHA-256 of the source, the first and last frame times, the frame count, and the name of the side file (`<capture>.txt`) if it exists.
+- The manifest does not hold the side file text unless you give `--include-side-file-text`.
 - The manifest has empty `fault`, `expected_detection`, and `requirements` keys. A person fills them in.
-- `--keep-claims` copies the newest address claim (PGN 60928) of each source address from before the start, to the top of the cut. The copies keep their time stamps. The manifest lists them.
+- `--keep-claims` copies the newest address claim (PGN 60928) of each source address from before the start, to the top of the cut. The copies keep their time stamps. The manifest lists them. If more than one NAME claimed an address before the start, the manifest lists it in `claim_contests` and the tool prints a warning. The cut shows only the newest claim, so it hides that contest.
+- A cut at the start or the end can split a fast-packet message. A replay can then show reassembly errors that are not in the real stream. The manifest has `edge_note` and `split_messages` (a count of fast-packet messages split at each edge). The tool does not count split transport sessions. Do not read such an error as a fault.
 - The tool refuses a cut over 1 MiB. `--allow-large` overrides this. Raw files stay outside git.
 - The tool keeps all frames in the window. It does not filter by PGN. It refuses to replace existing files unless you give `--force`.
