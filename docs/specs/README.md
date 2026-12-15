@@ -6,7 +6,7 @@ Status: the format is a candidate. The first specification (CORE) tests the form
 
 | Subsystem | File | Tier (candidate) | Status |
 |---|---|---|---|
-| CORE | core.md | R | Not started (roadmap week 3) |
+| CORE | [core.md](core.md) | R | Draft |
 | Anchor watch (AW) | aw.md | R | Not started |
 | Hazard lookout (HL) | hl.md | R | Not started |
 | Maintenance tracker (MT) | mt.md | M | Not started |
