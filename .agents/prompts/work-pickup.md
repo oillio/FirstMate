@@ -51,10 +51,10 @@ Look for items that nobody takes (rule 11), with any `agent:` label: `ready` wit
 
 ## 5. Take the next item
 
-Note the start time of the run. Keep a list of the items that you took in this run, with the state of each one when you left it (last commit, last comment, labels, check result).
+Run `date -u` at the start of the run, and note the start time. Keep a list of the items that you took in this run, with the state of each one when you left it (last commit, last comment, labels, check result).
 
-1. If the run is 90 minutes old, stop. Do not start a new item. Runs of different agents are 2 hours apart, so this limit stops two runs from overlapping.
-2. Make lists A and B again. Do this at the start of the run and after each item. Drop each item that you took in this run, unless something new happened on it since you left it (see `AGENTS.md` section 6, rule 10). This stops a stuck item from looping.
+1. Run `date -u`. If the run is 75 minutes old or more, do not start a new item: go to section 7 and stop. The Claude Sonnet and Opus pickup runs start at least 2 hours apart. This limit stops them from overlapping and racing on claims.
+2. Make lists A and B again. Do this at the start of the run and after each item. Drop each item that you took in this run, unless something new happened on it since you left it (see `AGENTS.md` section 6, rule 10). New means any change except your own commits, comments, and label changes. A check result always counts as new. This stops a stuck item from looping. Also drop each review or final-review item that you wrote, committed to, or asked a review for in this run. A review needs a new run.
 3. If both lists are empty, go to section 7 and stop.
 4. Take one item. Order: list A before list B. In list A: A3, then A2, then A4, then A5, then A1, then A6, the oldest first in each kind. In list B: the oldest pull request, then the oldest issue.
 5. Claim it (rule 1), or comment `Resumed:` for list A. Then read the comments again. If an earlier claim or `Resumed:` comment of another session is there, comment `Backed off`. If you backed off, drop the item and go to step 2. Do this at most once for each item.
@@ -68,6 +68,7 @@ Read the role file that the `role:` label names, in `.agents/roles/`. Do the wor
 - A final review (`final-review` label): follow `.agents/roles/coordinator.md`. Rule 4 applies. Post a comment that starts `Final review: Coordinator, <exact model ID>`. Then hand back (rule 6).
 - An issue: work on a branch and open a pull request, as `AGENTS.md` section 5 says. Ask for a review with rule 5.
 - After a fix for a review finding: answer each finding in the pull request. Then ask for the next round with rule 5.
+- Run `date -u` before each step. When the run is 90 minutes old, stop the work, push the branch, and release the item (section 7), also in the middle of an item.
 - When the item is done or released, go back to section 5 for the next item. Do not stop after one item.
 
 ## 7. End the run
