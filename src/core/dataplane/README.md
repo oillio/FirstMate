@@ -16,7 +16,7 @@ Status: draft. Needs the skipper's review before merge (AGENTS.md hard rule 9).
 | Plausibility range | `src/limits.rs`, `src/measurement.rs` | CORE-DP-09 |
 | Maximum age, monotonic clock | `src/limits.rs`, `src/clock.rs` | CORE-DP-10, CORE-DP-18 |
 
-Values decoded: water depth (PGN 128267), apparent wind speed (130306), speed over ground (129026), position (129025: latitude and longitude, degrees, west and south negative), vessel heading (127250: degrees, true or magnetic, no conversion between them).
+Values decoded: water depth (PGN 128267), apparent wind speed (130306), speed over ground (129026), position (129025: latitude and longitude, degrees, west and south negative; both or neither: if one is bad the frame gives no position. A consumer pairs a latitude and a longitude only with the same source, PGN and `receive_mono`), vessel heading (127250: degrees, true or magnetic, no conversion between them).
 
 ## Run
 

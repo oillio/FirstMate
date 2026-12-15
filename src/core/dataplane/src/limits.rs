@@ -15,8 +15,13 @@ pub enum Quantity {
     /// Speed over ground, metres per second (PGN 129026).
     SpeedOverGround,
     /// Latitude, degrees, north positive (PGN 129025).
+    ///
+    /// Pairing rule: use a latitude and a longitude together only when they have the
+    /// same source, the same PGN and the same `receive_mono`. Never pair values of two
+    /// frames or two sources. The pipeline gives both values of a frame, or neither.
     Latitude,
     /// Longitude, degrees, east positive. West is negative (PGN 129025).
+    /// The pairing rule of [`Quantity::Latitude`] applies.
     Longitude,
     /// Vessel heading, degrees, reference true (PGN 127250).
     HeadingTrue,

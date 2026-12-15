@@ -42,8 +42,16 @@ pub enum RejectReason {
     UnclaimedSource,
     /// The skipper blocked the source (CORE-DP-03).
     BlockedSource(IsoName),
-    /// The sensor sent "not available", "out of range" or "reserved".
+    /// The sensor sent "not available" or "reserved".
     NoValue,
+    /// The sensor sent a value outside the range of the field ("out of range"
+    /// at decode). This is garbage, not a missing fix. It is counted in
+    /// [`Stats::out_of_range`], also for depth, wind and speed.
+    OutOfRange,
+    /// The message has two values that belong together (a position). The other
+    /// value of the same message is not usable. This value is rejected too, so
+    /// that no consumer gets half a position.
+    PairedValueInvalid,
     /// A device sent "cannot claim" (source address 254, or 255). It lost its identity.
     CannotClaim,
     /// A second device claimed a held address. The address is contested.
@@ -91,7 +99,7 @@ pub struct Stats {
     pub unmapped: u64,
     /// Values rejected (see [`RejectReason`]).
     pub rejected: u64,
-    /// Values flagged out of range.
+    /// Values out of range: flagged by the data plane, or sent as "out of range" by the sensor.
     pub out_of_range: u64,
 }
 
@@ -232,7 +240,10 @@ impl Pipeline {
                     Some(FieldValue::Lookup { value, .. }) => Some(*value),
                     _ => None,
                 };
-                let heading = number(d, &vessel_heading::HEADING).map(f64::to_degrees);
+                let heading = match number(d, &vessel_heading::HEADING) {
+                    Num::Value(r) => Num::Value(r.to_degrees()),
+                    other => other,
+                };
                 match reference {
                     Some(DIR_REF_TRUE) => vec![Extract::Number(Quantity::HeadingTrue, heading)],
                     Some(DIR_REF_MAGNETIC) => {
@@ -248,6 +259,7 @@ impl Pipeline {
             self.stats.unmapped += 1;
             return Vec::new();
         }
+        let pair = d.pgn == PGN_POSITION_RAPID;
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
         let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
@@ -260,30 +272,63 @@ impl Pipeline {
                 return vec![self.reject(d, reason)];
             }
         };
-        let mut events = Vec::new();
+        // Decide each item. Then apply the pairing rule.
+        let mut decided: Vec<(Quantity, Decided)> = Vec::new();
         for item in extracted {
-            let (quantity, value) = match item {
-                Extract::Number(q, Some(v)) => (q, v),
-                Extract::Number(_, None) | Extract::NoValue => {
-                    events.push(self.reject(d, RejectReason::NoValue));
-                    continue;
+            match item {
+                Extract::NoValue => {
+                    // The heading reference gave no usable heading. No kind to name.
+                    return vec![self.reject(d, RejectReason::NoValue)];
                 }
-            };
-            let mut quality = QualityFlags::NONE;
-            if !self.limits.get(quantity).is_plausible(value) {
-                quality = quality.with(QualityFlags::OUT_OF_RANGE);
-                self.stats.out_of_range += 1;
+                Extract::Number(q, Num::Absent) => decided.push((q, Err(RejectReason::NoValue))),
+                Extract::Number(q, Num::OutOfRange) => {
+                    decided.push((q, Err(RejectReason::OutOfRange)));
+                }
+                Extract::Number(q, Num::Value(v)) => {
+                    if self.limits.get(q).is_plausible(v) {
+                        decided.push((q, Ok((v, QualityFlags::NONE))));
+                    } else if pair {
+                        decided.push((q, Err(RejectReason::OutOfRange)));
+                    } else {
+                        decided.push((q, Ok((v, QualityFlags::OUT_OF_RANGE))));
+                    }
+                }
             }
-            let provenance = Provenance {
-                source,
-                pgn: d.pgn,
-                sensor_time: None,
-                receive_wall_us: wall_us,
-                receive_mono: mono,
-                origin: self.origin,
-                quality,
-            };
-            events.push(Event::Value(Measurement::new(quantity, value, provenance)));
+        }
+        // A position is two values of one message. If one is bad, the frame is
+        // corrupt and neither value is evidence of a position. Reject both.
+        if pair && decided.iter().any(|(_, r)| r.is_err()) {
+            for (_, r) in &mut decided {
+                if r.is_ok() {
+                    *r = Err(RejectReason::PairedValueInvalid);
+                }
+            }
+        }
+        let mut events = Vec::new();
+        for (quantity, result) in decided {
+            match result {
+                Err(reason) => {
+                    if reason == RejectReason::OutOfRange {
+                        self.stats.out_of_range += 1;
+                    }
+                    events.push(self.reject(d, reason));
+                }
+                Ok((value, quality)) => {
+                    if quality.contains(QualityFlags::OUT_OF_RANGE) {
+                        self.stats.out_of_range += 1;
+                    }
+                    let provenance = Provenance {
+                        source,
+                        pgn: d.pgn,
+                        sensor_time: None,
+                        receive_wall_us: wall_us,
+                        receive_mono: mono,
+                        origin: self.origin,
+                        quality,
+                    };
+                    events.push(Event::Value(Measurement::new(quantity, value, provenance)));
+                }
+            }
         }
         events
     }
@@ -319,16 +364,30 @@ impl Pipeline {
 
 /// What a PGN gives before the identity check.
 enum Extract {
-    /// A kind with its number. `None`: the field was "not available", "out of range" or "reserved".
-    Number(Quantity, Option<f64>),
+    /// A kind with its number, or the reason that it has none.
+    Number(Quantity, Num),
     /// The message says that it has no value.
     NoValue,
 }
 
-/// A field as a finite number. `None` for a sentinel or another kind of value.
-fn number(d: &DecodedPgn, id: &canboat::FieldId) -> Option<f64> {
+/// A value with its flags, or the reason that it is rejected.
+type Decided = Result<(f64, QualityFlags), RejectReason>;
+
+/// A decoded number field.
+#[derive(Clone, Copy)]
+enum Num {
+    Value(f64),
+    /// "Not available", "reserved", or another kind of field.
+    Absent,
+    /// The sensor sent "out of range", or the value is outside the range of the field.
+    OutOfRange,
+}
+
+/// A field as a finite number.
+fn number(d: &DecodedPgn, id: &canboat::FieldId) -> Num {
     match d.field(*id).map(|f| &f.value) {
-        Some(FieldValue::Number(v)) | Some(FieldValue::Float(v)) => Some(*v),
-        _ => None,
+        Some(FieldValue::Number(v)) | Some(FieldValue::Float(v)) if v.is_finite() => Num::Value(*v),
+        Some(FieldValue::OutOfRange { .. }) => Num::OutOfRange,
+        _ => Num::Absent,
     }
 }

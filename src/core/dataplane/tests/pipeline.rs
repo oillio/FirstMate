@@ -636,11 +636,19 @@ fn western_longitude_fixture_decodes_with_the_right_signs() {
     assert!(lon.iter().all(|v| *v < 0.0), "longitude is west: {lon:?}");
 }
 
+fn reasons(ev: &[(MonoNanos, Event)]) -> Vec<RejectReason> {
+    ev.iter()
+        .filter_map(|(_, e)| match e {
+            Event::Rejected(r) => Some(r.reason.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
 #[test]
-fn latitude_over_90_gives_no_value_dp09() {
+fn latitude_over_90_rejects_both_values_of_the_frame_dp09() {
     // Raw latitude 91.0 degrees (910000000 x 1e-7), longitude 10.0 degrees.
-    // canboat checks the physical range of the field and gives no number for latitude.
-    // The data plane counts the reject. The skipper sees it. No value reaches a consumer.
+    // canboat gives "out of range" for latitude. The valid longitude of the same frame is not a position.
     let mut data = 910_000_000i32.to_le_bytes().to_vec();
     data.extend(100_000_000i32.to_le_bytes());
     let log = [
@@ -649,16 +657,48 @@ fn latitude_over_90_gives_no_value_dp09() {
     ]
     .join("\n");
     let (p, ev) = run(Origin::Replay, &log);
-    let vals = values(&ev);
-    assert_eq!(vals.len(), 1, "only the valid longitude is a value");
-    assert_eq!(vals[0].quantity(), Quantity::Longitude);
-    assert_eq!(p.stats().rejected, 1);
-    assert!(ev.iter().any(|(_, e)| matches!(e, Event::Rejected(r) if r.pgn == 129025 && r.reason == RejectReason::NoValue)));
+    assert!(values(&ev).is_empty(), "no half position");
+    assert_eq!(
+        reasons(&ev),
+        vec![RejectReason::OutOfRange, RejectReason::PairedValueInvalid]
+    );
+    assert_eq!(p.stats().rejected, 2);
+    assert_eq!(p.stats().out_of_range, 1);
 }
 
 #[test]
-fn position_not_available_gives_no_value() {
-    // Latitude not available (0x7FFFFFFF), longitude valid: one reject, one value.
+fn bad_longitude_also_rejects_the_good_latitude() {
+    // Longitude 200.0 degrees is out of range. Latitude 10.0 is fine.
+    let mut data = 100_000_000i32.to_le_bytes().to_vec();
+    data.extend(2_000_000_000i32.to_le_bytes());
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        raw_line(T0 + 1, 0x10, 129025, &data),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(
+        reasons(&ev),
+        vec![RejectReason::PairedValueInvalid, RejectReason::OutOfRange]
+    );
+}
+
+#[test]
+fn out_of_range_fixture_frame_gives_no_longitude() {
+    // The frame at 32.5 s of the out-of-range fixture: latitude 100.0000001, longitude 0.
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        "(1700000000.000100) can0 09F80110#01CA9A3B00000000".to_string(),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+}
+
+#[test]
+fn position_not_available_rejects_both_values() {
+    // Latitude not available (0x7FFFFFFF), longitude valid: no half position.
     let mut data = 0x7FFF_FFFFi32.to_le_bytes().to_vec();
     data.extend((-400_000_000i32).to_le_bytes());
     let log = [
@@ -666,16 +706,27 @@ fn position_not_available_gives_no_value() {
         raw_line(T0 + 1, 0x10, 129025, &data),
     ]
     .join("\n");
-    let (_, ev) = run(Origin::Replay, &log);
-    let vals = values(&ev);
-    assert_eq!(vals.len(), 1);
-    assert_eq!(vals[0].quantity(), Quantity::Longitude);
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
     assert_eq!(
-        ev.iter()
-            .filter(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::NoValue))
-            .count(),
-        1
+        reasons(&ev),
+        vec![RejectReason::NoValue, RejectReason::PairedValueInvalid]
     );
+    assert_eq!(p.stats().out_of_range, 0, "not available is not garbage");
+}
+
+#[test]
+fn out_of_range_depth_has_its_own_reason_and_count() {
+    // Depth raw 0xFFFFFFFE is the "out of range" code, not "not available".
+    let log = [
+        address_claim_line(T0, 0x23, 7),
+        "(1700000000.000100) can0 09F50B23#00FEFFFFFF000000".to_string(),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(reasons(&ev), vec![RejectReason::OutOfRange]);
+    assert_eq!(p.stats().out_of_range, 1);
 }
 
 #[test]
@@ -760,9 +811,8 @@ fn heading_not_available_field_gives_no_value() {
 }
 
 #[test]
-fn heading_over_a_full_circle_gives_no_value_dp09() {
+fn heading_over_a_full_circle_is_out_of_range_dp09() {
     // Raw 63000 x 0.0001 rad = 6.3 rad = 360.9 degrees. Not a heading.
-    // canboat checks the range of the field (0 to 2 pi) and gives no number.
     let log = [
         address_claim_line(T0, 0x11, 6),
         heading_raw_line(T0 + 1, 0x11, 63_000, 0),
@@ -770,7 +820,8 @@ fn heading_over_a_full_circle_gives_no_value_dp09() {
     .join("\n");
     let (p, ev) = run(Origin::Replay, &log);
     assert!(values(&ev).is_empty());
-    assert_eq!(p.stats().rejected, 1);
+    assert_eq!(reasons(&ev), vec![RejectReason::OutOfRange]);
+    assert_eq!(p.stats().out_of_range, 1);
 }
 
 #[test]
