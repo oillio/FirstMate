@@ -67,8 +67,8 @@ SEND = [
 LIBRARY = [
     (
         "can library",
-        r"^\s*(?:import\s+can\b|from\s+can\b|(?:pub\s+)?(?:use|extern\s+crate)\s+(?:socketcan|embedded_can|canboat)\b)"
-        r"|^\s*(?:socketcan|embedded[-_]can|canboat)(?:\.\w+)?\s*="
+        r"^\s*(?:import\s+can\b|from\s+can\b|(?:#\[[^\]]*\]\s*)*(?:pub(?:\([^)]*\))?\s+)?(?:use|extern\s+crate)\s+(?:::)?(?:socketcan|embedded_can|canboat)\b)"
+        r"|^\s*(?:[\w-]+\.)*(?:socketcan|embedded[-_]can|canboat)(?:\.\w+)?\s*="
         r"|^\s*\[(?:[\w-]+\.)*(?:socketcan|embedded[-_]can|canboat)\]"
         r"|\b(?:socketcan|embedded_can|canboat)::|canboatjs|@canboat/|[\"']socketcan[\"']"
         r"|^\s*(?:import|from)\s+nmea2000\b|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
