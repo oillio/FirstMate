@@ -6,6 +6,12 @@ Goal: turn the week 1 captures into answers. Each step has an input, a command, 
 
 This list does not add a requirement. Each answer goes to an existing question or issue. Do not change a limit, a range, or a maximum age from this list. The skipper sets those (OQ-CORE-4).
 
+## Where the answers go
+
+An answer about the equipment of one boat is a vessel fact. It goes in the private vessel profile repository (`firstmate-vessel-<boat>`), never in this repository (hard rule 8, ADR-0011). This applies to makes, models, versions, device NAMEs, source addresses, antenna positions, and the PGN list of the bus.
+
+This repository gets only the generic result. Examples: "a device sent its address claim once", "the rule gives a sensible max age for each pair", "the decoder needs a proprietary PGN". Put it in an issue here, and link the answer in the vessel profile. Do not copy the vessel facts into the issue.
+
 ## Inputs
 
 | Capture | Boat state | Source |
@@ -35,7 +41,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   - A device with 2 claims or more has a median interval. Write the interval.
   - A device with 1 claim sent it once. A replay of a file that starts later cannot identify this device until it claims again.
   - A NAME that changes for one source address. Write it down. It can be two devices that share an address.
-- Answer goes to: a comment on #90, with the table. Say the capture name and the clock error. Do not close #90. The skipper answers it.
+- Answer goes to: the full table (NAME, source address, claims, interval) goes in the vessel profile. A comment on #90 gets only the generic result: how many devices repeat their claim, the range of intervals, and how many sent one claim only. Do not post NAMEs or device names on #90. Say the capture name and the clock error. Do not close #90. The skipper answers it.
 - Note: a claim sent before the capture started is not in the file. One capture cannot show "never repeats". Use all three captures, and the 24-hour recording if it exists.
 
 ## Step 2: OQ-CS-9, nominal interval of each PGN
@@ -47,7 +53,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   - The p95 and max interval. A p95 far above the median means the sender is irregular.
   - The column "Candidate max age". The rule is three times the median, minimum 2 s. It is a candidate, [VERIFY].
   - Pairs that change between captures. For example, a PGN that is faster with engines running.
-- Answer goes to: a comment on the issue for OQ-CS-9, or the open question in `docs/specs/core.md`. Give one table, one row for each pair, with the median, the p95, and the candidate. Say if the rule gives a sensible number for each pair. Do not write the candidates into `limits.rs` or any limit table.
+- Answer goes to: the table (one row for each pair, with the median, the p95, and the candidate) goes in the vessel profile. A comment on the issue for OQ-CS-9 gets the generic result: one row for each PGN, with no source address and no device name, and whether the rule gives a sensible number for each. Do not write the candidates into `limits.rs` or any limit table.
 
 ## Step 3: Q-03, engine data on the bus
 
@@ -61,7 +67,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   [VERIFY] These numbers come from the NMEA 2000 database that canboat uses. Check each one in the canboat PGN list before you write the answer.
 - Look for: a PGN that is in Q08-B and not in Q08-A, or one that runs faster. Write the source address of each. Use the NAME of that source (step 1) to name the device.
 - Engine hours: the table shows only that PGN 127489 is present. It does not show the value. Read the value with the decoder (step 4) or from the engine panel, and say which one you used.
-- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-03. Write the PGN list, the source, the capture name, and the date.
+- Answer goes to: the vessel profile, under Q-03. Write the PGN list, the source, the capture name, and the date.
 
 ## Step 4: Q-09, which messages decode, which are proprietary
 
@@ -81,7 +87,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   - Raymarine proprietary PGNs. ADR-0006 names PGN 65288 as the Raymarine alarm message.
   - A non-zero `reassembly_errors`. Look for a fast-packet PGN that the profile tool does not know (J2).
   - A non-zero `decode_errors`. Keep the capture and open an issue.
-- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-09. Write two lists: decodes, and does not decode. Add the counters of each capture.
+- Answer goes to: the vessel profile, under Q-09. Write two lists: decodes, and does not decode. Add the counters of each capture. If the decoder needs a PGN that it does not decode, open an issue here with the PGN number only.
 - A PGN list gives no meaning to a proprietary PGN. Do not guess what it carries.
 
 ## Step 5: Q-10, does the Axiom send radar target data on the bus?
@@ -94,7 +100,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
   - The PGNs that canboat lists for AIS targets (129038 to 129041, 129793, 129794, 129809, 129810). A radar target that the Axiom shows as an AIS-like target can use them. [VERIFY]
   - Proprietary PGNs (step 4) from the Axiom or the radar.
 - Make sure the radar was on and had targets in view during the capture. If not, the answer is "not seen in this capture". It is not "no".
-- Answer goes to: `docs/aboard/equipment.md`, under the heading Q-10. Say "seen", "not seen in this capture", or "unknown proprietary traffic". Name the capture and say whether the radar had targets.
+- Answer goes to: the vessel profile, under Q-10. Say "seen", "not seen in this capture", or "unknown proprietary traffic". Name the capture and say whether the radar had targets.
 - Do not write the answer as a decision for the hazard lookout. That is a later decision.
 
 ## Step 6: Q-11, which alert PGNs does the Axiom show and sound
@@ -102,7 +108,7 @@ Each capture is a `candump -l` file with a side file (`.txt`, RUNBOOK part 8.2).
 This step does not use a capture. A capture of quiet instruments holds no alert.
 
 - The answer needs the test aboard that ADR-0002 describes: make the Axiom show and sound an alert, and record the bus at the same time.
-- Until that test is done, write "not answered, needs the ADR-0002 test aboard" under Q-11. [ABOARD]
+- Until that test is done, write "not answered, needs the ADR-0002 test aboard" under Q-11 in the vessel profile. [ABOARD]
 - After that test, use steps 0 and 4 on the new capture.
 
 ## Step 7: fixtures from the captures
