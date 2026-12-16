@@ -11,7 +11,10 @@
   ],
   "transmit_files": [],
   "receive_only_files": [
+    "Cargo.toml",
+    "src/core/dataplane/Cargo.toml",
     "src/core/dataplane/src/candump.rs",
-    "src/core/dataplane/src/pipeline.rs"
+    "src/core/dataplane/src/pipeline.rs",
+    "src/core/dataplane/tests/pipeline.rs"
   ]
 }

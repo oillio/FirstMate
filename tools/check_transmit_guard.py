@@ -55,7 +55,7 @@ SEND = [
     ("bus send_periodic", r"\.send_periodic\s*\(|\.send_all\s*\("),
     (
         "send on a bus, socket, or port object",
-        r"(?:\w*(?:bus|sock|serial|gateway|tty)\w*|(?<![A-Za-z])(?:can|gw|ser)\w*)\s*\.\s*(?:send|write|transmit)\w*\s*\(",
+        r"(?:\w*(?:bus|sock|serial|gateway|tty)\w*|(?<![A-Za-z])(?:can|gw|ser|port)\w*)\s*\.\s*(?:send|write|transmit)\w*\s*\(",
     ),
     ("datagram send", r"\bsendto\s*\(|\.send_to\s*\("),
     ("signalk or canboat send", r"\bsendPGN\b|\bsendPgn\b|nmea2000JsonOut|nmea2000out\b|\bnmea2000Out\b|emit\(\s*['\"]nmea2000"),
@@ -68,7 +68,7 @@ LIBRARY = [
     (
         "can library",
         r"^\s*(?:import\s+can\b|from\s+can\b|use\s+(?:socketcan|embedded_can)\b|extern\s+crate\s+(?:socketcan|embedded_can))"
-        r"|^\s*(?:socketcan|embedded[-_]can)\s*=|\b(?:socketcan|embedded_can)::|canboatjs|@canboat/|[\"']socketcan[\"']"
+        r"|^\s*(?:socketcan|embedded[-_]can)\s*=|\b(?:socketcan|embedded_can|canboat)::|^\s*use\s+canboat\b|^\s*canboat(?:\.workspace)?\s*=|canboatjs|@canboat/|[\"']socketcan[\"']"
         r"|^\s*(?:import|from)\s+nmea2000\b|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
     ),
     ("can frame constructor", r"\bCan(?:Data|Fd|Remote|Error)?Frame\b|\bcan\.Message\b|\bMessage\s*\(\s*arbitration_id"),

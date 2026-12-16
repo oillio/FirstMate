@@ -76,6 +76,12 @@ MUST_FAIL = {
     "python numeric socket": ("src/a.py", "s = socket.socket(29, 3, 1)\ns.send(frame)\n"),
     "rust numeric socket": ("src/a.rs", "let s = libc::socket(29, libc::SOCK_RAW, 1);\n"),
     "python nmea2000 package": ("src/a.py", "from nmea2000 import Message\n"),
+    "rust canboat use": ("src/tx.rs", "use canboat::{Database, EncodeValue, Frame};\n"),
+    "rust canboat path": ("src/tx.rs", "let db = canboat::Database::new();\n"),
+    "cargo canboat dependency": ("Cargo.toml", 'canboat = { version = "=10.0.0", features = ["decode"] }\n'),
+    "cargo canboat workspace": ("crates/x/Cargo.toml", "canboat.workspace = true\n"),
+    "rust port write_all": ("src/tx.rs", "port.write_all(&[0])?;\n"),
+    "rust serial_port write": ("src/tx.rs", "self.port.write(&b)?;\n"),
     "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
     "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
     "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
@@ -119,6 +125,8 @@ class TransmitGuardTests(unittest.TestCase):
         self.assertEqual(
             g.scan(make_repo({"src/a.rs": prose, "eval/x.json": '{"fault": "' + prose.strip() + '"}'})), []
         )
+        prose = "// canboat names the PGN fields. See the canboat project. report.write(x)\n"
+        self.assertEqual(g.scan(make_repo({"src/lib.rs": prose, "tools/g.py": "# canboat database\n"})), [])
         text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
         self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
 
