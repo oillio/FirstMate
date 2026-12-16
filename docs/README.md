@@ -19,7 +19,6 @@ The repository is the single source of truth for this project ([ADR-0003](decisi
 |---|---|
 | [specs/core.md](specs/core.md) | The draft CORE Agent Specification |
 | [specs/core-test-plan.md](specs/core-test-plan.md) | CORE test plan: one row for each acceptance criterion, fixtures, seeded defects, tests that exist |
-| [aboard/day-one-checklist.md](aboard/day-one-checklist.md) | Checklist for the first day aboard |
 | [aboard/week1-capture-analysis.md](aboard/week1-capture-analysis.md) | Steps that turn the week 1 captures into answers. DRAFT. |
 | [process/offline-work-2026-12-15.md](process/offline-work-2026-12-15.md) | Record of the offline work: items, assumptions, results |
 | [requirements/audit-2026-12-15.md](requirements/audit-2026-12-15.md) | Requirements audit of 15 Dec 2026 (FR-CHART and the design inputs of section 5) |
@@ -38,8 +37,11 @@ The equipment answers for week 1 are not in this repository. They moved to the p
 
 ### Open pull requests (not on `main`, 16 Dec 2026)
 
+The `src/` test pull requests (#80, #96, #97, #100, #108) are in [specs/core-test-plan.md](specs/core-test-plan.md) section 8.
+
 | Pull request | Content |
 |---|---|
+| [#115](https://github.com/oillio/FirstMate/pull/115) | Batch 3 of the offline work record (`process/offline-work-2026-12-15.md`) |
 | [#134](https://github.com/oillio/FirstMate/pull/134) | Fixtures `gnss-jump`, `ais-flood`, `radar-standby` |
 | [#135](https://github.com/oillio/FirstMate/pull/135) | Decision digest for the skipper (`docs/research/decision-digest-2026-12-15.md`) |
 
