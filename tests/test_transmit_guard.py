@@ -166,7 +166,27 @@ class TransmitGuardTests(unittest.TestCase):
         ok = make_repo({"src/rx.py": "import can\nmsg = bus.recv()\n"}, receive=["src/rx.py"])
         self.assertEqual(g.scan(ok), [])
         bad = make_repo({"src/rx.py": "import can\nbus.send(m)\n"}, receive=["src/rx.py"])
-        self.assertEqual(len(g.scan(bad)), 1)
+        self.assertGreaterEqual(len(g.scan(bad)), 1)
+
+    def test_receive_only_file_may_not_call_any_send_or_write_method(self):
+        for text in (
+            "(port).write_all(&[0]).ok();\n",
+            "(&mut *port).write_all(&[0]);\n",
+            "{port}.write_all(&[0]);\n",
+            "port/*c*/.write(frame)\n",
+            "port?.write(frame)\n",
+            "x\n  .send(m)\n",
+            "print((bus # hide\n.send(1)))\n",
+            'write!(out, "x")?;\n',
+            'writeln!(port, "x")?;\n',
+        ):
+            name = "src/rx.rs" if "!" in text or "port" in text else "src/rx.py"
+            root = make_repo({name: "use canboat::Frame;\n" + text}, receive=[name])
+            self.assertGreaterEqual(len(g.scan(root)), 1, text)
+
+    def test_receive_only_file_may_display_and_comment(self):
+        text = 'use canboat::Frame;\nimpl X { fn f(&self, f: &mut F) { write!(f, "x") } }\n// port.write_all(x)\n'
+        self.assertEqual(g.scan(make_repo({"src/rx.rs": text}, receive=["src/rx.rs"])), [])
 
     def test_receive_code_without_a_library_passes(self):
         root = make_repo(

@@ -154,6 +154,13 @@ def special_files(tree: Path, skip=SKIP_ANYWHERE):
                 yield rel.as_posix(), ".gitattributes sets filter=. A filter changes what a checkout writes."
 
 
+# In a receive_only file, any send-like method call is an error, whatever the receiver is called. A file
+# that may touch a bus library must not write at all. Display code uses write!(f, ...), which is allowed.
+STRICT_SEND = re.compile(
+    r"\.(?:\s|\\)*(?:send|write|transmit|emit|put)\w*\s*\(|\bwrite(?:ln)?!\s*\(\s*(?!f\b)",
+    re.IGNORECASE,
+)
+
 # In Rust and TOML code, the crate name anywhere outside a comment is a use of the crate. This closes
 # every alias form: spacing around "::", use trees, "package = ..." renames. Comments may name it.
 CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
@@ -292,6 +299,14 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                             f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
                             "Only alert messages may go on the bus."
                         )
+        if rel in allow["receive"] and not can_send:
+            body = strip_comments(path.suffix, text) if path.suffix == ".rs" else text
+            for match in STRICT_SEND.finditer(body):
+                number = body.count("\n", 0, match.start()) + 1
+                errors.append(
+                    f"{rel}:{number}: send-like call in a receive_only file (ADR-0002). "
+                    "A receive-only file may not send or write."
+                )
         code = strip_comments(path.suffix, text).splitlines() if path.suffix in (".rs", ".toml") else []
         for number, line in enumerate(text.splitlines(), 1):
             if (
