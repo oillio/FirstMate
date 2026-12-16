@@ -142,7 +142,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
 | P1 | O15 | Copied address claims keep their timestamps, before the first frame of the cut. | Change the copy rule in the tool. |
-| P2 | O15 | A cut over 1 MiB is refused unless forced. | Change one constant. |
+| P2 | O15 | A cut over 1 MiB is refused unless `--allow-large` is given. (`--force` only replaces an existing output file, see P5.) | Change one constant. |
 | P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
 | P4 | O15 | Not stated in the brief, but implied: cuts go to `eval/fixtures/` in this repository. Wrong: this repository is public, and a real capture holds the boat position, MMSI, and device serials. Where cuts live is question #128 for the skipper. | Change the tool default to a path outside this repository. Do not commit a real cut here. |
 | P5 | O15 | Choices made by the PR #124 author: the window is START <= t < END; `--force` is needed to overwrite a file; the fixture name is checked; `--out-dir` is required (no default path). | Change the option in the tool. |
@@ -190,7 +190,8 @@ The skipper still says to keep working. Batch 5 has no `src/` work. It makes ton
 ## Summary for the skipper (all batches)
 
 - Merged: #94, #95, #105, #106, #107, #110, #116 to #119, #124 to #127, #130, #134 to #136.
-- Waits for your LGTM (`src/`, one at a time in this order): #96, #100, #108, #97. Also PR #80 (CI).
+- Waits for your LGTM (`src/`, one at a time in this order): #96, #100, #108, #97.
+- PR #80 (CI and transmit guard) is not ready for your LGTM. Its last review is CHANGES NEEDED (finding G2). The author has pushed a fix, and the next review round has not run. The author also asks you to confirm two `receive_only_files` lines. Give the LGTM only after that review passes.
 - Waits for your answer: #128 (where real-capture fixtures live), ADR-0014, ADR-0015, ADR-0016, #101 (where an ambiguous-address warning shows).
 - Read first: `docs/research/decision-digest-2026-12-15.md`. It has one page for each open decision.
 - Process gaps found and closed: one review by the author's model (#125, rule 4); a privacy risk in real-capture fixtures (#128, tool guard added in #124).
