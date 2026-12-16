@@ -160,7 +160,7 @@ CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 
 
 _RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")
-_RUST_RAW = re.compile(r'b?r(#*)"')
+_RUST_RAW = re.compile(r'[bc]?r(#*)"')
 
 
 def _blank(text: str) -> str:
