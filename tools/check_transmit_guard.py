@@ -154,10 +154,12 @@ def special_files(tree: Path, skip=SKIP_ANYWHERE):
                 yield rel.as_posix(), ".gitattributes sets filter=. A filter changes what a checkout writes."
 
 
-# In a receive_only file, any send-like method call is an error, whatever the receiver is called. A file
+# In a receive_only file, any call to a send-like name is an error: a method, a path (Write::write_all(x),
+# libc::write(x)), or a plain function. The receiver and the path do not matter. A file
 # that may touch a bus library must not write at all. Display code uses write!(f, ...), which is allowed.
 STRICT_SEND = re.compile(
-    r"\.(?:\s|\\)*(?:send|write|transmit|emit|put)\w*\s*\(|\bwrite(?:ln)?!\s*\(\s*(?!f\b)",
+    r"(?<![A-Za-z0-9])(?:\w*_)?(?:send|write|transmit|emit|put)\w*(?:\s|\\)*\("
+    r"|\bwrite(?:ln)?!\s*\(\s*(?!f\b)",
     re.IGNORECASE,
 )
 
