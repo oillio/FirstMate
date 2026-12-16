@@ -159,14 +159,76 @@ def special_files(tree: Path, skip=SKIP_ANYWHERE):
 CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 
 
+_RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")
+_RUST_RAW = re.compile(r'b?r(#*)"')
+
+
+def _blank(text: str) -> str:
+    """Replace text with spaces. Keep each newline, so line numbers stay the same."""
+    return re.sub(r"[^\n]", " ", text)
+
+
 def strip_comments(suffix: str, text: str) -> str:
-    """Remove comments from Rust or TOML text. Keep the line count."""
-    if suffix == ".rs":
-        text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
-        return re.sub(r"//[^\n]*", "", text)
-    if suffix == ".toml":
-        return re.sub(r"#[^\n]*", "", text)
-    return text
+    """Remove comments from Rust or TOML text. Keep the line count and keep every string.
+
+    A comment mark inside a string is not a comment. A small scanner walks the text and tracks
+    strings, so a string such as "http://x" or "/*" cannot hide the code after it.
+    """
+    out: list[str] = []
+    i, n = 0, len(text)
+    rust = suffix == ".rs"
+    while i < n:
+        c = text[i]
+        if rust and text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(_blank(text[i:j]))
+            i = j
+        elif rust and text.startswith("/*", i):
+            depth, j = 1, i + 2
+            while j < n and depth:
+                if text.startswith("/*", j):
+                    depth, j = depth + 1, j + 2
+                elif text.startswith("*/", j):
+                    depth, j = depth - 1, j + 2
+                else:
+                    j += 1
+            out.append(_blank(text[i:j]))
+            i = j
+        elif not rust and c == "#":
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(_blank(text[i:j]))
+            i = j
+        elif rust and (m := _RUST_RAW.match(text, i)) and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] == "_")):
+            close = '"' + m.group(1)
+            j = text.find(close, m.end())
+            j = n if j < 0 else j + len(close)
+            out.append(text[i:j])
+            i = j
+        elif c == '"' or (not rust and c == "'"):
+            triple = text.startswith(c * 3, i) and not rust
+            quote = c * 3 if triple else c
+            j = i + len(quote)
+            while j < n:
+                if text[j] == "\\" and (rust or c == '"'):
+                    j += 2
+                elif text.startswith(quote, j):
+                    j += len(quote)
+                    break
+                elif text[j] == "\n" and not triple and not rust:
+                    break  # an unclosed TOML string ends at the line end
+                else:
+                    j += 1
+            out.append(text[i:j])
+            i = j
+        elif rust and c == "'" and (m := _RUST_CHAR.match(text, i)):
+            out.append(m.group(0))
+            i = m.end()
+        else:
+            out.append(c)
+            i += 1
+    return "".join(out)
 
 
 def number_value(text: str) -> int | None:

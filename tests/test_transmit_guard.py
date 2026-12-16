@@ -116,6 +116,14 @@ MUST_FAIL = {
     "g6 package rename": ("Cargo.toml", 'cb = { package = "canboat", version = "1" }\n'),
     "g6 target table": ("Cargo.toml", "[target.'cfg(unix)'.dependencies.canboat]\n"),
     "g6 socketcan alias": ("src/tx.rs", "extern crate socketcan as sc;\n"),
+    "g7 slashes in string": ("src/tx.rs", 'fn h() { let _ = "http://example.com"; use::canboat as cb; }\n'),
+    "g7 block marks in strings": ("src/tx.rs", 'fn h() { let _ = "/*";\nuse::canboat as cb;\nlet _ = "*/"; }\n'),
+    "g7 a//b string": ("src/tx.rs", 'fn t() { let _ = "a//b"; use::{canboat as cb}; }\n'),
+    "g7 toml hash in string": ("Cargo.toml", 'cb = { git = "https://github.com/e/r.git#v1", package = "canboat" }\n'),
+    "g7 raw string": ("src/tx.rs", 'let _ = r#"//"#; use::canboat as cb;\n'),
+    "g7 char literal": ("src/tx.rs", "let _ = '/'; let _ = '/'; use::canboat as cb;\n"),
+    "g7 toml literal string": ("Cargo.toml", "x = '# not a comment'; cb = { package = 'canboat' }\n"),
+    "g7 nested block": ("src/tx.rs", "/* a /* b */ still comment */ use::canboat as cb;\n"),
     "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
     "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
     "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
@@ -163,6 +171,8 @@ class TransmitGuardTests(unittest.TestCase):
         self.assertEqual(g.scan(make_repo({"src/lib.rs": prose, "tools/g.py": "# canboat database\n"})), [])
         comments = "// canboat in a line comment\n/* canboat\n in a block comment */\nlet a = 1; // socketcan\n"
         self.assertEqual(g.scan(make_repo({"src/a.rs": comments, "Cargo.toml": "# canboat\n[package]\n"})), [])
+        tricky = "// canboat\nlet s = 'a'; // canboat\nfn f<'a>(x: &'a str) {} /* canboat */\n"
+        self.assertEqual(g.scan(make_repo({"src/a.rs": tricky})), [])
         text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
         self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
 
@@ -384,6 +394,17 @@ class TransmitGuardTests(unittest.TestCase):
         finally:
             os.chdir(cwd)
         self.assertEqual(g.scan(root, out), [])
+
+    def test_comment_stripping_keeps_the_line_count_on_real_files(self):
+        root = Path(__file__).resolve().parent.parent
+        files = list(root.glob("src/**/*.rs")) + list(root.glob("**/Cargo.toml"))
+        self.assertTrue(files)
+        for path in files:
+            if "target" in path.parts:
+                continue
+            text = path.read_text(encoding="utf-8")
+            stripped = g.strip_comments(path.suffix, text)
+            self.assertEqual(len(stripped.splitlines()), len(text.splitlines()), path)
 
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])
