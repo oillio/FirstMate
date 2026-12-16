@@ -156,7 +156,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Open. Question #128 waits for the skipper. |
+| O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Merged 16 Dec after 3 review rounds, NO FINDINGS. Question #128 still waits for the skipper. |
 | O16 | #125 | Verifier claude-sonnet-5-5, 2 rounds, NO FINDINGS. Process deviation: the reviewer had the same model as the author, so AGENTS.md section 6 rule 4 says it must skip. | Merged 15 Dec. Counted as not independently reviewed. A post-merge Opus review is requested (comment on #125). Point to check: `docs/aboard/equipment.md` asks for vessel facts (Q-06 antenna position) in this public repository. |
 | O17 | #127 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
 | O18 | #126 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
