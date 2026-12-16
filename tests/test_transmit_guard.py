@@ -193,6 +193,18 @@ class TransmitGuardTests(unittest.TestCase):
             "port.write_all::<u8>(&[8], 0);\n",
             "(Write::write_all)(&mut port, &[7]);\n",
             '(bus.write)(b"x")\n',
+            "use std::io::{copy};\ncopy(&mut src, &mut port)\n",
+            "use std::io::*;\ncopy(&mut src, &mut port)\n",
+            "std::io::/*c*/copy(&mut src, &mut port)\n",
+            "std::io::\n    copy(&mut src, &mut port)\n",
+            "std::io :: copy(&mut src, &mut port)\n",
+            "shutil.copyfileobj(src, bus)\n",
+            'fwrite("NMEA", 1, 4, port);\n',
+            "print(data, file=bus)\n",
+            "let s = std::net::UdpSocket::bind(a)?;\n",
+            "let f = std::fs::File::create(p)?;\n",
+            "use tokio::net::UdpSocket;\n",
+            "fn g(w: &mut dyn Write) {}\n",
             "libc::pwrite(fd, buf, 1, 0);\n",
             "std::io::copy(&mut src, &mut port)?;\n",
         ):
@@ -201,7 +213,7 @@ class TransmitGuardTests(unittest.TestCase):
             self.assertGreaterEqual(len(g.scan(root)), 1, text)
 
     def test_receive_only_file_may_display_and_comment(self):
-        text = 'use canboat::Frame;\nfn output(x: u8) -> u8 { x }\nfn input_len() -> usize { 0 }\nimpl X { fn f(&self, f: &mut F) { write!(f, "x") } }\n// port.write_all(x)\n'
+        text = 'use canboat::Frame;\nfn output(x: u8) -> u8 { x }\nfn input_len() -> usize { 0 }\n#[derive(Clone, Copy)]\nstruct P;\nimpl X { fn f(&self, f: &mut F) { write!(f, "x") } }\n// port.write_all(x)\n'
         self.assertEqual(g.scan(make_repo({"src/rx.rs": text}, receive=["src/rx.rs"])), [])
 
     def test_receive_code_without_a_library_passes(self):

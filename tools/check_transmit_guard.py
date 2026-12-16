@@ -161,8 +161,15 @@ def special_files(tree: Path, skip=SKIP_ANYWHERE):
 STRICT_SEND = re.compile(
     r"(?<![A-Za-z0-9])(?!write(?:ln)?!\s*[(\[{]\s*f\b)(?:\w*_)?p?(?:send|write|transmit|emit|put)\w*"
     r"|\bwrite(?:ln)?!\s*[(\[{]\s*(?!f\b)"
-    r"|\bio::copy\b|\bcopy_(?:to|from|buf)\w*",
+    r"|\bf(?:write|puts|putc)\b|\bcopyfileobj\b|\bfile\s*=",
     re.IGNORECASE,
+)
+# Case matters here: the Copy trait is fine, the copy function is not.
+STRICT_CASE = re.compile(
+    r"\bcopy(?:_\w+)?\b"
+    # Capabilities that give a Rust file a writer: sockets, ports, files, processes, async I/O.
+    r"|\b(?:libc|nix|mio|socket2|tokio|async_std|smol|serialport|tokio_serial)\b"
+    r"|\bstd\s*::\s*(?:net|os|process|fs)\b|\bWrite\b|\bOpenOptions\b|\bFile\s*::\s*create\b"
 )
 
 # In Rust and TOML code, the crate name anywhere outside a comment is a use of the crate. This closes
@@ -305,11 +312,14 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                         )
         if rel in allow["receive"] and not can_send:
             body = strip_comments(path.suffix, text) if path.suffix == ".rs" else text
-            for match in STRICT_SEND.finditer(body):
-                number = body.count("\n", 0, match.start()) + 1
+            hits = {}
+            for rx in (STRICT_SEND, STRICT_CASE):
+                for match in rx.finditer(body):
+                    hits.setdefault(body.count("\n", 0, match.start()) + 1, match.group(0))
+            for number in sorted(hits):
                 errors.append(
-                    f"{rel}:{number}: send-like call in a receive_only file (ADR-0002). "
-                    "A receive-only file may not send or write."
+                    f"{rel}:{number}: '{hits[number].strip()}' in a receive_only file (ADR-0002). "
+                    "A receive-only file may not send, write, copy, or hold a socket, port, or file writer."
                 )
         code = strip_comments(path.suffix, text).splitlines() if path.suffix in (".rs", ".toml") else []
         for number, line in enumerate(text.splitlines(), 1):
