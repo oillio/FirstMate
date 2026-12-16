@@ -142,13 +142,29 @@ Rows with test kind "aboard" or "hardware-in-loop". A hardware-in-loop test can 
 
 ## 8. Tests that exist today
 
+State on 16 Dec 2026. A test counts as "exists" only when it is on `main`. A `src/` test in an open pull request is listed separately and counts as "open, not on main".
+
+### On `main`
+
 | Test | Covers | Rows it supports |
 |---|---|---|
-| `src/core/dataplane/tests/pipeline.rs` (end to end, synthetic `candump` text, P2 and P3, from `candump` text) | Full provenance, address claim, blocked source, plausibility, staleness, clock jump, fast-packet join, bad-frame counters | AC-CS-4 (part), AC-CS-7, AC-CS-9 (part), CORE-DP-02, CORE-DP-03, CORE-DP-09, CORE-DP-10, CORE-DP-15, CORE-DP-18 |
+| `src/core/dataplane/tests/pipeline.rs` (17 tests, synthetic `candump` text, P2 and P3) | Full provenance, address claim and contest (N1, M2), blocked source, plausibility, staleness, clock jump (M1), fast-packet join, bad-frame counters (M4), "not available" sentinel | AC-CS-4 (part), AC-CS-7, AC-CS-9 (part), CORE-DP-02, CORE-DP-03, CORE-DP-09, CORE-DP-10, CORE-DP-15, CORE-DP-18 |
 | `tests/test_gen_fixtures.py` | The fixture generator and the fixture metadata | The fixtures in section 5. It tests the fixture, not CORE. |
+| `tests/test_capture_profile.py`, `tests/test_cut_capture.py` | The capture tools `tools/capture_profile.py` and `tools/cut_capture.py` | None. They support the real-capture fixtures and the week 1 analysis. |
 | `tests/test_check_docs.py`, `tests/test_adr_approval.py`, `tests/test_model_trailer.py`, `tests/test_stop_hook.py` | Repository tools | None. They do not test CORE. |
 
-No test exists for P1 (the read-only bus path has no test and no code), P4 to P8, P11, or P15. P5, P6, and P7 have no code.
+No seeded-defect test is on `main`. No test exists for P1 (the read-only bus path has no test and no code), P4 to P8, P11, or P15. P5, P6, and P7 have no code.
+
+### Open, not on `main`
+
+| Pull request | Test | Rows it would support |
+|---|---|---|
+| [#97](https://github.com/oillio/FirstMate/pull/97) | `src/core/dataplane/tests/replay_fixtures.rs`: replay regression over the 14 synthetic fixtures, with expected results. Includes SD-09 (data plane part). | Eval: replay regression (synthetic part), SD-09 |
+| [#108](https://github.com/oillio/FirstMate/pull/108) | `src/core/dataplane/tests/pipeline.rs`: position and heading tests. Includes SD-04 (data plane part). | CORE-PRN-08, SD-04 |
+| [#96](https://github.com/oillio/FirstMate/pull/96) | `pipeline.rs`: canonical NAME form | CORE-DP-02 (part) |
+| [#100](https://github.com/oillio/FirstMate/pull/100) | `pipeline.rs`: contested address with a live holder | CORE-DP-15 (part) |
+| [#80](https://github.com/oillio/FirstMate/pull/80) | `tests/test_transmit_guard.py` and the ADR-0002 transmit guard | Hard rule 2 |
+| [#134](https://github.com/oillio/FirstMate/pull/134) | Fixtures `gnss-jump`, `ais-flood`, `radar-standby` and their generator tests | AC-CORE-1, CORE-DP-09, CORE-DP-14, SD-10 |
 
 ## 9. Findings
 
