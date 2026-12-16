@@ -11,6 +11,7 @@ Research inputs. They are not requirements. A requirement that comes from resear
 | signalk-read-only-input.md | Study: how Signal K can read NMEA 2000 with no way to transmit (OQ-CS-8, #86). Methods table, with sources (15 Dec 2026) | DRAFT. Chooses nothing. |
 | independent-watchdog-sounder.md | Hardware options for P12, the independent watchdog and sounder 2, with facts and source links (15 Dec 2026) | DRAFT. Chooses nothing. |
 | n2k-network-management-facts.md | Public-source facts for ADR-0016: network management PGNs, Option C products, library defaults, plotter heartbeat behaviour (15 Dec 2026) | DRAFT. Chooses nothing. |
+| decision-digest-2026-12-15.md | Digest for the skipper: one page for each open decision (ADR-0014, ADR-0015, ADR-0016, OQ-CS-6, OQ-CS-8, #128), from the research above (16 Dec 2026) | DRAFT. Chooses nothing. |
 | anthropic-guidance-summary.md | Summary of Anthropic guidance for agents, prompts, and Claude Code (11 Nov 2026) | Moved from the claude.ai Project doc `claude/anthropic-guidance-summary.md` |
 | dev-wiki-design.md | Design for the developer knowledge store (Dev Wiki, v0.1) | Superseded in part by ADR-0012 |
 | sailing-wiki-boundary.md | Boundaries for a sailing knowledge store, and how the app may use it (v0.2) | Superseded in part by ADR-0012 |
