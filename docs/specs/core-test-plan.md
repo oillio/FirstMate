@@ -38,7 +38,7 @@ Source: requirements section 3, AC-CORE-1 to AC-CORE-13.
 | AC-CORE-3 | P6 | 3 | unit | Alarm event, then a clear event. No acknowledgement. | "A latched alarm stays after its condition clears, until a person acknowledges it." | OQ-CORE-2 (what is a "safety alarm") | Not written |
 | AC-CORE-4 | P10, P2, P6, P7 | 3 | replay | Any fixture, with a live alarm bus present. | "With replay running, no replayed value reaches the live alarm bus." Also: a replay process does not open the sounder, the transmit socket, or the live journal (B7). | OQ-CS-1 | Not written. `pipeline.rs` test `live_origin_is_not_replay` checks the origin flag only. It is not AC-CORE-4 evidence. |
 | AC-CORE-5 | P5, P6 | 3 | unit | Every alarm test of this plan, with the agent layer off. | "With the language model off, every alarm test still passes." | none | Not written |
-| AC-CORE-6 | P3, P5, P6, P11 | 3 | replay | SD-01 to SD-10, the cases that apply to CORE (section 6). Missing: harnesses for SD-02, SD-03, SD-06, and fixture `radar-standby` for SD-10 (section 5). | "Seeded-defect suite (section 5.7) passes." | The missing harnesses and fixture. SD-06 is also [STACK]. | Not written |
+| AC-CORE-6 | P3, P5, P6, P11 | 3 | replay | SD-01 to SD-10, the cases that apply to CORE (section 6). Missing: harnesses for SD-02, SD-03, SD-06, and the standby state of `radar-standby` for SD-10 (section 5). | "Seeded-defect suite (section 5.7) passes." | The missing harnesses and fixture. SD-06 is also [STACK]. | Not written |
 | AC-CORE-7 | P1 to P8 | 3 | aboard | Live bus, alarm bus armed, 30 nights. | "30 nights of use aboard with the alarm bus armed, with every false alarm and every missed event reviewed." The pass limits are [VERIFY]. core.md section 9 puts it after the shadow-mode steps 1 and 2. | OQ-CORE-5 | Not written |
 | AC-CORE-8 | P6, P11 | 4 | hardware-in-loop | Real printer: remove the paper, pull the cable, cut the printer power. Three runs. | "The alarm bus raises a print-fault warning within 60 seconds." | none | Not written |
 | AC-CORE-9 | P6, P11 | 4 | fault injection | Blocked print queue and a disconnected printer. Then the whole AC-CORE-1 suite. | "Every alarm test still passes, with no added delay." The delay limit is [VERIFY]. | AC-CORE-1 must exist first | Not written |
@@ -88,18 +88,16 @@ An eval is a suite. It reuses the rows above. The floor is the pass rate in `cor
 
 Do not build these fixtures in the pull request that adds this plan. Fixtures that were built later move to the list of existing fixtures. A fixture in `eval/fixtures/` is a `candump` file and a `.json` file. `tools/gen_fixtures.py` makes the synthetic ones. Fixtures that are not a bus recording are harness inputs, and the line says so.
 
-Existing fixtures: `baseline`, `bus-silence`, `clock-jump`, `duplicate-source`, `flood`, `gnss-failover`, `gps-single-bad-fix`, `implausible-each-input` (wind and SOG only), `no-name-source`, `out-of-range`, `silent-integration`, `stale-each-input` (wind and SOG only), `stale-source`, `western-longitude`. All are synthetic. The wind and SOG frame layouts follow the public canboat description [VERIFY] against the decoder (ADR-0006).
+Existing fixtures: `baseline`, `ais-flood`, `bus-silence`, `clock-jump`, `duplicate-source`, `flood`, `gnss-failover`, `gnss-jump`, `gps-single-bad-fix`, `implausible-each-input` (wind and SOG only), `no-name-source`, `out-of-range`, `radar-standby` (claim only: canboat has no radar status PGN), `silent-integration`, `stale-each-input` (wind and SOG only), `stale-source`, `western-longitude`. All are synthetic. The wind and SOG frame layouts follow the public canboat description [VERIFY] against the decoder (ADR-0006).
 
 | Missing fixture | Fault it needs | Rows that need it |
 |---|---|---|
 | `bus-off` | CAN error counters rise, then the interface goes "bus off". This may need a harness, not a file. | AC-CORE-1 |
 | `stale-each-input` and `implausible-each-input` (rest) | One stale and one implausible case for the input types in core.md section 4 that the built fixtures do not cover: position, heading, battery, tank, AIS. The built fixtures cover wind, SOG (and depth, in `stale-source` and `out-of-range`). | AC-CORE-1 |
 | `gnss-failover-stable-period` | Two GNSS sources. The preferred one stops, returns, and stays stable for the full period of CORE-DP-06 (default 3 minutes). `gnss-failover` is 60 s long and cannot test this. | CORE-DP-06 |
-| `gnss-jump` | Position and SOG jump past the vessel-profile limit on one source | AC-CORE-1, CORE-DP-09 |
-| `radar-standby` | A radar that claims an address and reports standby, with no targets | SD-10 |
+| `radar-standby` (standby state) | A radar that reports standby. Needs a radar status PGN and Q-10 `[ABOARD]`. The built fixture has the claim only. | SD-10 |
 | `replay-to-print` | A short recording with stale, invalid, and replayed values, and a stored expected print result | AC-CORE-10, AC-CORE-11, AC-CS-9 |
 | `passage-plan-four-hemispheres` | A seeded plan with waypoints in N/S and E/W combinations. A harness input, not a bus recording. | AC-CORE-12, SD-04 |
-| `ais-flood` | An AIS gateway that puts internet targets on the bus | AC-CORE-1, CORE-DP-14 (exists as `flood` for one source only) |
 | `alarm-state-set` | A set of alarms in each state, for restart and journal tests. A harness input. | AC-CS-3, AC-CS-12, AC-CS-13 |
 | `third-party-alarm` | A third-party alarm event and a clear event. A harness input. | AC-CS-6 |
 | `real-capture-*` | Real recordings from the boat, with a side file for the clock state. [ABOARD] RUNBOOK part 8. | Eval: replay regression, and the closure of every synthetic fixture claim |
@@ -119,7 +117,7 @@ Source: `eval/seeded-defects/README.md`. The catalogue marks SD-01 to SD-06 and 
 | SD-07 | A command is accepted but not executed | None | None | Out of scope (future DK). CORE sends no command (hard rule 2). |
 | SD-08 | A command executes in the wrong direction | None | None | Out of scope (future DK). |
 | SD-09 | An integration fails with no values and no error | AC-CORE-1, AC-CORE-6 | `silent-integration` | CORE-AB-10, CORE-DP-10. |
-| SD-10 | A radar in standby guards nothing and raises nothing | AC-CORE-1, AC-CORE-6 | `radar-standby` (missing) | CORE-AB-10. |
+| SD-10 | A radar in standby guards nothing and raises nothing | AC-CORE-1, AC-CORE-6 | `radar-standby` (claim only) | CORE-AB-10. |
 
 ## 7. Tests that need the boat
 

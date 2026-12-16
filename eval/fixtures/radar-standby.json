@@ -1,0 +1,18 @@
+{
+  "name": "radar-standby",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 204,
+  "fault": "A device claims an address with the radar device function (class 60, function 200). It sends no data for the whole file.",
+  "expected_detection": "A radar that claims an address and sends nothing raises its own loss-of-input alarm. It does not count as a radar with no targets (CORE-AB-10, SD-10). [VERIFY] Q-10: the radar state may not be on the bus. This file has no standby state: the public canboat description has no radar status PGN.",
+  "requirements": [
+    "CORE-AB-10"
+  ],
+  "supports_seeded_defects": [
+    "SD-10"
+  ],
+  "description": "Baseline plus one address claim from device 0x60. The claim is the only frame from that device. This is the claim-only form of the fixture. Same bus shape as silent-integration, with a radar identity."
+}
