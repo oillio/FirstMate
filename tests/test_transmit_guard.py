@@ -179,13 +179,29 @@ class TransmitGuardTests(unittest.TestCase):
             "print((bus # hide\n.send(1)))\n",
             'write!(out, "x")?;\n',
             'writeln!(port, "x")?;\n',
+            "Write::write_all(port, &[0]);\n",
+            'std::net::UdpSocket::send_to(sock, &[0x18], "127.0.0.1:9");\n',
+            "port.try_write(&[7]);\n",
+            "libc::write(fd, buf, 1);\n",
+            "libc::send(fd, buf, 1, 0);\n",
+            "bus.write\\\n(b'x')\n",
+            "send (x)\n",
+            'write!{port, "AB"}\n',
+            'write![port, "CD"]\n',
+            'writeln!{port, "E"}\n',
+            "W::write_all::<u8>(&mut port, &[9], 0);\n",
+            "port.write_all::<u8>(&[8], 0);\n",
+            "(Write::write_all)(&mut port, &[7]);\n",
+            '(bus.write)(b"x")\n',
+            "libc::pwrite(fd, buf, 1, 0);\n",
+            "std::io::copy(&mut src, &mut port)?;\n",
         ):
             name = "src/rx.rs" if "!" in text or "port" in text else "src/rx.py"
             root = make_repo({name: "use canboat::Frame;\n" + text}, receive=[name])
             self.assertGreaterEqual(len(g.scan(root)), 1, text)
 
     def test_receive_only_file_may_display_and_comment(self):
-        text = 'use canboat::Frame;\nimpl X { fn f(&self, f: &mut F) { write!(f, "x") } }\n// port.write_all(x)\n'
+        text = 'use canboat::Frame;\nfn output(x: u8) -> u8 { x }\nfn input_len() -> usize { 0 }\nimpl X { fn f(&self, f: &mut F) { write!(f, "x") } }\n// port.write_all(x)\n'
         self.assertEqual(g.scan(make_repo({"src/rx.rs": text}, receive=["src/rx.rs"])), [])
 
     def test_receive_code_without_a_library_passes(self):
