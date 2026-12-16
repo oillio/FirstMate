@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: complete. All items ended on 15 Dec 2026 at 19:03 UTC (pull request #93).
+Status: complete. Batches 1 and 2 ended 15 Dec 19:03 UTC (pull request #93). Batches 3 to 5 ended 16 Dec 04:10 UTC (pull request #115). The work stopped from about 23:17 to 04:00 UTC at a usage limit. New batches pause until the skipper answers the open decisions. Batches 1 and 2 ended at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -98,3 +98,100 @@ Suggested LGTM order: #96 (NAME form), #100 (ambiguous address), #108 (position 
 
 - O1, O2, O5 and O6 add runtime code and tests in `src/`. Each waits for your LGTM. Read the tests (tier R).
 - Answer A1 and A2 when you review O1, and E1 when you review O5. They are the only assumptions that change behaviour. A3 does not apply.
+
+## Batch 3 (started 15 Dec, 20:40 UTC)
+
+The skipper had quota left and asked for more work. Four `src/` pull requests already wait for the skipper's LGTM, so batch 3 has no `src/` work. It gives research input for the open ADRs and a requirements audit. Nothing in it chooses an option or changes a requirement.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Merged |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | Merged |
+| O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Merged |
+| O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Merged |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| K1 | O11 | The ADR-0014 option list is complete enough. Other products go in an "Other" list. | Add an option to the ADR. The research file stays. |
+| K2 | O11 | A third-party power measurement counts as a source, marked so. | Mark those rows `[VERIFY]`. |
+| L1 | O12 | "No internet" means boat Wi-Fi with no route out, and no mobile data. | Redo the rows that depend on it. |
+| L2 | O12 | Vendor documentation wins over a forum post. | Nothing to throw away. |
+| M1 | O13 | Research only: no transmit code, no allowlist change. | Nothing to throw away. |
+| M2 | O13 | A fact that only the NMEA 2000 standard gives stays `[VERIFY]`. | Nothing to throw away. |
+| N1 | O14 | The audit proposes questions only. It changes no requirement, number, or ID. | Nothing to throw away. |
+| N2 | O14 | Section 5 is candidate text. A finding there is input for that subsystem spec. | Nothing to throw away. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O11 | #117 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
+| O12 | #116 | Opus verifier, NO FINDINGS | Merged 16 Dec. |
+| O13 | #119 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
+| O14 | #118 | Independent review, then NO FINDINGS | Merged 15 Dec. |
+
+## Batch 4 (started 15 Dec, 23:05 UTC)
+
+The skipper said to keep working with any assumptions needed, until the skipper says stop (project chat, 21:21 UTC). Batch 4 has no `src/` work. It prepares the first week aboard and gives research input for open questions.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | Merged |
+| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged; follow-up #130 merged |
+| O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Merged |
+| O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Merged |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| P1 | O15 | Copied address claims keep their timestamps, before the first frame of the cut. | Change the copy rule in the tool. |
+| P2 | O15 | A cut over 1 MiB is refused unless `--allow-large` is given. (`--force` only replaces an existing output file, see P5.) | Change one constant. |
+| P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
+| P4 | O15 | Not stated in the brief, but implied: cuts go to `eval/fixtures/` in this repository. Wrong: this repository is public, and a real capture holds the boat position, MMSI, and device serials. Where cuts live is question #128 for the skipper. | Change the tool default to a path outside this repository. Do not commit a real cut here. |
+| P5 | O15 | Choices made by the PR #124 author: the window is START <= t < END; `--force` is needed to overwrite a file; the fixture name is checked; `--out-dir` is required (no default path). | Change the option in the tool. |
+| P6 | O15 | Privacy guard (PR #124 author, from #128): inside a public First Mate checkout, the tool refuses every PGN that is not in the allowlist `SAFE_PGNS` (fails closed), unless `--allow-personal-data` is given. It finds the checkout from the output path (marker file or git remote). The side file text is copied only with `--include-side-file-text`. The allowlist is [VERIFY]. | Keep it until the skipper answers #128. Then adjust the guard to the answer. |
+| Q1 | O16 | The captures exist as RUNBOOK part 8 names them, with side files. | Edit the file names in the checklist. |
+| Q2 | O16 | Each answer goes to its existing question or issue. | Nothing to throw away. |
+| R1 | O17 | The goal is CORE-DP-16 and core.md B5. ADR-0006 does not change. | Nothing to throw away. |
+| R2 | O17 | Facts are for the Signal K versions current on the day of the research. | Check again on a new version. |
+| S1 | O18 | The heartbeat is a simple electrical signal; the exact link is `[STACK]`. | Redo the rows that depend on the link. |
+| S2 | O18 | An independent 12 V or 24 V DC supply is available. | Redo the power rows. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Merged 16 Dec after 3 review rounds, NO FINDINGS. Question #128 still waits for the skipper. |
+| O16 | #125, #130 | #125: verifier claude-sonnet-5-5, NO FINDINGS, but the reviewer had the author's model (AGENTS.md section 6 rule 4), so it did not count. Post-merge review by claude-opus-5-5 found that `docs/aboard/equipment.md` asked for vessel facts in this public repository. Follow-up #130 (author claude-opus-5-5, reviewer auditor claude-sonnet-5-5, NO FINDINGS) moves the answers to the vessel profile (ADR-0011). | Both merged. The rule 4 gap is closed by the different-model review of #130 and the post-merge review. |
+| O17 | #127 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
+| O18 | #126 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
+
+## Batch 5 (started 15 Dec, 23:20 UTC)
+
+The skipper still says to keep working. Batch 5 has no `src/` work. It makes tonight's research easy to read, adds three fixtures, and brings the indexes up to date.
+
+| ID | Issue | Work | Tier | Merge gate | Status |
+|---|---|---|---|---|---|
+| O19 | #131 | Decision digest: one page per open decision, from tonight's research | L | Independent review, different model | Merged |
+| O20 | #132 | Fixtures: gnss-jump, ais-flood, radar-standby | L | Independent review, different model | Merged |
+| O21 | #133 | Indexes: seeded-defect status, docs map, test plan section 8 | L | Independent review, not the author's model | Merged |
+
+| ID | Item | Assumption | If it is wrong |
+|---|---|---|---|
+| T1 | O19 | The digest only summarises merged research and open issues. Each claim links to its source. | Nothing to throw away. |
+| T2 | O19 | The digest recommends nothing. | Nothing to throw away. |
+| U1 | O20 | Jumps of 2 km and 30 m/s are past any likely limit. The limit is a vessel-profile value. | Make a new fixture. |
+| U2 | O20 | 300 AIS targets in 10 s stands for an internet AIS feed. The threshold is OQ-CORE-3. | Make a new fixture. |
+| U3 | O20 | The radar device function and PGN follow the public canboat description, `[VERIFY]`. | Fix the fixture with the first capture. |
+| V1 | O21 | Index status comes only from linked files and pull requests. | Nothing to throw away. |
+| V2 | O21 | A test in an open `src/` pull request is "open", never "exists". | Nothing to throw away. |
+
+| ID | Pull request | Review | State |
+|---|---|---|---|
+| O19 | #135 | Opus verifier, NO FINDINGS | Merged 16 Dec. `docs/research/decision-digest-2026-12-15.md`: read this first. |
+| O20 | #134 | Opus verifier, 2 rounds. F1: `radar-standby` had no traffic; now a heartbeat (126993) every 10 s, interval `[VERIFY]`. Then NO FINDINGS. | Merged 16 Dec. |
+| O21 | #136 | Architect claude-opus-5-5, NO FINDINGS | Merged 16 Dec. |
+
+## Summary for the skipper (all batches)
+
+- Merged: #94, #95, #105, #106, #107, #110, #116 to #119, #124 to #127, #130, #134 to #136.
+- Waits for your LGTM (`src/`, one at a time in this order): #96, #100, #108, #97.
+- PR #80 (CI and transmit guard) is not ready for your LGTM. Its last review is CHANGES NEEDED (finding G2). The author has pushed a fix, and the next review round has not run. The author also asks you to confirm two `receive_only_files` lines. Give the LGTM only after that review passes.
+- Waits for your answer: #128 (where real-capture fixtures live), ADR-0014, ADR-0015, ADR-0016, #101 (where an ambiguous-address warning shows).
+- Read first: `docs/research/decision-digest-2026-12-15.md`. It has one page for each open decision.
+- Process gaps found and closed: one review by the author's model (#125, rule 4); a privacy risk in real-capture fixtures (#128, tool guard added in #124).
