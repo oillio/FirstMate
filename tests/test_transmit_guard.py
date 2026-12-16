@@ -128,6 +128,14 @@ MUST_FAIL = {
     "g8 c raw string slashes": ("src/tx.rs", 'fn h() { let _ = cr#"foo " // hide"#; use::canboat as cb; }\n'),
     "g8 c string": ("src/tx.rs", 'let _ = c"http://example.com"; use::canboat as cb;\n'),
     "g8 br raw string": ("src/tx.rs", 'let _ = br#"a"/*"#; use::canboat as cb;\n'),
+    "g9 comment between object and method": (
+        "src/tx.rs",
+        "fn h(port: &mut W) {\n    port/*c*/.write_all(&[0]).ok();\n}\n",
+    ),
+    "g9 method on next line": ("src/tx.rs", "fn h(port: &mut W) {\n    port\n    .write_all(&[0]).ok();\n}\n"),
+    "g9 bus comment send": ("src/tx.rs", "fn h<B>(bus: B) { bus/*c*/.send(1); }\n"),
+    "g9 js chain": ("plugins/p.js", "port\n  .write(frame)\n"),
+    "g9 python backslash": ("src/a.py", "bus \\\n  .send(m)\n"),
     "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
     "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
     "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
@@ -177,6 +185,8 @@ class TransmitGuardTests(unittest.TestCase):
         self.assertEqual(g.scan(make_repo({"src/a.rs": comments, "Cargo.toml": "# canboat\n[package]\n"})), [])
         tricky = "// canboat\nlet s = 'a'; // canboat\nfn f<'a>(x: &'a str) {} /* canboat */\n"
         self.assertEqual(g.scan(make_repo({"src/a.rs": tricky})), [])
+        commented = "// bus.send(m) in a comment\n/* port.write_all(x) */\n"
+        self.assertEqual(g.scan(make_repo({"src/a.rs": commented})), [])
         text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
         self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
 

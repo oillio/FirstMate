@@ -55,7 +55,7 @@ SEND = [
     ("bus send_periodic", r"\.send_periodic\s*\(|\.send_all\s*\("),
     (
         "send on a bus, socket, or port object",
-        r"(?:\w*(?:bus|sock|serial|gateway|tty)\w*|(?<![A-Za-z])(?:can|gw|ser|port)\w*)\s*\.\s*(?:send|write|transmit)\w*\s*\(",
+        r"(?:\w*(?:bus|sock|serial|gateway|tty)\w*|(?<![A-Za-z])(?:can|gw|ser|port)\w*)(?:\s|\\)*\.(?:\s|\\)*(?:send|write|transmit)\w*\s*\(",
     ),
     ("datagram send", r"\bsendto\s*\(|\.send_to\s*\("),
     ("signalk or canboat send", r"\bsendPGN\b|\bsendPgn\b|nmea2000JsonOut|nmea2000out\b|\bnmea2000Out\b|emit\(\s*['\"]nmea2000"),
@@ -278,6 +278,20 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
         listed = can_send or rel in allow["receive"]
         library_reported = False
         text = path.read_text(encoding="utf-8", errors="replace")
+        if not can_send:
+            # Match the whole text, so a call split over lines, or a comment between the object and
+            # the method (port/*c*/.write_all), is still one call. Rust comments are removed first.
+            body = strip_comments(path.suffix, text) if path.suffix == ".rs" else text
+            seen = set()
+            for name, rx in SEND_RES:
+                for match in rx.finditer(body):
+                    number = body.count("\n", 0, match.start()) + 1
+                    if (name, number) not in seen:
+                        seen.add((name, number))
+                        errors.append(
+                            f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
+                            "Only alert messages may go on the bus."
+                        )
         code = strip_comments(path.suffix, text).splitlines() if path.suffix in (".rs", ".toml") else []
         for number, line in enumerate(text.splitlines(), 1):
             if (
@@ -292,13 +306,6 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                     "or receive_only_files (ADR-0002)."
                 )
                 library_reported = True
-            if not can_send:
-                for name, rx in SEND_RES:
-                    if rx.search(line):
-                        errors.append(
-                            f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
-                            "Only alert messages may go on the bus."
-                        )
             if not listed and not library_reported:
                 for name, rx in LIB_RES:
                     if rx.search(line):
