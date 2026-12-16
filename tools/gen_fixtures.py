@@ -35,6 +35,7 @@ PGN_COG_SOG_RAPID = 129026
 PGN_SYSTEM_TIME = 126992
 PGN_WIND = 130306
 PGN_AIS_B_POSITION = 129039
+PGN_HEARTBEAT = 126993
 
 # Source addresses of the invented devices.
 SA_DEPTH = 0x23
@@ -43,6 +44,11 @@ SA_AIS = 0x30
 SA_OTHER = 0x40
 SA_GNSS2 = 0x11  # second GNSS receiver (gnss-failover only)
 SA_WIND = 0x50  # wind instrument (fixtures with wind only)
+SA_RADAR = 0x60  # radar (radar-standby only)
+
+DEVICE_CLASS_NAVIGATION = 60  # canboat DEVICE_CLASS
+FUNCTION_RADAR = 200  # canboat DEVICE_FUNCTION, class 60
+M_PER_DEG_LAT = 111_320.0  # metres per degree of latitude (invented-track maths only)
 
 # Invented position in the mid-Atlantic, far from any coast or port (hard rule 8).
 MID_LAT = 35.0
@@ -82,11 +88,12 @@ def fast_packet(payload: bytes, counter: int) -> list[bytes]:
     return frames
 
 
-def device_name(unique: int, manufacturer: int, function: int) -> bytes:
-    """A 64 bit ISO NAME. Only the fields that the scenarios need are set."""
+def device_name(unique: int, manufacturer: int, function: int, device_class: int = 0) -> bytes:
+    """A 64 bit ISO NAME. Only the fields that the scenarios need are set. The device class is 0 unless a scenario sets it."""
     value = unique & 0x1FFFFF
     value |= (manufacturer & 0x7FF) << 21
     value |= (function & 0xFF) << 40
+    value |= (device_class & 0x7F) << 49
     return u(value, 8)
 
 
@@ -127,6 +134,13 @@ def system_time_frame(t: float, source: int, sid: int) -> Frame:
     days, sec_of_day = divmod(t, 86400.0)
     data = bytes([sid & 0xFF, 0xF0]) + u(int(days), 2) + u(round(sec_of_day * 10000), 4)
     return (t, can_id(PGN_SYSTEM_TIME, source, priority=3), data)
+
+
+def heartbeat_frame(t: float, source: int, counter: int) -> Frame:
+    """Heartbeat (PGN 126993): offset 0.001 s, sequence counter, controller 1 state (0), controller 2 state (3, not available),
+    equipment status (0), reserved bits. Single frame. [VERIFY] the state values against canboat."""
+    data = u(0, 2) + bytes([counter & 0xFF, 0xCC]) + b"\xff\xff\xff\xff"
+    return (t, can_id(PGN_HEARTBEAT, source, priority=7), data)
 
 
 def ais_class_b_frames(t: float, source: int, counter: int, mmsi: int, lat: float, lon: float) -> list[Frame]:
@@ -428,6 +442,68 @@ def sc_implausible_each_input(rng: random.Random) -> Scenario:
     )
 
 
+def sc_gnss_jump(rng: random.Random) -> Scenario:
+    frames = baseline_frames(rng, gnss_until=0)
+    step_deg = 3.0 / M_PER_DEG_LAT  # 3 m/s due north, 1 fix per second
+    jump_deg = 2000.0 / M_PER_DEG_LAT
+    for sec in range(DURATION_S):
+        t = T0 + 1.0 + sec
+        jumping = 29 <= sec < 32  # fixes at t+30.2 s, t+31.2 s, t+32.2 s (SOG at +0.6 s)
+        lat = MID_LAT + sec * step_deg + (jump_deg if jumping else 0.0)
+        frames.append(position_frame(t + 0.200, SA_GNSS, lat, MID_LON))
+        frames.append(cog_sog_frame(t + 0.600, SA_GNSS, sec, 0.0, 30.0 if jumping else 3.0))
+    return Scenario(
+        "gnss-jump",
+        "One GNSS source. At t+30 s, position jumps 2 km and SOG jumps to 30 m/s for 3 s, then both return to the track. The vessel moves at 3 m/s before and after.",
+        "The jumped position and SOG are flagged implausible and raise a warning. They are not shown as valid (CORE-DP-09, AC-CORE-1). "
+        "[VERIFY] The jump limits come from the vessel profile and are not set. The jump sizes here are far past any likely limit.",
+        [],
+        "Baseline without its GNSS frames, plus position and SOG at 1 Hz from device 0x10, due north at 3 m/s. For the three fixes from t+30 s to t+33 s the latitude is 2 km north of the track and SOG is 30 m/s. Depth and AIS go on.",
+        frames,
+    )
+
+
+def sc_ais_flood(rng: random.Random) -> Scenario:
+    frames = baseline_frames(rng)
+    # 300 class B targets with 300 different MMSIs, evenly spread over 10 s from t+30.015 s.
+    # The start offset keeps the fast packets of the baseline AIS target and of the flood apart.
+    for i in range(300):
+        t = T0 + 30.015 + i * (10.0 / 300)
+        frames.extend(
+            ais_class_b_frames(
+                t, SA_AIS, i, 244100001 + i, MID_LAT + 0.1 + (i % 20) * 1e-3, MID_LON - 0.1 - (i // 20) * 1e-3
+            )
+        )
+    return Scenario(
+        "ais-flood",
+        "One AIS source sends 300 class B targets with different MMSIs in 10 s, from t+30 s. It stands for an AIS gateway with internet targets.",
+        "First Mate detects the flood from one source and protects itself. The other sources stay alive (CORE-DP-14, AC-CORE-1). "
+        "[VERIFY] The flood threshold is not set (OQ-CORE-3). 300 targets in 10 s is a size far over any likely limit.",
+        [],
+        "Baseline plus 300 class B position reports (PGN 129039) from device 0x30, 30 per second. Each target has its own MMSI. Depth and position go on at normal rate.",
+        frames,
+    )
+
+
+def sc_radar_standby(rng: random.Random) -> Scenario:
+    frames = baseline_frames(rng)
+    frames.append(address_claim(T0 + 0.05, SA_RADAR, device_name(1007, 273, FUNCTION_RADAR, DEVICE_CLASS_NAVIGATION)))
+    # A radar in standby still looks alive: it claims an address and sends heartbeats, but it sends no target data.
+    for n, sec in enumerate(range(0, DURATION_S, 10)):
+        frames.append(heartbeat_frame(T0 + 1.0 + sec + 0.800, SA_RADAR, n))
+    return Scenario(
+        "radar-standby",
+        "A device claims an address with the radar device function (class 60, function 200) and sends a heartbeat every 10 s. It sends no target data for the whole file.",
+        "A radar that looks alive but sends no target data raises its own loss-of-input alarm. It does not count as a radar with no targets (CORE-AB-10, SD-10). "
+        "A heartbeat must not count as a valid radar input. "
+        "[VERIFY] Q-10: the radar state may not be on the bus. This file has no standby state: the public canboat description has no radar status PGN. "
+        "[VERIFY] The heartbeat interval: canboat lists 60 s as the default, and this file uses 10 s.",
+        ["SD-10"],
+        "Baseline plus one address claim and six heartbeats (PGN 126993) from device 0x60. These are the only frames from that device. The heartbeat is the case a silent radar does not cover, so this is not the same as silent-integration.",
+        frames,
+    )
+
+
 SCENARIOS = [
     sc_baseline,
     sc_stale_source,
@@ -443,6 +519,9 @@ SCENARIOS = [
     sc_gnss_failover,
     sc_stale_each_input,
     sc_implausible_each_input,
+    sc_gnss_jump,
+    sc_ais_flood,
+    sc_radar_standby,
 ]
 
 # Requirement IDs each scenario tests. A seeded defect is listed only where the fixture is that defect.
@@ -462,6 +541,9 @@ REQUIREMENTS = {
     "gnss-failover": ["CORE-DP-05", "CORE-DP-07", "AC-CS-5"],
     "stale-each-input": ["CORE-DP-10", "AC-CORE-1"],
     "implausible-each-input": ["CORE-DP-09", "AC-CORE-1"],
+    "gnss-jump": ["CORE-DP-09", "AC-CORE-1"],
+    "ais-flood": ["CORE-DP-14", "AC-CORE-1"],
+    "radar-standby": ["CORE-AB-10"],
 }
 # Parts of expected_detection that no requirement sets.
 CANDIDATE_EXPECTATIONS = {
@@ -478,7 +560,6 @@ NOT_BUS_TESTABLE = {
     "SD-06": "Alarm delivery after an update. Needs the delivery path, not bus data.",
     "SD-07": "Out of scope (future docking assistant).",
     "SD-08": "Out of scope (future docking assistant).",
-    "SD-10": "Radar standby. The scenario needs radar data, which is not on this bus model yet.",
 }
 
 
