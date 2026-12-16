@@ -1,6 +1,6 @@
 # Offline work, 15 Dec 2026
 
-Status: open for batches 3 to 5 (from 20:40 UTC). Batches 1 and 2 ended at 19:03 UTC (pull request #93).
+Status: complete. Batches 1 and 2 ended 15 Dec 19:03 UTC (pull request #93). Batches 3 to 5 ended 16 Dec 04:10 UTC (pull request #115). The work stopped from about 23:17 to 04:00 UTC at a usage limit. New batches pause until the skipper answers the open decisions. Batches 1 and 2 ended at 19:03 UTC (pull request #93).
 
 The skipper was offline on the night of 15 Dec 2026. The skipper asked for the most valuable work that is most likely to be correct, with a record of each assumption. This file is that record. Use it to find what to keep and what to throw away.
 
@@ -106,7 +106,7 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
 | O11 | #111 | Research: check the `[VERIFY]` facts in ADR-0014 (CORE host) | L | Independent review, different model | Merged |
-| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | PR #116, review passed |
+| O12 | #112 | Research: offline phone alerts for ADR-0015 and OQ-CORE-7 | L | Independent review, different model | Merged |
 | O13 | #113 | Research: NMEA 2000 network management facts for ADR-0016 | L | Independent review, different model | Merged |
 | O14 | #114 | Audit of FR-CHART and the section 5 design inputs | L | Independent review | Merged |
 
@@ -124,7 +124,7 @@ The skipper had quota left and asked for more work. Four `src/` pull requests al
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O11 | #117 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
-| O12 | #116 | Opus verifier, review passed | Cleared to merge. |
+| O12 | #116 | Opus verifier, NO FINDINGS | Merged 16 Dec. |
 | O13 | #119 | Opus verifier, then NO FINDINGS | Merged 15 Dec. |
 | O14 | #118 | Independent review, then NO FINDINGS | Merged 15 Dec. |
 
@@ -134,8 +134,8 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124 merged (3 review rounds, NO FINDINGS) |
-| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged, post-merge review needed |
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | Merged |
+| O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged; follow-up #130 merged |
 | O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Merged |
 | O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Merged |
 
@@ -157,7 +157,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 | ID | Pull request | Review | State |
 |---|---|---|---|
 | O15 | #124 | Review found that real-capture fixtures in this public repository can hold personal data and vessel facts (hard rule 8, ADR-0011). Assumption P4 below was wrong. | Merged 16 Dec after 3 review rounds, NO FINDINGS. Question #128 still waits for the skipper. |
-| O16 | #125 | Verifier claude-sonnet-5-5, 2 rounds, NO FINDINGS. Process deviation: the reviewer had the same model as the author, so AGENTS.md section 6 rule 4 says it must skip. | Merged 15 Dec. Counted as not independently reviewed. A post-merge Opus review is requested (comment on #125). Point to check: `docs/aboard/equipment.md` asks for vessel facts (Q-06 antenna position) in this public repository. |
+| O16 | #125, #130 | #125: verifier claude-sonnet-5-5, NO FINDINGS, but the reviewer had the author's model (AGENTS.md section 6 rule 4), so it did not count. Post-merge review by claude-opus-5-5 found that `docs/aboard/equipment.md` asked for vessel facts in this public repository. Follow-up #130 (author claude-opus-5-5, reviewer auditor claude-sonnet-5-5, NO FINDINGS) moves the answers to the vessel profile (ADR-0011). | Both merged. The rule 4 gap is closed by the different-model review of #130 and the post-merge review. |
 | O17 | #127 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
 | O18 | #126 | Opus verifier, NO FINDINGS | Merged 15 Dec. |
 
@@ -167,9 +167,9 @@ The skipper still says to keep working. Batch 5 has no `src/` work. It makes ton
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O19 | #131 | Decision digest: one page per open decision, from tonight's research | L | Independent review, different model | Started |
-| O20 | #132 | Fixtures: gnss-jump, ais-flood, radar-standby | L | Independent review, different model | Started |
-| O21 | #133 | Indexes: seeded-defect status, docs map, test plan section 8 | L | Independent review, not the author's model | Started |
+| O19 | #131 | Decision digest: one page per open decision, from tonight's research | L | Independent review, different model | Merged |
+| O20 | #132 | Fixtures: gnss-jump, ais-flood, radar-standby | L | Independent review, different model | Merged |
+| O21 | #133 | Indexes: seeded-defect status, docs map, test plan section 8 | L | Independent review, not the author's model | Merged |
 
 | ID | Item | Assumption | If it is wrong |
 |---|---|---|---|
@@ -183,6 +183,14 @@ The skipper still says to keep working. Batch 5 has no `src/` work. It makes ton
 
 | ID | Pull request | Review | State |
 |---|---|---|---|
-| O19 | | | |
-| O20 | | | |
-| O21 | | | |
+| O19 | #135 | Opus verifier, NO FINDINGS | Merged 16 Dec. `docs/research/decision-digest-2026-12-15.md`: read this first. |
+| O20 | #134 | Opus verifier, 2 rounds. F1: `radar-standby` had no traffic; now a heartbeat (126993) every 10 s, interval `[VERIFY]`. Then NO FINDINGS. | Merged 16 Dec. |
+| O21 | #136 | Architect claude-opus-5-5, NO FINDINGS | Merged 16 Dec. |
+
+## Summary for the skipper (all batches)
+
+- Merged: #94, #95, #105, #106, #107, #110, #116 to #119, #124 to #127, #130, #134 to #136.
+- Waits for your LGTM (`src/`, one at a time in this order): #96, #100, #108, #97. Also PR #80 (CI).
+- Waits for your answer: #128 (where real-capture fixtures live), ADR-0014, ADR-0015, ADR-0016, #101 (where an ambiguous-address warning shows).
+- Read first: `docs/research/decision-digest-2026-12-15.md`. It has one page for each open decision.
+- Process gaps found and closed: one review by the author's model (#125, rule 4); a privacy risk in real-capture fixtures (#128, tool guard added in #124).
