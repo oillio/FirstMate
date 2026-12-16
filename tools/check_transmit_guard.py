@@ -67,8 +67,10 @@ SEND = [
 LIBRARY = [
     (
         "can library",
-        r"^\s*(?:import\s+can\b|from\s+can\b|use\s+(?:socketcan|embedded_can)\b|extern\s+crate\s+(?:socketcan|embedded_can))"
-        r"|^\s*(?:socketcan|embedded[-_]can)\s*=|\b(?:socketcan|embedded_can|canboat)::|^\s*use\s+canboat\b|^\s*canboat(?:\.workspace)?\s*=|canboatjs|@canboat/|[\"']socketcan[\"']"
+        r"^\s*(?:import\s+can\b|from\s+can\b|(?:pub\s+)?(?:use|extern\s+crate)\s+(?:socketcan|embedded_can|canboat)\b)"
+        r"|^\s*(?:socketcan|embedded[-_]can|canboat)(?:\.\w+)?\s*="
+        r"|^\s*\[(?:[\w-]+\.)*(?:socketcan|embedded[-_]can|canboat)\]"
+        r"|\b(?:socketcan|embedded_can|canboat)::|canboatjs|@canboat/|[\"']socketcan[\"']"
         r"|^\s*(?:import|from)\s+nmea2000\b|[\"']nmea2000[\"']\s*:|signalk-to-nmea2000|nmea2000-signalk",
     ),
     ("can frame constructor", r"\bCan(?:Data|Fd|Remote|Error)?Frame\b|\bcan\.Message\b|\bMessage\s*\(\s*arbitration_id"),
