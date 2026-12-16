@@ -17,7 +17,7 @@ Test status comes only from files on `main` and from open pull requests (state o
 | SD-07 | A command is accepted but not executed, with no error | CORE-OUT-02 (future DK) | Out of scope |
 | SD-08 | A command executes in the wrong direction | CORE-OUT-02 (future DK) | Out of scope |
 | SD-09 | An integration fails with no values and no error | CORE-AB-10, CORE-DP-10 | Not written on `main`. Fixture on `main`: [`silent-integration`](../fixtures/silent-integration.json). Open, not on main: data plane part in [PR #97](https://github.com/oillio/FirstMate/pull/97) (test `silent_integration_gives_no_depth_value` in `replay_fixtures.rs`). The alarm part (CORE-AB-10) is not written. |
-| SD-10 | A radar in standby guards nothing and raises nothing | CORE-AB-10 | Not written. Fixture `radar-standby` is open, not on main: [PR #134](https://github.com/oillio/FirstMate/pull/134) |
+| SD-10 | A radar in standby guards nothing and raises nothing | CORE-AB-10 | Not written. Fixture on `main`: [`radar-standby`](../fixtures/radar-standby.json) (claim and heartbeat only; it cannot show a standby state) |
 
 ## Rules
 

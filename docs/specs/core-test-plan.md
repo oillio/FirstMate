@@ -162,7 +162,6 @@ No seeded-defect test is on `main`. No test exists for P1 (the read-only bus pat
 | [#96](https://github.com/oillio/FirstMate/pull/96) | `pipeline.rs`: canonical NAME form | CORE-DP-02 (part) |
 | [#100](https://github.com/oillio/FirstMate/pull/100) | `pipeline.rs`: contested address with a live holder | CORE-DP-15 (part) |
 | [#80](https://github.com/oillio/FirstMate/pull/80) | `tests/test_transmit_guard.py` and the ADR-0002 transmit guard | Hard rule 2 |
-| [#134](https://github.com/oillio/FirstMate/pull/134) | Fixtures `gnss-jump`, `ais-flood`, `radar-standby` and their generator tests | AC-CORE-1, CORE-DP-09, CORE-DP-14, SD-10 |
 
 ## 9. Findings
 
