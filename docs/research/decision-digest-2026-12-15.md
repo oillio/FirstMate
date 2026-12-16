@@ -37,7 +37,7 @@ What the research changes in the comparison ([core-host-facts.md](core-host-fact
 - Listen-only CAN works on the MCP2515 driver, for each interface (section 7, lines 88 to 96).
 
 Still `[VERIFY]` (lines 131 to 133): Pi 5 watchdog limit, two box prices, end-of-life dates, x86 boxes, Cerbo GX watchdog and price.
-Still `[ABOARD]` ([ADR-0014](../decisions/0014-core-host.md) lines 32 and 119): house voltage (Q-13), GX model (Q-04), where the host goes and how hot it is there.
+Still `[ABOARD]` ([ADR-0014](../decisions/0014-core-host.md) lines 32 and 119): house voltage (Q-13), where the host goes and how hot it is there. The GX model aboard (Q-04) is `[VERIFY]` (line 84).
 
 Questions for the skipper ([ADR-0014](../decisions/0014-core-host.md) lines 116 to 119):
 
@@ -106,7 +106,7 @@ What the research shows ([signalk-read-only-input.md](signalk-read-only-input.md
 - File or `candump` pipe (methods C, D, E): no path to a bus in the code. Signal K then does no active discovery (lines 115 to 117, 128 to 133). This reads the code. A bus monitor test is still open (line 91).
 - Gateway TCP types (F, G): the code can send. The gateway decides (lines 118 and 119). `socketcand` has a send command and no Signal K input (line 103).
 - A feed from P14 (method J): Signal K shows CORE values. P15 then finds no decoder defect ([core.md](../specs/core.md) line 346).
-- Plugins that send (3.3 rows 6, 10, 11): the server discovery and `signalk-to-nmea2000` emit only after an input announces an output. Method D has none (lines 84 to 91).
+- Plugins that send (3.3 rows 6, 10, 11): the server discovery sends only after an input announces an output. `signalk-to-nmea2000` still emits for each enabled conversion. With no output input, nothing listens. This is a reading of the code (lines 84 to 91).
 
 Still `[VERIFY]` (lines 135 to 144): what `write()` returns on the chosen kernel and adapter; a bus monitor with Signal K on method A; a 24 h device list on method D; the candump3 timestamp (3.2 row 4); the default of each plugin conversion.
 Still `[ABOARD]`: none named. The bench tests need the adapter and kernel that go aboard (line 53).
@@ -144,7 +144,7 @@ Questions for the skipper (lines 127 to 132):
 
 1. Which independent supply and backup battery power P12?
 2. Does sounder 2 need a marine approval?
-3. Do you accept custom firmware (type A) in P12, or do you want a certified relay plus a separate sounder (B plus C)?
+3. Digest framing, not in the study: do you accept custom firmware (type A) in P12, or a relay plus a separate sounder (B plus C)?
 
 Author's view: none in the file. The study states that its products are examples, not a shortlist (line 17).
 
@@ -155,7 +155,7 @@ Question: where do fixtures cut from a real capture live? This repository is pub
 What changed since the issue (the issue text says the tool writes to `eval/fixtures/` by default):
 
 - PR #124 merged on 16 Dec 2026 as `7f77972`. The tool now has no default output directory. `--out-dir` is required ([cut_capture.py](../../tools/cut_capture.py) lines 13 to 15 and 300).
-- Inside a public First Mate checkout, the tool refuses any PGN that is not in an allowlist, unless `--allow-personal-data` is set. It copies no side file text unless `--include-side-file-text` is set (lines 16 to 20, 241, 242, 301 and 302).
+- Inside a public First Mate checkout, the tool refuses any PGN that is not in an allowlist, unless `--allow-personal-data` is set. It copies no side file text unless `--include-side-file-text` is set (lines 16 to 20, 241, 242, 257, 301 and 302).
 - Finding. The allowlist holds PGN 60928, which carries the device NAME. Issue #128 lists 60928 as a vessel fact. The code comment says "see issue 128" (line 64, in the allowlist that starts at line 58). The file header still says the fixture goes to `eval/fixtures/` (line 5). Both are open until the skipper answers.
 - The tool is a guard, not a policy. It lets the cut go through with a flag. Option 1 needs a place for the output outside this repository.
 - The allowlist is marked `[VERIFY]` against the decoder and the first capture (line 57).
