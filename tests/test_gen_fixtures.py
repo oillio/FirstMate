@@ -216,14 +216,17 @@ class ContentTests(unittest.TestCase):
         self.assertEqual([d[0] & 0x1F for _, _, d in ais], [i % 4 for i in range(len(ais))])
         self.assertGreater(self.count(sc, g.PGN_DEPTH), 50)  # other sources stay at normal rate
 
-    def test_radar_standby_claim_only(self):
+    def test_radar_standby_claim_and_heartbeat(self):
         sc = scenario("radar-standby")
         claims = [d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) == g.SA_RADAR]
         self.assertEqual(len(claims), 1)
         name = int.from_bytes(claims[0], "little")
         self.assertEqual((name >> 40) & 0xFF, g.FUNCTION_RADAR)
         self.assertEqual((name >> 49) & 0x7F, g.DEVICE_CLASS_NAVIGATION)
-        self.assertEqual(sum(1 for _, cid, _ in sc.frames if source_of(cid) == g.SA_RADAR), 1)
+        beats = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_HEARTBEAT and source_of(cid) == g.SA_RADAR]
+        self.assertEqual(len(beats), 6)  # one every 10 s for the whole file
+        self.assertTrue(all(9.9 < b - a < 10.1 for a, b in zip(beats, beats[1:])))
+        self.assertEqual(sum(1 for _, cid, _ in sc.frames if source_of(cid) == g.SA_RADAR), 1 + len(beats))  # no target data
         self.assertEqual(sc.supports, ["SD-10"])
 
     def test_device_name_default_class_unchanged(self):

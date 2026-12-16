@@ -88,14 +88,14 @@ An eval is a suite. It reuses the rows above. The floor is the pass rate in `cor
 
 Do not build these fixtures in the pull request that adds this plan. Fixtures that were built later move to the list of existing fixtures. A fixture in `eval/fixtures/` is a `candump` file and a `.json` file. `tools/gen_fixtures.py` makes the synthetic ones. Fixtures that are not a bus recording are harness inputs, and the line says so.
 
-Existing fixtures: `baseline`, `ais-flood`, `bus-silence`, `clock-jump`, `duplicate-source`, `flood`, `gnss-failover`, `gnss-jump`, `gps-single-bad-fix`, `implausible-each-input` (wind and SOG only), `no-name-source`, `out-of-range`, `radar-standby` (claim only: canboat has no radar status PGN), `silent-integration`, `stale-each-input` (wind and SOG only), `stale-source`, `western-longitude`. All are synthetic. The wind and SOG frame layouts follow the public canboat description [VERIFY] against the decoder (ADR-0006).
+Existing fixtures: `baseline`, `ais-flood`, `bus-silence`, `clock-jump`, `duplicate-source`, `flood`, `gnss-failover`, `gnss-jump`, `gps-single-bad-fix`, `implausible-each-input` (wind and SOG only), `no-name-source`, `out-of-range`, `radar-standby` (claim and heartbeat, no target data: canboat has no radar status PGN), `silent-integration`, `stale-each-input` (wind and SOG only), `stale-source`, `western-longitude`. All are synthetic. The wind and SOG frame layouts follow the public canboat description [VERIFY] against the decoder (ADR-0006).
 
 | Missing fixture | Fault it needs | Rows that need it |
 |---|---|---|
 | `bus-off` | CAN error counters rise, then the interface goes "bus off". This may need a harness, not a file. | AC-CORE-1 |
 | `stale-each-input` and `implausible-each-input` (rest) | One stale and one implausible case for the input types in core.md section 4 that the built fixtures do not cover: position, heading, battery, tank, AIS. The built fixtures cover wind, SOG (and depth, in `stale-source` and `out-of-range`). | AC-CORE-1 |
 | `gnss-failover-stable-period` | Two GNSS sources. The preferred one stops, returns, and stays stable for the full period of CORE-DP-06 (default 3 minutes). `gnss-failover` is 60 s long and cannot test this. | CORE-DP-06 |
-| `radar-standby` (standby state) | A radar that reports standby. Needs a radar status PGN and Q-10 `[ABOARD]`. The built fixture has the claim only. | SD-10 |
+| `radar-standby` (standby state) | A radar that reports standby. Needs a radar status PGN and Q-10 `[ABOARD]`. The built fixture has the claim and heartbeats. | SD-10 |
 | `replay-to-print` | A short recording with stale, invalid, and replayed values, and a stored expected print result | AC-CORE-10, AC-CORE-11, AC-CS-9 |
 | `passage-plan-four-hemispheres` | A seeded plan with waypoints in N/S and E/W combinations. A harness input, not a bus recording. | AC-CORE-12, SD-04 |
 | `alarm-state-set` | A set of alarms in each state, for restart and journal tests. A harness input. | AC-CS-3, AC-CS-12, AC-CS-13 |
@@ -117,7 +117,7 @@ Source: `eval/seeded-defects/README.md`. The catalogue marks SD-01 to SD-06 and 
 | SD-07 | A command is accepted but not executed | None | None | Out of scope (future DK). CORE sends no command (hard rule 2). |
 | SD-08 | A command executes in the wrong direction | None | None | Out of scope (future DK). |
 | SD-09 | An integration fails with no values and no error | AC-CORE-1, AC-CORE-6 | `silent-integration` | CORE-AB-10, CORE-DP-10. |
-| SD-10 | A radar in standby guards nothing and raises nothing | AC-CORE-1, AC-CORE-6 | `radar-standby` (claim only) | CORE-AB-10. |
+| SD-10 | A radar in standby guards nothing and raises nothing | AC-CORE-1, AC-CORE-6 | `radar-standby` (claim and heartbeat) | CORE-AB-10. |
 
 ## 7. Tests that need the boat
 

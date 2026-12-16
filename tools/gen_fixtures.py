@@ -36,6 +36,7 @@ PGN_COG_SOG_RAPID = 129026
 PGN_SYSTEM_TIME = 126992
 PGN_WIND = 130306
 PGN_AIS_B_POSITION = 129039
+PGN_HEARTBEAT = 126993
 
 # Source addresses of the invented devices.
 SA_DEPTH = 0x23
@@ -132,6 +133,13 @@ def system_time_frame(t: float, source: int, sid: int) -> Frame:
     days, sec_of_day = divmod(t, 86400.0)
     data = bytes([sid & 0xFF, 0xF0]) + u(int(days), 2) + u(round(sec_of_day * 10000), 4)
     return (t, can_id(PGN_SYSTEM_TIME, source, priority=3), data)
+
+
+def heartbeat_frame(t: float, source: int, counter: int) -> Frame:
+    """Heartbeat (PGN 126993): offset 0.001 s, sequence counter, controller 1 state (0), controller 2 state (3, not available),
+    equipment status (0), reserved bits. Single frame. [VERIFY] the state values against canboat."""
+    data = u(0, 2) + bytes([counter & 0xFF, 0xCC]) + b"\xff\xff\xff\xff"
+    return (t, can_id(PGN_HEARTBEAT, source, priority=7), data)
 
 
 def ais_class_b_frames(t: float, source: int, counter: int, mmsi: int, lat: float, lon: float) -> list[Frame]:
@@ -401,11 +409,16 @@ def sc_ais_flood(rng: random.Random) -> Scenario:
 def sc_radar_standby(rng: random.Random) -> Scenario:
     frames = baseline_frames(rng)
     frames.append(address_claim(T0 + 0.05, SA_RADAR, device_name(1007, 273, FUNCTION_RADAR, DEVICE_CLASS_NAVIGATION)))
-    return Scenario("radar-standby", "A device claims an address with the radar device function (class 60, function 200). It sends no data for the whole file.",
-                    "A radar that claims an address and sends nothing raises its own loss-of-input alarm. It does not count as a radar with no targets (CORE-AB-10, SD-10). "
-                    "[VERIFY] Q-10: the radar state may not be on the bus. This file has no standby state: the public canboat description has no radar status PGN.",
+    # A radar in standby still looks alive: it claims an address and sends heartbeats, but it sends no target data.
+    for n, sec in enumerate(range(0, DURATION_S, 10)):
+        frames.append(heartbeat_frame(T0 + 1.0 + sec + 0.800, SA_RADAR, n))
+    return Scenario("radar-standby", "A device claims an address with the radar device function (class 60, function 200) and sends a heartbeat every 10 s. It sends no target data for the whole file.",
+                    "A radar that looks alive but sends no target data raises its own loss-of-input alarm. It does not count as a radar with no targets (CORE-AB-10, SD-10). "
+                    "A heartbeat must not count as a valid radar input. "
+                    "[VERIFY] Q-10: the radar state may not be on the bus. This file has no standby state: the public canboat description has no radar status PGN. "
+                    "[VERIFY] The heartbeat interval: canboat lists 60 s as the default, and this file uses 10 s.",
                     ["SD-10"],
-                    "Baseline plus one address claim from device 0x60. The claim is the only frame from that device. This is the claim-only form of the fixture. Same bus shape as silent-integration, with a radar identity.",
+                    "Baseline plus one address claim and six heartbeats (PGN 126993) from device 0x60. These are the only frames from that device. The heartbeat is the case a silent radar does not cover, so this is not the same as silent-integration.",
                     frames)
 
 
