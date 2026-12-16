@@ -134,7 +134,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 
 | ID | Issue | Work | Tier | Merge gate | Status |
 |---|---|---|---|---|---|
-| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124 in review round 3 |
+| O15 | #120 | Tool to cut labelled fixtures from real captures (`tools/cut_capture.py`) | L | Independent review, different model | PR #124 merged (3 review rounds, NO FINDINGS) |
 | O16 | #121 | Week 1 capture analysis checklist (`docs/aboard/`) | L | Independent review | Merged, post-merge review needed |
 | O17 | #122 | Research: Signal K with no way to transmit (OQ-CS-8, #86) | L | Independent review, different model | Merged |
 | O18 | #123 | Research: independent watchdog and second sounder (OQ-CS-6) | L | Independent review, different model | Merged |
@@ -146,7 +146,7 @@ The skipper said to keep working with any assumptions needed, until the skipper 
 | P3 | O15 | A cut keeps all frames in its window. | Add a filter later. |
 | P4 | O15 | Not stated in the brief, but implied: cuts go to `eval/fixtures/` in this repository. Wrong: this repository is public, and a real capture holds the boat position, MMSI, and device serials. Where cuts live is question #128 for the skipper. | Change the tool default to a path outside this repository. Do not commit a real cut here. |
 | P5 | O15 | Choices made by the PR #124 author: the window is START <= t < END; `--force` is needed to overwrite a file; the fixture name is checked; `--out-dir` is required (no default path). | Change the option in the tool. |
-| P6 | O15 | Privacy guard (PR #124 author, from #128): the tool refuses identity and position PGNs when the output is inside this public repository, unless `--allow-personal-data` is given. | Keep it until the skipper answers #128. Then adjust the guard to the answer. |
+| P6 | O15 | Privacy guard (PR #124 author, from #128): inside a public First Mate checkout, the tool refuses every PGN that is not in the allowlist `SAFE_PGNS` (fails closed), unless `--allow-personal-data` is given. It finds the checkout from the output path (marker file or git remote). The side file text is copied only with `--include-side-file-text`. The allowlist is [VERIFY]. | Keep it until the skipper answers #128. Then adjust the guard to the answer. |
 | Q1 | O16 | The captures exist as RUNBOOK part 8 names them, with side files. | Edit the file names in the checklist. |
 | Q2 | O16 | Each answer goes to its existing question or issue. | Nothing to throw away. |
 | R1 | O17 | The goal is CORE-DP-16 and core.md B5. ADR-0006 does not change. | Nothing to throw away. |
