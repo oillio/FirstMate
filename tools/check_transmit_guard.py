@@ -154,6 +154,21 @@ def special_files(tree: Path, skip=SKIP_ANYWHERE):
                 yield rel.as_posix(), ".gitattributes sets filter=. A filter changes what a checkout writes."
 
 
+# In Rust and TOML code, the crate name anywhere outside a comment is a use of the crate. This closes
+# every alias form: spacing around "::", use trees, "package = ..." renames. Comments may name it.
+CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
+
+
+def strip_comments(suffix: str, text: str) -> str:
+    """Remove comments from Rust or TOML text. Keep the line count."""
+    if suffix == ".rs":
+        text = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), text, flags=re.DOTALL)
+        return re.sub(r"//[^\n]*", "", text)
+    if suffix == ".toml":
+        return re.sub(r"#[^\n]*", "", text)
+    return text
+
+
 def number_value(text: str) -> int | None:
     try:
         return int(text.replace("_", ""), 0) if text[:2].lower() == "0x" else int(text.replace("_", ""))
@@ -201,7 +216,20 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
         listed = can_send or rel in allow["receive"]
         library_reported = False
         text = path.read_text(encoding="utf-8", errors="replace")
+        code = strip_comments(path.suffix, text).splitlines() if path.suffix in (".rs", ".toml") else []
         for number, line in enumerate(text.splitlines(), 1):
+            if (
+                code
+                and not listed
+                and not library_reported
+                and number <= len(code)
+                and CRATE_WORD.search(code[number - 1])
+            ):
+                errors.append(
+                    f"{rel}:{number}: can library crate in a file that is not in transmit_files "
+                    "or receive_only_files (ADR-0002)."
+                )
+                library_reported = True
             if not can_send:
                 for name, rx in SEND_RES:
                     if rx.search(line):

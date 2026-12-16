@@ -106,6 +106,16 @@ MUST_FAIL = {
         "Cargo.toml",
         'workspace.dependencies.canboat = "1"\n',
     ),
+    "g6 use colons": ("src/tx.rs", "use::canboat as cb;\n"),
+    "g6 use colons space after": ("src/tx.rs", "use:: canboat as cb;\n"),
+    "g6 use space colons": ("src/tx.rs", "use :: canboat as cb;\n"),
+    "g6 pub crate colons": ("src/tx.rs", "pub(crate) use::canboat as cb;\n"),
+    "g6 tree": ("src/tx.rs", "use::{canboat as cb};\n"),
+    "g6 tree space": ("src/tx.rs", "use ::{canboat as cb};\n"),
+    "g6 tree spaced": ("src/tx.rs", "use :: { canboat as cb };\n"),
+    "g6 package rename": ("Cargo.toml", 'cb = { package = "canboat", version = "1" }\n'),
+    "g6 target table": ("Cargo.toml", "[target.'cfg(unix)'.dependencies.canboat]\n"),
+    "g6 socketcan alias": ("src/tx.rs", "extern crate socketcan as sc;\n"),
     "dir named data": ("src/data/tx.py", "bus.send(m)\n"),
     "dir named build": ("src/build/tx.py", "bus.send(m)\n"),
     "dir named docs": ("src/docs/tx.py", "bus.send(m)\n"),
@@ -151,6 +161,8 @@ class TransmitGuardTests(unittest.TestCase):
         )
         prose = "// canboat names the PGN fields. See the canboat project. report.write(x)\n"
         self.assertEqual(g.scan(make_repo({"src/lib.rs": prose, "tools/g.py": "# canboat database\n"})), [])
+        comments = "// canboat in a line comment\n/* canboat\n in a block comment */\nlet a = 1; // socketcan\n"
+        self.assertEqual(g.scan(make_repo({"src/a.rs": comments, "Cargo.toml": "# canboat\n[package]\n"})), [])
         text = "report.write(x)\nscanner.write(y)\nresult = transport_name\nprint('put the file here')\n"
         self.assertEqual(g.scan(make_repo({"src/a.py": text, "src/b.rs": "tx.send(msg).await?;\n"})), [])
 
