@@ -177,6 +177,11 @@ STRICT_CASE = re.compile(
 CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 
 
+# Rust can compile a module from any file that #[path] names, and include! pastes any file as code. The scan
+# does not read that file. So both forms are an error outside transmit_files. include_str! and include_bytes!
+# give data, not code, and stay allowed.
+HIDDEN_CODE = re.compile(r"\binclude\s*!\s*[(\[{]|#\s*!?\s*\[\s*path\s*=")
+
 _RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")
 _RUST_RAW = re.compile(r'[bc]?r(#*)"')
 
@@ -310,6 +315,13 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                             f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
                             "Only alert messages may go on the bus."
                         )
+            if path.suffix == ".rs":
+                for match in HIDDEN_CODE.finditer(body):
+                    number = body.count("\n", 0, match.start()) + 1
+                    errors.append(
+                        f"{rel}:{number}: include! or #[path] outside transmit_files (ADR-0002). "
+                        "It pulls in code that the scan does not read."
+                    )
         if rel in allow["receive"] and not can_send:
             body = strip_comments(path.suffix, text) if path.suffix == ".rs" else text
             hits = {}
