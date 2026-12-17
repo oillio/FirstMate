@@ -321,6 +321,11 @@ class TransmitGuardTests(unittest.TestCase):
             "inner path attribute": '#![path = "tx.txt"]\n',
             "include macro": 'pub fn g() { include!("hidden.in"); }\n',
             "include macro, spaced": 'pub fn g() { include ! ["hidden.in"]; }\n',
+            # Opus round 7, R10.
+            "path in cfg_attr": '#[cfg_attr(all(), path = "tx.txt")]\nmod tx;\n',
+            "path in nested cfg_attr": '#[cfg_attr(all(), cfg_attr(all(), path = "tx.txt"))]\nmod tx;\n',
+            "include renamed": 'use std::include as inc;\nfn f() { let v: u32 = inc!("hidden.in"); }\n',
+            "include re-export": "pub use core::include as i;\n",
         }
         for label, text in cases.items():
             for receive in ([], ["src/core/rx.rs"]):

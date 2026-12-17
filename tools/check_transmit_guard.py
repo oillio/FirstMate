@@ -179,8 +179,9 @@ CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 
 # Rust can compile a module from any file that #[path] names, and include! pastes any file as code. The scan
 # does not read that file. So both forms are an error outside transmit_files. include_str! and include_bytes!
-# give data, not code, and stay allowed.
-HIDDEN_CODE = re.compile(r"\binclude\s*!\s*[(\[{]|#\s*!?\s*\[\s*path\s*=")
+# give data, not code, and stay allowed. The word "include" alone is an error, so a rename (use ... as inc)
+# does not hide the macro. "path =" anywhere inside an attribute is an error, so cfg_attr does not hide it.
+HIDDEN_CODE = re.compile(r"\binclude\b|#\s*!?\s*\[[^\]]*\bpath\s*=")
 
 _RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")
 _RUST_RAW = re.compile(r'[bc]?r(#*)"')
