@@ -316,11 +316,11 @@ class TransmitGuardTests(unittest.TestCase):
     def test_include_and_path_modules_fail_outside_transmit_files(self):
         # Opus round 6, R9. Code in a file that the scan does not read must not enter a scanned file.
         cases = {
-            "path attribute": "use canboat::decode;\n#[path = \"tx.txt\"] mod tx;\n",
-            "path attribute, spaced": "# [ path=\"tx.txt\" ]\nmod tx;\n",
-            "inner path attribute": "#![path = \"tx.txt\"]\n",
-            "include macro": "pub fn g() { include!(\"hidden.in\"); }\n",
-            "include macro, spaced": "pub fn g() { include ! [\"hidden.in\"]; }\n",
+            "path attribute": 'use canboat::decode;\n#[path = "tx.txt"] mod tx;\n',
+            "path attribute, spaced": '# [ path="tx.txt" ]\nmod tx;\n',
+            "inner path attribute": '#![path = "tx.txt"]\n',
+            "include macro": 'pub fn g() { include!("hidden.in"); }\n',
+            "include macro, spaced": 'pub fn g() { include ! ["hidden.in"]; }\n',
         }
         for label, text in cases.items():
             for receive in ([], ["src/core/rx.rs"]):
@@ -330,9 +330,9 @@ class TransmitGuardTests(unittest.TestCase):
 
     def test_include_str_and_path_in_comments_pass(self):
         text = (
-            "// include!(\"x\") and #[path = \"y\"] in a comment\n"
-            "const A: &str = include_str!(\"a.txt\");\n"
-            "const B: &[u8] = include_bytes!(\"b.bin\");\n"
+            '// include!("x") and #[path = "y"] in a comment\n'
+            'const A: &str = include_str!("a.txt");\n'
+            'const B: &[u8] = include_bytes!("b.bin");\n'
             "let path = 1;\n"
         )
         self.assertEqual(g.scan(make_repo({"src/core/rx.rs": text}, receive=["src/core/rx.rs"])), [])
