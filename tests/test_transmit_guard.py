@@ -326,6 +326,10 @@ class TransmitGuardTests(unittest.TestCase):
             "path in nested cfg_attr": '#[cfg_attr(all(), cfg_attr(all(), path = "tx.txt"))]\nmod tx;\n',
             "include renamed": 'use std::include as inc;\nfn f() { let v: u32 = inc!("hidden.in"); }\n',
             "include re-export": "pub use core::include as i;\n",
+            # Opus round 8, R11. A "]" before "path =" must not stop the match.
+            "path after bracket in string": '#[cfg_attr(not(feature = "]"), path = "tx.txt")]\nmod tx;\n',
+            "path after bracket in doc string": '#[cfg_attr(all(), doc = "]", path = "tx.txt")]\nmod tx;\n',
+            "path after empty bracket group": '#[cfg_attr(all(), rustfmt::skip[], path = "tx.txt")]\nmod tx;\n',
         }
         for label, text in cases.items():
             for receive in ([], ["src/core/rx.rs"]):
