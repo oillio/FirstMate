@@ -330,6 +330,9 @@ class TransmitGuardTests(unittest.TestCase):
             "path after bracket in string": '#[cfg_attr(not(feature = "]"), path = "tx.txt")]\nmod tx;\n',
             "path after bracket in doc string": '#[cfg_attr(all(), doc = "]", path = "tx.txt")]\nmod tx;\n',
             "path after empty bracket group": '#[cfg_attr(all(), rustfmt::skip[], path = "tx.txt")]\nmod tx;\n',
+            # Opus round 9, R12. The raw identifier r#path is the path attribute.
+            "raw path attribute": '#[r#path = "tx.txt"]\nmod tx;\n',
+            "raw path in cfg_attr": '#[cfg_attr(all(), r#path = "tx.txt")]\nmod tx;\n',
         }
         for label, text in cases.items():
             for receive in ([], ["src/core/rx.rs"]):
@@ -343,6 +346,8 @@ class TransmitGuardTests(unittest.TestCase):
             'const A: &str = include_str!("a.txt");\n'
             'const B: &[u8] = include_bytes!("b.bin");\n'
             "let path = 1;\n"
+            "struct S { path: u8 }\n"
+            "fn h() { f(a, r#path); }\n"
         )
         self.assertEqual(g.scan(make_repo({"src/core/rx.rs": text}, receive=["src/core/rx.rs"])), [])
 
