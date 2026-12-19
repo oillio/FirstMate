@@ -333,6 +333,10 @@ class TransmitGuardTests(unittest.TestCase):
             # Opus round 9, R12. The raw identifier r#path is the path attribute.
             "raw path attribute": '#[r#path = "tx.txt"]\nmod tx;\n',
             "raw path in cfg_attr": '#[cfg_attr(all(), r#path = "tx.txt")]\nmod tx;\n',
+            # Opus round 10, R13. A macro metavariable can supply the word "path".
+            "metavariable ident": 'macro_rules! m { ($a:ident) => { #[$a = "tx.txt"] mod tx; } }\nm!(path);\n',
+            "metavariable tt": 'macro_rules! m { ($a:tt) => { #[$a = "tx.txt"] mod tx; } }\nm!(path);\n',
+            "metavariable in cfg_attr": 'macro_rules! m { ($a:ident) => { #[cfg_attr(all(), $a = "tx.txt")] mod tx; } }\n',
         }
         for label, text in cases.items():
             for receive in ([], ["src/core/rx.rs"]):
@@ -348,6 +352,8 @@ class TransmitGuardTests(unittest.TestCase):
             "let path = 1;\n"
             "struct S { path: u8 }\n"
             "fn h() { f(a, r#path); }\n"
+            "macro_rules! d { ($(#[$m:meta])* struct $n:ident;) => { $(#[$m])* struct $n; }; }\n"
+            "macro_rules! v { ($x:expr) => { f($x) }; }\n"
         )
         self.assertEqual(g.scan(make_repo({"src/core/rx.rs": text}, receive=["src/core/rx.rs"])), [])
 
