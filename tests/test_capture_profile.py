@@ -94,8 +94,12 @@ class ClockStepTests(unittest.TestCase):
         self.assertIn("WARNING", buf.getvalue())
 
     def test_small_backward_step_warns(self):
-        lines = ["(1.0) can0 0DF50B23#00B30400000000FF", "(2.0) can0 0DF50B23#00B30400000000FF",
-                 "(1.5) can0 0DF50B23#00B30400000000FF", "(2.5) can0 0DF50B23#00B30400000000FF"]
+        lines = [
+            "(1.0) can0 0DF50B23#00B30400000000FF",
+            "(2.0) can0 0DF50B23#00B30400000000FF",
+            "(1.5) can0 0DF50B23#00B30400000000FF",
+            "(2.5) can0 0DF50B23#00B30400000000FF",
+        ]
         report = cp.profile(lines)
         self.assertEqual(report["backward_steps"], 1)
         self.assertTrue(report["warnings"])
@@ -113,7 +117,13 @@ class ClockStepTests(unittest.TestCase):
 
 class RobustnessTests(unittest.TestCase):
     def test_bad_lines_are_counted(self):
-        lines = ["garbage", "(1.0) can0 123#00", "(1.0) can0 18EEFF23#E9032022008200", "", "(2.0) can0 18EEFF23#E903202200820000"]
+        lines = [
+            "garbage",
+            "(1.0) can0 123#00",
+            "(1.0) can0 18EEFF23#E9032022008200",
+            "",
+            "(2.0) can0 18EEFF23#E903202200820000",
+        ]
         report = cp.profile(lines)
         self.assertEqual(report["unparsed_lines"], 2)
         self.assertEqual(report["frames"], 2)

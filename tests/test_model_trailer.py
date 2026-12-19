@@ -21,21 +21,34 @@ class ModelTrailerTests(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp())
         shutil.copytree(REPO / "tools" / "git-hooks", self.root / "tools" / "git-hooks")
         shutil.copytree(REPO / ".claude" / "hooks", self.root / ".claude" / "hooks")
-        for path in list((self.root / "tools" / "git-hooks").iterdir()) + list((self.root / ".claude" / "hooks").iterdir()):
+        for path in list((self.root / "tools" / "git-hooks").iterdir()) + list(
+            (self.root / ".claude" / "hooks").iterdir()
+        ):
             path.chmod(0o755)
         self.env = {**os.environ, "CLAUDE_PROJECT_DIR": str(self.root)}
         self.env.pop("FIRSTMATE_MODEL", None)
-        for args in (["init", "-q"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"],
-                     ["config", "core.hooksPath", "tools/git-hooks"]):
+        for args in (
+            ["init", "-q"],
+            ["config", "user.email", "t@example.com"],
+            ["config", "user.name", "t"],
+            ["config", "core.hooksPath", "tools/git-hooks"],
+        ):
             self.git(*args)
 
     def git(self, *args, env=None):
-        return subprocess.run(["git", *args], cwd=self.root, env=env or self.env, check=True,
-                              capture_output=True, text=True).stdout
+        return subprocess.run(
+            ["git", *args], cwd=self.root, env=env or self.env, check=True, capture_output=True, text=True
+        ).stdout
 
     def hook(self, name, payload):
-        subprocess.run([str(self.root / ".claude" / "hooks" / name)], input=json.dumps(payload),
-                       cwd=self.root, env=self.env, check=True, text=True)
+        subprocess.run(
+            [str(self.root / ".claude" / "hooks" / name)],
+            input=json.dumps(payload),
+            cwd=self.root,
+            env=self.env,
+            check=True,
+            text=True,
+        )
 
     def commit(self, message, env=None):
         (self.root / "f.txt").write_text(message)
