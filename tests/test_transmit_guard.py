@@ -354,6 +354,7 @@ class TransmitGuardTests(unittest.TestCase):
             "fn h() { f(a, r#path); }\n"
             "macro_rules! d { ($(#[$m:meta])* struct $n:ident;) => { $(#[$m])* struct $n; }; }\n"
             "macro_rules! v { ($x:expr) => { f($x) }; }\n"
+            "macro_rules! c { ($a:expr, $b:expr) => { assert!($a == $b) }; }\n"
         )
         self.assertEqual(g.scan(make_repo({"src/core/rx.rs": text}, receive=["src/core/rx.rs"])), [])
 
