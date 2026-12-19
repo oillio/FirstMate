@@ -80,7 +80,9 @@ class CutTests(unittest.TestCase):
             "(110.000000) can0 0DF50B23#00B30400000000FF\n"
         )
         out = self.out / "o"
-        self.assertEqual(cc.main([str(src), "--start", "9", "--end", "11", "--name", "n", "--keep-claims", "--out-dir", str(out)]), 0)
+        self.assertEqual(
+            cc.main([str(src), "--start", "9", "--end", "11", "--name", "n", "--keep-claims", "--out-dir", str(out)]), 0
+        )
         lines = (out / "real-capture-n.candump").read_text().splitlines()
         self.assertEqual(len(lines), 2)
         self.assertIn("#0200", lines[0])
@@ -95,15 +97,16 @@ class CutTests(unittest.TestCase):
         self.assertEqual(m["side_file"], "cap.txt")
         self.assertIsNone(m["side_file_text"])  # not copied by default
         out2 = self.out / "o2"
-        cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--out-dir", str(out2), "--include-side-file-text"])
+        cc.main(
+            [str(src), "--start", "0", "--end", "1", "--name", "n", "--out-dir", str(out2), "--include-side-file-text"]
+        )
         m = json.loads((out2 / "real-capture-n.json").read_text())
         self.assertEqual(m["side_file_text"], "engines on, at anchor\n")
 
     def test_utc_times(self):
         src = self.out / "cap.candump"
         src.write_text(
-            "(1800000000.000000) can0 0DF50B23#00B30400000000FF\n"
-            "(1800000030.000000) can0 0DF50B23#00B30400000000FF\n"
+            "(1800000000.000000) can0 0DF50B23#00B30400000000FF\n(1800000030.000000) can0 0DF50B23#00B30400000000FF\n"
         )
         out = self.out / "o"
         start = "2027-01-15T08:00:25Z"  # epoch 1800000025
@@ -122,7 +125,9 @@ class CutTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("limit", err.getvalue())
         self.assertFalse((out / "real-capture-n.candump").exists())
-        self.assertEqual(cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--allow-large", "--out-dir", str(out)]), 0)
+        self.assertEqual(
+            cc.main([str(src), "--start", "0", "--end", "1", "--name", "n", "--allow-large", "--out-dir", str(out)]), 0
+        )
 
     def test_out_dir_required(self):
         with redirect_stderr(StringIO()), self.assertRaises(SystemExit):
@@ -143,7 +148,10 @@ class CutTests(unittest.TestCase):
         self.assertIn("129025", err.getvalue())
         self.assertFalse((repo / "eval").exists())
         self.assertEqual(cc.main(args + ["--allow-personal-data"]), 0)
-        self.assertEqual(cc.main([str(src), "--start", "0", "--end", "1", "--name", "m", "--out-dir", str(self.out / "elsewhere")]), 0)
+        self.assertEqual(
+            cc.main([str(src), "--start", "0", "--end", "1", "--name", "m", "--out-dir", str(self.out / "elsewhere")]),
+            0,
+        )
 
     def test_guard_uses_output_path_not_tool_place(self):
         # ROOT (the place of the tool) is elsewhere. The target holds the marker file of a checkout.
@@ -173,7 +181,19 @@ class CutTests(unittest.TestCase):
         other = self.out / "vessel"
         other.mkdir()
         subprocess.run(["git", "-C", str(other), "init", "-q"], check=True, capture_output=True)
-        subprocess.run(["git", "-C", str(other), "remote", "add", "origin", "https://github.com/someone/firstmate-vessel-nala.git"], check=True, capture_output=True)
+        subprocess.run(
+            [
+                "git",
+                "-C",
+                str(other),
+                "remote",
+                "add",
+                "origin",
+                "https://github.com/someone/firstmate-vessel-nala.git",
+            ],
+            check=True,
+            capture_output=True,
+        )
         self.assertFalse(cc.inside_repo(other / "fixtures"))
 
     def test_allowlist_fails_closed(self):
@@ -195,8 +215,14 @@ class CutTests(unittest.TestCase):
     def test_split_fast_packet_counted(self):
         # PGN 129029, source 5, one message of 3 frames (length 14), then a second message.
         base = "(%d.000000) can0 19F80505#%s\n"
-        rows = [(100, "200E" + "00" * 6), (101, "21" + "00" * 7), (102, "22" + "00" * 7),
-                (103, "400E" + "00" * 6), (104, "41" + "00" * 7), (105, "42" + "00" * 7)]
+        rows = [
+            (100, "200E" + "00" * 6),
+            (101, "21" + "00" * 7),
+            (102, "22" + "00" * 7),
+            (103, "400E" + "00" * 6),
+            (104, "41" + "00" * 7),
+            (105, "42" + "00" * 7),
+        ]
         src = self.out / "cap.candump"
         src.write_text("".join(base % r for r in rows))
         out = self.out / "o"

@@ -19,8 +19,12 @@ class SettingsTests(unittest.TestCase):
 
     def test_history_rewrite_and_direct_push_are_denied(self):
         deny = set(self.settings["permissions"]["deny"])
-        for rule in ("Bash(git push --force:*)", "Bash(git push -f:*)", "Bash(git push origin main:*)",
-                     "Bash(git reset --hard:*)"):
+        for rule in (
+            "Bash(git push --force:*)",
+            "Bash(git push -f:*)",
+            "Bash(git push origin main:*)",
+            "Bash(git reset --hard:*)",
+        ):
             self.assertIn(rule, deny)
 
     def test_no_ask_rules(self):
@@ -50,8 +54,9 @@ class StopHookTests(unittest.TestCase):
 
     def run_hook(self, active=False):
         payload = json.dumps({"stop_hook_active": active})
-        return subprocess.run([str(self.hook)], input=payload, cwd=self.root, env=self.env,
-                              capture_output=True, text=True)
+        return subprocess.run(
+            [str(self.hook)], input=payload, cwd=self.root, env=self.env, capture_output=True, text=True
+        )
 
     def test_clean_tree_allows_stop(self):
         self.assertEqual(self.run_hook().returncode, 0)

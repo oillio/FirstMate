@@ -194,7 +194,7 @@ def profile(lines):
         entry.update(interval_stats(times))
         report["claims"].append(entry)
 
-    for (source, pgn) in sorted(message_times):
+    for source, pgn in sorted(message_times):
         times = message_times[(source, pgn)]  # file order, not sorted: a clock step must stay visible
         entry = {
             "source": source,
@@ -218,9 +218,7 @@ def profile(lines):
         )
     if short_claims:
         report["notes"].append(f"{short_claims} address claim frame(s) do not have 8 data bytes. No NAME for them.")
-    report["notes"].append(
-        "PGN and source come from the 29 bit ID. [VERIFY] against a capture with a decoder (J1)."
-    )
+    report["notes"].append("PGN and source come from the 29 bit ID. [VERIFY] against a capture with a decoder (J1).")
     report["notes"].append(
         "Fast-packet PGNs come from a fixed list. An unknown PGN counts as single frame. [VERIFY] (J2)."
     )

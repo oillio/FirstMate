@@ -216,9 +216,18 @@ def cut(frames, start: float, end: float, keep_claims: bool):
     return claims, window
 
 
-def build(capture: Path, start_text: str, end_text: str, name: str, keep_claims: bool,
-          allow_large: bool, out_dir: Path, force: bool = False,
-          allow_personal_data: bool = False, include_side_file_text: bool = False) -> dict:
+def build(
+    capture: Path,
+    start_text: str,
+    end_text: str,
+    name: str,
+    keep_claims: bool,
+    allow_large: bool,
+    out_dir: Path,
+    force: bool = False,
+    allow_personal_data: bool = False,
+    include_side_file_text: bool = False,
+) -> dict:
     if not NAME_RE.match(name):
         raise CutError("the name can use letters, digits, '-' and '_' only")
     if not capture.is_file():
@@ -295,17 +304,36 @@ def main(argv=None) -> int:
     ap.add_argument("--start", required=True, help="seconds from the first frame, or UTC time")
     ap.add_argument("--end", required=True, help="seconds from the first frame, or UTC time")
     ap.add_argument("--name", required=True, help="fixture name; the file is real-capture-<name>.candump")
-    ap.add_argument("--keep-claims", action="store_true", help="copy the newest address claim of each source from before the start")
+    ap.add_argument(
+        "--keep-claims", action="store_true", help="copy the newest address claim of each source from before the start"
+    )
     ap.add_argument("--allow-large", action="store_true", help="allow a cut over 1 MiB")
-    ap.add_argument("--out-dir", type=Path, required=True, help="output directory (no default; real captures hold personal data)")
-    ap.add_argument("--allow-personal-data", action="store_true", help="allow PGNs that are not in the safe list in a cut inside a public First Mate checkout")
-    ap.add_argument("--include-side-file-text", action="store_true", help="copy the text of the side file into the manifest")
+    ap.add_argument(
+        "--out-dir", type=Path, required=True, help="output directory (no default; real captures hold personal data)"
+    )
+    ap.add_argument(
+        "--allow-personal-data",
+        action="store_true",
+        help="allow PGNs that are not in the safe list in a cut inside a public First Mate checkout",
+    )
+    ap.add_argument(
+        "--include-side-file-text", action="store_true", help="copy the text of the side file into the manifest"
+    )
     ap.add_argument("--force", action="store_true", help="replace existing output files")
     args = ap.parse_args(argv)
     try:
-        m = build(args.capture, args.start, args.end, args.name, args.keep_claims,
-                  args.allow_large, args.out_dir, args.force,
-                  args.allow_personal_data, args.include_side_file_text)
+        m = build(
+            args.capture,
+            args.start,
+            args.end,
+            args.name,
+            args.keep_claims,
+            args.allow_large,
+            args.out_dir,
+            args.force,
+            args.allow_personal_data,
+            args.include_side_file_text,
+        )
     except CutError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
@@ -314,11 +342,17 @@ def main(argv=None) -> int:
     if m["skipped_lines"]:
         print(f"warning: {m['skipped_lines']} lines did not parse and are not in the cut", file=sys.stderr)
     if m["claim_contests"]:
-        print("warning: more than one NAME claimed these addresses before the start; the cut shows the newest claim only: "
-              + ", ".join(f"0x{c['source']:02X}" for c in m["claim_contests"]), file=sys.stderr)
+        print(
+            "warning: more than one NAME claimed these addresses before the start; the cut shows the newest claim only: "
+            + ", ".join(f"0x{c['source']:02X}" for c in m["claim_contests"]),
+            file=sys.stderr,
+        )
     sp = m["split_messages"]
     if sp["at_start"] or sp["at_end"]:
-        print(f"warning: the edges split fast-packet messages (start {sp['at_start']}, end {sp['at_end']})", file=sys.stderr)
+        print(
+            f"warning: the edges split fast-packet messages (start {sp['at_start']}, end {sp['at_end']})",
+            file=sys.stderr,
+        )
     print("Fill in fault, expected_detection and requirements in the manifest.")
     return 0
 

@@ -1,0 +1,61 @@
+name: transmit-guard
+
+# Guard for ADR-0002. Fails when code puts a frame on a CAN or NMEA 2000 bus, sends a Signal K
+# PUT, or writes to a gateway, outside the allowlist in tools/transmit-allowlist.json.
+# It is a text tripwire, not proof.
+#
+# The script and the allowlist come from the BASE commit, so a pull request cannot weaken the
+# check that judges it (same pattern as adr-approval). The pull request head is only read as data:
+# it is unpacked with git ls-tree and git cat-file (no attribute rules), and the script never runs or imports anything from it.
+# A pull request that edits the guard files is a protected change: adr-approval needs the
+# skipper's LGTM for it (tools/check_adr_approval.py, GUARD_PATHS).
+#
+# First transmit file: one pull request adds the file and lists it in the allowlist. The guard then
+# uses the allowlist of the head and prints a note. The safety rests on adr-approval, which protects
+# the allowlist, runs from the base commit, and needs the skipper's LGTM.
+#
+# Not yet a required status check. Making it required changes the ruleset: the skipper decides.
+# A new workflow file runs from the base branch, so this check starts to run after the merge.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan the pull request head (read only)
+        if: github.event_name == 'pull_request_target'
+        env:
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin "+refs/pull/${NUMBER}/head:refs/remotes/pr/head"
+          # Defense in depth: run a copy of the base script that the export cannot reach.
+          cp tools/check_transmit_guard.py "$RUNNER_TEMP/guard.py"
+          mkdir "$RUNNER_TEMP/head"
+          # Not git archive: it obeys export-ignore in a .gitattributes file of the pull request.
+          python "$RUNNER_TEMP/guard.py" --export refs/remotes/pr/head "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --head "$RUNNER_TEMP/head" "$GITHUB_WORKSPACE"
+      - name: Scan main (the committed tree, with the same rules as a pull request)
+        if: github.event_name == 'push'
+        run: |
+          set -euo pipefail
+          cp tools/check_transmit_guard.py "$RUNNER_TEMP/guard.py"
+          mkdir "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --export HEAD "$RUNNER_TEMP/head"
+          python "$RUNNER_TEMP/guard.py" --head "$RUNNER_TEMP/head" "$GITHUB_WORKSPACE"
