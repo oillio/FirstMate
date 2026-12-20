@@ -1,0 +1,17 @@
+{
+  "name": "ais-flood",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 1403,
+  "fault": "One AIS source sends 300 class B targets with different MMSIs in 10 s, from t+30 s. It stands for an AIS gateway with internet targets.",
+  "expected_detection": "First Mate detects the flood from one source and protects itself. The other sources stay alive (CORE-DP-14, AC-CORE-1). [VERIFY] The flood threshold is not set (OQ-CORE-3). 300 targets in 10 s is a size far over any likely limit.",
+  "requirements": [
+    "CORE-DP-14",
+    "AC-CORE-1"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline plus 300 class B position reports (PGN 129039) from device 0x30, 30 per second. Each target has its own MMSI. Depth and position go on at normal rate."
+}

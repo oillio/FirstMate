@@ -1,14 +1,23 @@
-.PHONY: check docs test adr-index hooks
+.PHONY: check docs test guard lint adr-index hooks
 
 PYTHON ?= python3
 
-check: docs test
+check: docs test guard
 
 docs:
 	$(PYTHON) tools/check_docs.py
 
 test:
 	$(PYTHON) -m unittest discover -s tests -v
+
+# Advisory guard for ADR-0002: no bus transmit code outside the allowlist.
+guard:
+	$(PYTHON) tools/check_transmit_guard.py
+
+# Python format and lint. Needs ruff (pip install ruff).
+lint:
+	ruff format --check .
+	ruff check .
 
 adr-index:
 	$(PYTHON) tools/check_docs.py --write-adr-index
