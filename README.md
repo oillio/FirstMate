@@ -4,7 +4,7 @@ First Mate is an open-source digital crew member for a sailing catamaran. The co
 
 It monitors the boat sensors, keeps watch at anchor, looks for hazards, keeps the log, and tracks maintenance. It gives advice. It does not control the boat.
 
-> **Status: planning phase.** There is no runtime code yet. Do not use any part of this project for navigation or safety.
+> **Status: planning phase.** The runtime code in `src/` is a draft. No code is in production. Do not use any part of this project for navigation or safety.
 
 ## Safety position
 

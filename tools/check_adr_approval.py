@@ -56,7 +56,7 @@ STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
 PRODUCTION_LIST = "tools/production-paths.json"
 # These files change every Rust build. They count as listed when anything is in production.
 BUILD_FILES = ("Cargo.toml", "Cargo.lock")
-SPEC = re.compile(r"^docs/specs/(?!README\.md$|TEMPLATE\.md$|[^/]*-test-plan\.md$)[^/]+\.md$")
+SPEC = re.compile(r"^docs/specs/(?:.+/)?(?!README\.md$|TEMPLATE\.md$|[^/]*-test-plan\.md$)[^/]+\.md$")
 COMPONENT = re.compile(r"^src/(?:.+/)?(?:Cargo\.toml|package\.json|pyproject\.toml)$")
 
 

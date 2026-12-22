@@ -105,7 +105,7 @@ These are not major: a bug fix, a test, a refactor inside one component, a new v
 
 What CI enforces (hard rule 9): `adr-approval` fails without the skipper's LGTM when a pull request does one of these:
 
-- Adds or removes an Agent Specification: a file in `docs/specs/`, except `README.md`, `TEMPLATE.md`, and a test plan (`*-test-plan.md`).
+- Adds or removes an Agent Specification: a Markdown file at any depth below `docs/specs/`, except `README.md`, `TEMPLATE.md`, and a test plan (`*-test-plan.md`).
 - Adds or removes a component: a `Cargo.toml`, `package.json`, or `pyproject.toml` below `src/`.
 - Changes the production list, or a file at or below a listed path. When the list is not empty, the root `Cargo.toml` and `Cargo.lock` also count as listed. CI does not find a shared crate that is missing from the list. The author and the reviewer check that.
 

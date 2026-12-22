@@ -44,7 +44,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 
 ## What needs review
 
-Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. Only an ADR acceptance needs the skipper.
+Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. For ADRs, only an acceptance or a change to an Accepted ADR needs the skipper. `AGENTS.md` section 5, "When the skipper reviews", gives the other cases.
 
 ## Index
 
