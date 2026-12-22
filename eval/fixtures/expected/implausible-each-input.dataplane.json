@@ -1,0 +1,42 @@
+{
+  "fixture": "implausible-each-input",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "The warning on an implausible value (AC-CORE-1) is alarm-path work. It is not in this slice. The summary shows only the flags."
+  ],
+  "frames_parsed": 324,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 4,
+  "values_replay_flag": 300,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 2,
+  "pipeline_stats": {
+    "ambiguous_rejected": 0,
+    "decode_errors": 0,
+    "frames": 324,
+    "out_of_range": 2,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 20
+  },
+  "values_by_pgn_and_source": {
+    "apparent_wind_speed_mps pgn=130306 0x00008200222003EC@80": 60,
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 60,
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "speed_over_ground_mps pgn=129026 0x00009100222003EA@16": 60
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {},
+  "state_of_newest_value_at_end": {
+    "apparent_wind_speed_mps 0x00008200222003EC@80": "usable",
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable",
+    "speed_over_ground_mps 0x00009100222003EA@16": "usable"
+  }
+}

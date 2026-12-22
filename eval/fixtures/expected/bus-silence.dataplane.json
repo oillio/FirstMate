@@ -1,0 +1,41 @@
+{
+  "fixture": "bus-silence",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "Bus silence (AC-CORE-1) is not in this slice. The test checks the age only when a frame arrives. After the 15 s gap, a depth frame arrives first: depth shows no stale transition, and position shows one. The newest values are usable at the end."
+  ],
+  "frames_parsed": 153,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 3,
+  "values_replay_flag": 135,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "ambiguous_rejected": 0,
+    "decode_errors": 0,
+    "frames": 153,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 15
+  },
+  "values_by_pgn_and_source": {
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 45,
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 45,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 45
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {
+    "latitude_deg 0x00009100222003EA@16": 1,
+    "longitude_deg 0x00009100222003EA@16": 1
+  },
+  "state_of_newest_value_at_end": {
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable"
+  }
+}
