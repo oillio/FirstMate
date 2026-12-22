@@ -987,9 +987,10 @@ fn ambiguous_count(ev: &[(MonoNanos, Event)]) -> usize {
 
 #[test]
 fn position_frame_keeps_the_holder_alive_for_its_largest_maximum_age_issue99() {
-    // Latitude 0.2 s, longitude 10 s. The holder sends one position, then a claim comes at 6 s.
-    // With the largest maximum age (10 s) the holder is alive, so the address becomes ambiguous.
-    // With the latitude age only, the claimant would take the address and the last position
+    // One kind has a maximum age of 0.2 s, the other 10 s. Test both orders, so only the
+    // largest age passes (not the first or the last kind). The holder sends one position,
+    // then a claim comes at 6 s. With 10 s the holder is alive: the address becomes
+    // ambiguous. With 0.2 s the claimant would take the address, and the last position
     // would carry the NAME of the claimant.
     const S: u64 = 1_000_000; // one second in candump microseconds
     let log = [
@@ -999,11 +1000,30 @@ fn position_frame_keeps_the_holder_alive_for_its_largest_maximum_age_issue99() {
         position_line(T0 + 15 * S / 2, 7, 46.15, 1.15), // after the window
     ]
     .join("\n");
-    let limits = limits_with_position_ages(200_000_000, 10_000_000_000);
-    let (p, ev) = run_with(Origin::Replay, limits, &log);
-    assert_eq!(values(&ev).len(), 2); // the first position only
-    assert_eq!(ambiguous_count(&ev), 1); // one frame, rejected once at identity
-    assert_eq!(p.stats().ambiguous_rejected, 1);
+    for (lat_ns, lon_ns) in [(200_000_000, 10_000_000_000), (10_000_000_000, 200_000_000)] {
+        let limits = limits_with_position_ages(lat_ns, lon_ns);
+        let (p, ev) = run_with(Origin::Replay, limits, &log);
+        assert_eq!(values(&ev).len(), 2, "{lat_ns} {lon_ns}"); // the first position only
+        assert_eq!(ambiguous_count(&ev), 1, "{lat_ns} {lon_ns}"); // one frame, rejected once
+        assert_eq!(p.stats().ambiguous_rejected, 1);
+    }
+}
+
+#[test]
+fn first_value_of_a_new_holder_counts_as_life_issue99() {
+    // Holder 1 is silent. 999 claims at 1 s and sends depth at 3 s (accepted). 555 claims
+    // 1 ms later. 999 is alive, so its next value is ambiguous, not under the NAME of 555.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 4.0),
+        address_claim_line(T0 + 3_001_000, 7, 555),
+        depth_line(T0 + 6_000_000, 7, 4.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert_eq!(values(&ev).len(), 1);
+    assert_eq!(ambiguous_count(&ev), 1);
 }
 
 #[test]
