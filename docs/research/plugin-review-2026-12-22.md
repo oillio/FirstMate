@@ -68,17 +68,17 @@ Found in the plugin directory but not read: finecomb, Senior Engineering Partner
 
 | ID | Idea | Role | Event that shows the need |
 |---|---|---|---|
-| I1 | Reproduce, find the cause, then fix | Implementer | [PR #83](https://github.com/oillio/FirstMate/pull/83), M2 then N1: the first fix solved one case of a wrong identity and caused the opposite case. |
+| I1 | Reproduce, find the cause, then fix | Implementer | No event of its own. It is the base for I2, I4, and I5, which have events. See section 6. |
 | I2 | Prove that a test can fail | Implementer, Verifier | [PR #83](https://github.com/oillio/FirstMate/pull/83), M1: a test for CORE-DP-18 passed while a stale depth looked fresh. [PR #97](https://github.com/oillio/FirstMate/pull/97), F2: a check passed only because of the frame order. In [PR #100](https://github.com/oillio/FirstMate/pull/100) both agents did this check without a rule, and it worked. |
-| I3 | Stop after three failed fixes | Implementer | No event yet. See section 6. |
+| I3 | Stop after three failed fixes, or after three rounds that each find a new case of the same cause | Implementer | Second part: [PR #80](https://github.com/oillio/FirstMate/pull/80), F2, R2, R6, R7, G1, G2. First part: no event. See section 6. |
 | I4 | Test a reviewer's proposal, also in the opposite case | Implementer, Verifier | [PR #83](https://github.com/oillio/FirstMate/pull/83), N1: the reviewer wrote that its own proposal caused the defect. |
 | I5 | Search for the same cause in other places | Implementer, Verifier | [PR #80](https://github.com/oillio/FirstMate/pull/80), F2, R2, R6, R7, G1, G2: ways to hide a file from the transmit guard came up over many rounds. |
-| I6 | Four questions for each alarm and output | Architect | Field defects SD-02 (never shown), SD-05 (alarm when not needed), SD-06 (stops after an update). |
+| I6 | Five questions for each alarm and output: four from STPA, and one of our own about wrong content | Architect | Field defects SD-02 (never shown), SD-04 (wrong sign of a longitude), SD-05 (alarm when not needed), SD-06 (stops after an update). |
 | I7 | An expected result comes from the requirement, not from the code | Verifier | [PR #97](https://github.com/oillio/FirstMate/pull/97), F1: a stored result recorded unsafe behaviour as correct. This idea comes from our own review, not from a plugin. |
 
 ## 6. Limits and costs
 
-- I3 has no event in this repository. Principle 19 asks for one. It is the weakest addition. Remove it if the skipper wants to apply principle 19 strictly.
+- I1, and the first part of I3, have no event in this repository. Principle 19 asks for one. They are the weakest additions. Remove them if the skipper wants to apply principle 19 strictly.
 - I2 makes a tier R review slower. The reviewer must change code in a local copy and run tests again.
 - A role file is only an instruction. CI does not enforce these additions. A mutation-testing tool in CI would enforce I2. That is a separate task.
 - The Coordinator, Auditor, and Domain Reviewer roles get no change. No plugin had a useful part for them.

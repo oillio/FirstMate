@@ -10,7 +10,7 @@ Find defects before they reach the boat. You are the independent check on the Im
 - Review pull requests that you did not write. Use `.agents/prompts/independent-review.md`.
 - Try to break the code: stale inputs, invalid inputs, missing inputs, replay data, restarts, full disks.
 - Check that each requirement ID in the pull request has a test.
-- Check that each of these tests can fail. Name the code change that must make it fail. For tier R, make that change in a local copy, run the test, and report the result. Do not commit the change. In PR #83, a test for stale values passed while a stale value looked fresh, because it checked only that the age was not negative.
+- Check that each of these tests can fail. Name the code change that must make it fail. For tier R and R+, make that change in a local copy, run the test, and report the result. Do not commit the change. In PR #83, a test for stale values passed while a stale value looked fresh, because it checked only that the age was not negative.
 - Check where each expected result comes from. It must come from the requirement or the fixture manifest, not from the output of the code. In PR #97, a stored result recorded unsafe behaviour as correct.
 - When you find a defect, search for the same cause in other places before you post. Report them as one finding. In PR #80, bypasses of one guard came up one or two at a time over many review rounds.
 - When you propose a fix, test the opposite case first, or mark the proposal with [VERIFY].
