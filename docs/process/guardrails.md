@@ -9,7 +9,7 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 | Layer | What it does | Enforced by | Strength |
 |---|---|---|---|
 | `checks` CI check | Runs `make check`: requirement IDs, ADR rules, the command-PGN tripwire, unit tests | GitHub Actions, required status check | Strong |
-| `adr-approval` CI check | Fails an ADR acceptance, a change to an Accepted ADR, a change to this check or to the transmit guard, or a change to code in production (`tools/production-paths.json`), without the skipper's LGTM | GitHub Actions, required status check. The script runs from the base commit. | Strong. The script and the workflow come from the base branch. |
+| `adr-approval` CI check | Fails an ADR acceptance, a change to an Accepted ADR, a change to this check or to the transmit guard, a new or removed specification or component, or a change to code in production (`tools/production-paths.json`), without the skipper's LGTM | GitHub Actions, required status check. The script runs from the base commit. | Strong. The script and the workflow come from the base branch. |
 | Branch ruleset | No direct push to `main`, no force push, no branch delete. Required checks must pass. | GitHub ruleset ([repository-settings.md](repository-settings.md)) | Strong |
 | Independent review | A different role reviews each pull request before an agent merges it. A larger change also needs a different model. A major change needs a model from a different company. | `AGENTS.md` section 5, checked by the merge audit | Weak. The role and model are a claim. |
 | Merge audit | Checks each merged pull request after the fact. Opens an `audit:finding` issue for each problem. | Scheduled agent task ([.agents/roles/auditor.md](../../.agents/roles/auditor.md)) | Detection only, after the merge |
@@ -19,8 +19,8 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 
 ## 2. Known limits
 
-- No check can find a major design change or a contentious change. The author and the reviewer decide, and the merge audit looks after the merge. A wrong "not needed" can reach `main`.
-- `adr-approval` protects only the paths in the production list. If a person runs code aboard that is not on the list, no check stops it.
+- `adr-approval` finds a new or removed specification or component. No check can find any other major design change, or a contentious change. The author and the reviewer decide, and the merge audit looks after the merge. A wrong "not needed" can reach `main`.
+- `adr-approval` protects only the paths in the production list and the root Cargo files. It does not find a shared crate that is missing from the list. If a person runs code aboard that is not on the list, no check stops it.
 - `transmit-guard` does not expand macros. Before production, only the independent review looks for a hidden transmit path in `src/`.
 - All agents use one GitHub account (`firstmate-crew`). A false review claim ("a different model reviewed this") is not detectable. The skipper accepts this in the planning phase. A later fix: one account for each agent family, and a check that the reviewer account differs from the author account.
 - The `adr-approval` check does not run again by itself after a review. The author agent re-runs it after the skipper's LGTM. A review trigger would take the workflow file from the pull request, so a pull request could replace the check.

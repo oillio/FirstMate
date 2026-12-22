@@ -77,6 +77,22 @@ class ReasonTests(unittest.TestCase):
                 found = c.reasons([("src/core/alarm.rs", before, after)], [listed])
                 self.assertIn("hard rule 9", found[0], (listed, before, after))
 
+    def test_root_build_files_count_as_listed_when_anything_is_in_production(self):
+        for path in c.BUILD_FILES:
+            self.assertEqual(len(c.reasons([(path, "a", "b")], ["src/core"])), 1, path)
+            self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)
+
+    def test_new_or_removed_specification_or_component_needs_lgtm(self):
+        for path in ("docs/specs/anchor-watch.md", "src/core/alarm/Cargo.toml", "src/ui/package.json"):
+            self.assertIn("adds", c.reasons([(path, None, "x")], [])[0])
+            self.assertIn("removes", c.reasons([(path, "x", None)], [])[0])
+            self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)
+
+    def test_other_new_files_need_nothing(self):
+        names = ("docs/specs/README.md", "docs/specs/core-test-plan.md", "src/core/dataplane/src/new.rs", "Cargo.toml")
+        for path in names:
+            self.assertEqual(c.reasons([(path, None, "x")], []), [], path)
+
     def test_change_to_the_production_list_needs_lgtm(self):
         self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", "b")], [])), 1)
         self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", None)], [])), 1)

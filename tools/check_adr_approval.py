@@ -13,6 +13,8 @@ This check fails a pull request when all of these are true:
      - the production list, tools/production-paths.json;
      - code in production: any file at or below a path in that list (hard rule 9).
        The list comes from the base commit. A missing or invalid list fails the check.
+       When the list is not empty, the root Cargo.toml and Cargo.lock count as listed;
+     - a new or removed Agent Specification (docs/specs/) or component manifest (below src/).
   2. The skipper has no valid LGTM on the pull request.
 
 A valid LGTM is a review by the skipper account (matched by its numeric user ID,
@@ -52,6 +54,10 @@ GUARD_PATHS = (
 STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
 # The paths of the code that is in production (AGENTS.md section 5, "When the skipper reviews").
 PRODUCTION_LIST = "tools/production-paths.json"
+# These files change every Rust build. They count as listed when anything is in production.
+BUILD_FILES = ("Cargo.toml", "Cargo.lock")
+SPEC = re.compile(r"^docs/specs/(?!README\.md$|TEMPLATE\.md$|[^/]*-test-plan\.md$)[^/]+\.md$")
+COMPONENT = re.compile(r"^src/(?:.+/)?(?:Cargo\.toml|package\.json|pyproject\.toml)$")
 
 
 def status(text: str | None) -> str:
@@ -77,6 +83,8 @@ def production_paths(text: str | None) -> list[str]:
 
 
 def in_production(path: str, production: list[str]) -> bool:
+    if production and path in BUILD_FILES:
+        return True
     return any(path == item or path.startswith(item + "/") for item in production)
 
 
@@ -99,6 +107,14 @@ def reasons(changes: list[tuple[str, str | None, str | None]], production: list[
         if in_production(path, production):
             out.append(f"{path}: code in production (AGENTS.md hard rule 9)")
             continue
+        if before is None or after is None:
+            verb = "adds" if before is None else "removes"
+            if SPEC.match(path):
+                out.append(f"{path}: {verb} an Agent Specification (AGENTS.md hard rule 9)")
+                continue
+            if COMPONENT.match(path):
+                out.append(f"{path}: {verb} a component (AGENTS.md hard rule 9)")
+                continue
         match = ADR_PATH.match(path)
         if not match or match.group(1) == "0000":
             continue
@@ -177,7 +193,7 @@ def main() -> int:
         return 1
     why = reasons(changed_files(base, head), production)
     if not why:
-        print("PASS: no protected change (ADR, guard, or production code). This check needs no LGTM. "
+        print("PASS: no protected change (ADR, guard, new specification or component, or production code). This check needs no LGTM. "
               "A major design change or a contentious change still needs one (AGENTS.md section 5).")
         return 0
     print("This pull request needs the skipper's LGTM:")
