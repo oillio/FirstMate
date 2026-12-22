@@ -36,7 +36,7 @@ This ADR answers issue #86 only. It does not choose how Signal K gets its frames
 
 Option A. The skipper answered issue #86 on 20 Dec 2026, through the project chat: the boat's Signal K server has no NMEA 2000 output ("none").
 
-1. The Signal K server has no NMEA 2000 output. "Output" means each path that can put a frame on the bus: an output plugin, a conversion (also for alerts), and an input connection that can send. `canbus-canboatjs` is an input connection, but it sends an address claim and ISO requests by itself (`signalk-read-only-input.md` section 3.1).
+1. The Signal K server has no NMEA 2000 output. "Output" means each path that can put a frame on the bus: an output plugin, a conversion (also for alerts), and an input connection that can send. For example, `canbus-canboatjs` on an interface that is not listen-only sends an address claim and ISO requests by itself (`signalk-read-only-input.md` section 3.1). This ADR does not exclude `canbus-canboatjs` on a listen-only interface: it stays a candidate for OQ-CS-8. It is not proven safe. The code still tries to send, and an older kernel or driver may not block the frame [VERIFY]. It needs the bus test of CORE-DP-16 on the kernel and the adapter that go aboard.
 2. A deploy check or a startup check reads the server configuration. It fails when an NMEA 2000 output is on. Examples of what it looks for: an enabled `signalk-to-nmea2000` plugin, any enabled conversion in its plugin configuration, and an input connection that can send (for example a direct SocketCAN connection with a send path, or a gateway type that sends) [VERIFY] (the configuration file names and keys, `signalk-read-only-input.md` section 3).
 3. The transmit guard in this repository stays as it is. It already flags `"nmea2000":` keys and the plugin names `signalk-to-nmea2000` and `nmea2000-signalk` in configuration files.
 
@@ -67,3 +67,4 @@ What becomes harder. These are real costs:
   - F1 (major): the `Rule:` line did not exclude an input connection that can send. Fixed in the `Rule:` line, Decision 1, and Consequences.
   - F2 (minor): CORE-DP-17 was not in the Requirements line. Fixed.
   - F3 (minor): this section did not record the review. Fixed.
+- Round 2, F4 (major): Decision 1 could exclude a listen-only interface, which OQ-CS-8 leaves open. Fixed in Decision 1.
