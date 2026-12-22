@@ -613,11 +613,11 @@ fn western_longitude_and_southern_latitude_stay_negative_sd04() {
 
 #[test]
 fn western_longitude_fixture_decodes_with_the_right_signs() {
-    let path = concat!(
+    // include_str! reads the fixture at build time. The ADR-0002 guard forbids std::fs here.
+    let log = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../../eval/fixtures/western-longitude.candump"
-    );
-    let log = std::fs::read_to_string(path).unwrap();
+    ));
     let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
     let mut clock = ReplayClock::new();
     let mut lat = Vec::new();
