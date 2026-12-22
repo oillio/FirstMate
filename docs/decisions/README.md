@@ -40,7 +40,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer. |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository. |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Do not build a store of sailing books or AI-development articles. Put boat facts, decisions, goals, plans, procedures, and reference notes in the vessel repository, legal and administrative decisions in the admin repository, photos, video, and original documents in the boat's Drive folder, and trackers in the Sheets. Keep safety values in the vessel repository only. Never write a First Mate observation there as a fact. |
-| [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Never configure an NMEA 2000 output on the Signal K server, also not for alerts. A deploy check or a startup check must fail when the server configuration has one. |
+| [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Never give the Signal K server a path that can put a frame on the NMEA 2000 bus: no output plugin or conversion, also not for alerts, and no input connection that can send (for example `canbus-canboatjs` on an interface that is not listen-only). A deploy check or a startup check must fail when the server configuration has one. |
 <!-- adr-rules:end -->
 
 ## What needs review
