@@ -11,6 +11,7 @@
   "values_without_replay_flag": 0,
   "values_flagged_out_of_range": 0,
   "pipeline_stats": {
+    "ambiguous_rejected": 0,
     "decode_errors": 0,
     "frames": 202,
     "out_of_range": 0,

@@ -2,7 +2,9 @@
   "fixture": "silent-integration",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
   "known_defects": [],
-  "not_covered": [],
+  "not_covered": [
+    "The loss-of-input alarm (CORE-AB-10, SD-09) is not in this slice. The summary shows only that no depth value arrives."
+  ],
   "frames_parsed": 143,
   "parse_errors": 0,
   "backward_clock_steps": 0,
@@ -11,6 +13,7 @@
   "values_without_replay_flag": 0,
   "values_flagged_out_of_range": 0,
   "pipeline_stats": {
+    "ambiguous_rejected": 0,
     "decode_errors": 0,
     "frames": 143,
     "out_of_range": 0,

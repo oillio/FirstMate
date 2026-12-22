@@ -3,7 +3,7 @@
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
   "known_defects": [],
   "not_covered": [
-    "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. System time is not decoded."
+    "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. COG and system time are not decoded."
   ],
   "frames_parsed": 444,
   "parse_errors": 0,
@@ -13,6 +13,7 @@
   "values_without_replay_flag": 0,
   "values_flagged_out_of_range": 0,
   "pipeline_stats": {
+    "ambiguous_rejected": 0,
     "decode_errors": 0,
     "frames": 444,
     "out_of_range": 0,

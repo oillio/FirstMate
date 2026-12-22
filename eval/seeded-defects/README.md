@@ -2,7 +2,7 @@
 
 Each seeded defect is a known way that marine software failed in the field (requirements section 5.7). Each one becomes a test that First Mate must pass. A test seeds the defect condition and checks that First Mate detects it or does not have it.
 
-The tests come after ADR-0005 (language). Until then, this file is the catalogue.
+This file is the catalogue.
 
 Test status comes only from files on `main` and from open pull requests (state on 22 Dec 2026). A test in an open pull request counts as "open", never as "exists". The data plane parts of SD-04 and SD-09 are written. No seeded-defect test is complete yet. A fixture on `main` is an input, not a test.
 

@@ -158,6 +158,7 @@ fn run_fixture(path: &Path) -> Summary {
         ("unmapped", st.unmapped),
         ("rejected", st.rejected),
         ("out_of_range", st.out_of_range),
+        ("ambiguous_rejected", st.ambiguous_rejected),
     ];
     s
 }
@@ -201,7 +202,7 @@ fn not_covered(name: &str) -> &'static [&'static str] {
             "Bus silence (AC-CORE-1) is not in this slice. The test checks the age only when a frame arrives. After the 15 s gap, a depth frame arrives first: depth shows no stale transition, and position shows one. The newest values are usable at the end.",
         ],
         "gnss-failover" => &[
-            "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. System time is not decoded.",
+            "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. COG and system time are not decoded.",
         ],
         "implausible-each-input" => &[
             "The warning on an implausible value (AC-CORE-1) is alarm-path work. It is not in this slice. The summary shows only the flags.",
@@ -211,6 +212,9 @@ fn not_covered(name: &str) -> &'static [&'static str] {
         ],
         "ais-flood" => &[
             "CORE-DP-14 flood protection is not in this slice. AIS (PGN 129039) is not decoded: the 300 reports count as unmapped. The summary shows that depth and position go on.",
+        ],
+        "silent-integration" => &[
+            "The loss-of-input alarm (CORE-AB-10, SD-09) is not in this slice. The summary shows only that no depth value arrives.",
         ],
         "radar-standby" => &[
             "The loss-of-input alarm (CORE-AB-10, SD-10) is not in this slice. The heartbeats of the radar count as unmapped. The summary shows no sign that the radar sends no target data.",
@@ -531,6 +535,7 @@ fn every_not_covered_fixture_says_so() {
         "gnss-jump",
         "ais-flood",
         "radar-standby",
+        "silent-integration",
     ] {
         assert!(!not_covered(name).is_empty(), "{name}");
     }
