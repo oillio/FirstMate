@@ -40,6 +40,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer. |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository. |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Do not build a store of sailing books or AI-development articles. Put boat facts, decisions, goals, plans, procedures, and reference notes in the vessel repository, legal and administrative decisions in the admin repository, photos, video, and original documents in the boat's Drive folder, and trackers in the Sheets. Keep safety values in the vessel repository only. Never write a First Mate observation there as a fact. |
+| [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Never configure an NMEA 2000 output on the Signal K server, also not for alerts. A deploy check or a startup check must fail when the server configuration has one. |
 <!-- adr-rules:end -->
 
 ## What needs review
@@ -69,5 +70,5 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0014](0014-core-host.md) | CORE host | Proposed | One-way |
 | [0015](0015-user-interface-language.md) | User interface language and platform | Proposed | Two-way for the first screens |
 | [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Proposed | One-way |
-| [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Proposed | Two-way |
+| [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Accepted | Two-way |
 <!-- adr-index:end -->

@@ -1,6 +1,6 @@
 # ADR-0017: The Signal K server has no NMEA 2000 output
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-20
 Door: Two-way. A later ADR can permit an output, with a new review of the transmit risk.
 Requirements: CORE-DP-16, CORE-AB-10, CORE-AB-13
@@ -61,6 +61,6 @@ What becomes harder. These are real costs:
 
 ## Review
 
-- Independent reviewer (model and date): none yet. The skipper's LGTM on the acceptance pull request replaces the independent review (AGENTS.md section 5).
+- Independent reviewer (model and date): none. The skipper's LGTM on the acceptance pull request replaces the independent review (AGENTS.md section 5).
 - Skipper decision: Dan, answer to issue #86, project chat, 2026-12-20 ("none").
-- Findings and responses: none yet.
+- Findings and responses: none.
