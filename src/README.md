@@ -4,7 +4,7 @@ Cargo workspace at the repository root (`Cargo.toml`). Languages are set in ADR-
 
 | Path | Content | Status |
 |---|---|---|
-| `src/core/dataplane/` | CORE data plane, first slice (ADR-0006) | Draft. Awaits the skipper's review (hard rule 9). |
+| `src/core/dataplane/` | CORE data plane, first slice (ADR-0006) | Draft. Not in production (hard rule 9). |
 
 Planned split (candidate):
 

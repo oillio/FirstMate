@@ -47,7 +47,9 @@ Known limits of the design: the `ask` rules cover the Claude Code edit tools onl
 
 Option B. The design stays in this ADR with the status Deferred.
 
-The trigger to bring it back: the first pull request that adds runtime code (`src/`) or changes the alarm path (AGENTS.md hard rule 9). At that time, an agent opens a `needs:skipper` issue. It proposes which parts of this design to restore, sized to the tier of the code. A guard on the alarm tests and the CI files is the likely minimum. If the skipper accepts it, set this ADR to Superseded by a new ADR, or accept it as written.
+The trigger to bring it back: the first component goes into production (AGENTS.md section 5, "When the skipper reviews"). The pull request that adds the component to `tools/production-paths.json` proposes which parts of this design to restore, sized to the tier of the code. A guard on the alarm tests and the CI files is the likely minimum. If the skipper accepts it, set this ADR to Superseded by a new ADR, or accept it as written.
+
+Changed 22 Dec 2026: the first trigger was the first pull request with runtime code (`src/`). The skipper moved it to production, because no critical code is active yet.
 
 ## Consequences
 

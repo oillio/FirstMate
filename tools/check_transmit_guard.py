@@ -184,7 +184,8 @@ CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 # form r#path is an error too. A macro metavariable can supply the word "path", so "[", "(", or "," then a
 # metavariable, then "=" or another metavariable is an error. The idiom $(#[$m])* stays allowed.
 # The guard does not expand macros. A macro can still build a #[path] attribute or an include! call in a form
-# that the scan does not see. Hard rule 9 puts a person on each change in src/.
+# that the scan does not see. The independent review looks for it (.agents/prompts/independent-review.md), and
+# no code goes into production without the skipper's LGTM (hard rule 9).
 HIDDEN_CODE = re.compile(r"\binclude\b|[\[(,]\s*(?:r#)?path\s*=|[\[(,]\s*\$\w+\s*(?:=(?!=)|\$)")
 
 _RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")

@@ -15,7 +15,7 @@ Each role is a file in `.agents/roles/`. Any agent can take any role. A role is 
 | Auditor | Scheduled merge audit, docs, ADR index, traceability, sync of copies | Change requirements content. Fix or revert a merge. |
 | Coordinator | Plans and routes work, owns `AGENTS.md` and the architecture, final review of tier R and R+. Claude Opus only. | Review its own work. Accept ADRs. |
 
-The skipper is the only human. In the planning phase, the skipper accepts ADRs and reads the audit findings. Agents merge after an independent review (`AGENTS.md` section 5).
+The skipper is the only human. The skipper accepts ADRs, reviews the cases in `AGENTS.md` section 5, "When the skipper reviews", and reads the audit findings. Agents merge all other changes after an independent review (`AGENTS.md` section 5).
 
 ## 2. Model routing
 

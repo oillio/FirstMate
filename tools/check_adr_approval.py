@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CI check "adr-approval". Standard library only.
 
-An ADR acceptance needs the skipper's LGTM (AGENTS.md hard rules 6 and 9).
+An ADR acceptance or a change to production code needs the skipper's LGTM (AGENTS.md hard rules 6 and 9).
 This check fails a pull request when all of these are true:
 
   1. The pull request changes a protected file. Protected files:
@@ -10,7 +10,9 @@ This check fails a pull request when all of these are true:
        for example a compaction);
      - the files of this check: this script and its workflow;
      - the files of the transmit guard (ADR-0002): its script, allowlist, and workflow;
-     - runtime code: any file in src/ (hard rule 9, until a later ADR changes it).
+     - the production list, tools/production-paths.json;
+     - code in production: any file at or below a path in that list (hard rule 9).
+       The list comes from the base commit. A missing or invalid list fails the check.
   2. The skipper has no valid LGTM on the pull request.
 
 A valid LGTM is a review by the skipper account (matched by its numeric user ID,
@@ -48,7 +50,8 @@ GUARD_PATHS = (
     ".github/workflows/transmit-guard.yml",
 )
 STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
-RUNTIME = "src/"
+# The paths of the code that is in production (AGENTS.md section 5, "When the skipper reviews").
+PRODUCTION_LIST = "tools/production-paths.json"
 
 
 def status(text: str | None) -> str:
@@ -58,7 +61,26 @@ def status(text: str | None) -> str:
     return match.group(1) if match else ""
 
 
-def reasons(changes: list[tuple[str, str | None, str | None]]) -> list[str]:
+def production_paths(text: str | None) -> list[str]:
+    """The paths in the production list. Raises ValueError when the list is missing or invalid."""
+    if text is None:
+        raise ValueError(f"{PRODUCTION_LIST}: missing")
+    data = json.loads(text)
+    paths = data.get("paths") if isinstance(data, dict) else None
+    if not isinstance(paths, list):
+        raise ValueError(f'{PRODUCTION_LIST}: needs a list "paths"')
+    for path in paths:
+        parts = path.rstrip("/").split("/") if isinstance(path, str) else [""]
+        if any(part in ("", ".", "..") for part in parts) or "*" in path:
+            raise ValueError(f"{PRODUCTION_LIST}: not a plain path from the repository root: {path!r}")
+    return [path.rstrip("/") for path in paths]
+
+
+def in_production(path: str, production: list[str]) -> bool:
+    return any(path == item or path.startswith(item + "/") for item in production)
+
+
+def reasons(changes: list[tuple[str, str | None, str | None]], production: list[str]) -> list[str]:
     """Why the change needs the skipper's LGTM. One line per file. Empty: no LGTM needed.
 
     Each change is (path, base text or None if new, head text or None if deleted).
@@ -71,8 +93,11 @@ def reasons(changes: list[tuple[str, str | None, str | None]]) -> list[str]:
         if path in GUARD_PATHS:
             out.append(f"{path}: changes the transmit guard (ADR-0002)")
             continue
-        if path.startswith(RUNTIME):
-            out.append(f"{path}: runtime code (AGENTS.md hard rule 9)")
+        if path == PRODUCTION_LIST:
+            out.append(f"{path}: changes the list of code in production (AGENTS.md hard rule 9)")
+            continue
+        if in_production(path, production):
+            out.append(f"{path}: code in production (AGENTS.md hard rule 9)")
             continue
         match = ADR_PATH.match(path)
         if not match or match.group(1) == "0000":
@@ -119,9 +144,10 @@ def file_at(sha: str, path: str) -> str | None:
 
 
 def changed_files(base: str, head: str) -> list[tuple[str, str | None, str | None]]:
-    names = git("diff", "--name-only", "--no-renames", f"{base}...{head}").split()
+    # -z: git quotes a name with special characters without it, and the path would not match.
+    names = git("diff", "--name-only", "--no-renames", "-z", f"{base}...{head}").split("\0")
     merge_base = git("merge-base", base, head).strip()
-    return [(name, file_at(merge_base, name), file_at(head, name)) for name in names]
+    return [(name, file_at(merge_base, name), file_at(head, name)) for name in names if name]
 
 
 def fetch_reviews(repo: str, number: str, token: str) -> list[dict]:
@@ -144,9 +170,15 @@ def fetch_reviews(repo: str, number: str, token: str) -> list[dict]:
 def main() -> int:
     env = os.environ
     base, head = env["BASE_SHA"], env["HEAD_SHA"]
-    why = reasons(changed_files(base, head))
+    try:
+        production = production_paths(file_at(base, PRODUCTION_LIST))
+    except ValueError as error:
+        print(f"FAIL: {error}")
+        return 1
+    why = reasons(changed_files(base, head), production)
     if not why:
-        print("PASS: no ADR acceptance and no change to an Accepted ADR. No LGTM needed.")
+        print("PASS: no protected change (ADR, guard, or production code). This check needs no LGTM. "
+              "A major design change or a contentious change still needs one (AGENTS.md section 5).")
         return 0
     print("This pull request needs the skipper's LGTM:")
     for line in why:

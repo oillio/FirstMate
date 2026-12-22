@@ -25,11 +25,11 @@ $ make check
 ## Review
 
 - [ ] Author is human / model: <!-- name the model ID and the role -->
-- [ ] Review kind (AGENTS.md section 5): <!-- skipper LGTM / major: different company / larger: different model / minor: different role -->
+- [ ] Review kind (AGENTS.md section 5): <!-- skipper LGTM / major: different company / larger: different model / minor: different role. Opus-written tier R: also a second review -->
 - [ ] Independent reviewer: <!-- role, exact model ID, link to the review comment. Not needed with the skipper's LGTM. -->
 - [ ] Domain review (tier M and above)
 - [ ] Docs updated
 - [ ] No language model in the detection or alarm path
 - [ ] No transmission on the NMEA 2000 bus except ADR-0002 alert messages
-- [ ] Adds runtime code (`src/`) or changes the alarm path? Then the skipper's LGTM is needed (AGENTS.md hard rule 9)
+- [ ] Skipper review (AGENTS.md section 5, "When the skipper reviews"): <!-- not needed / major design / contentious / production, and the reason in one sentence -->
 - [ ] A `Session-Models:` trailer on a commit? Then name the models here

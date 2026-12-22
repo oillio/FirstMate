@@ -1,0 +1,4 @@
+{
+  "note": "Paths of the code that is in production aboard (AGENTS.md section 5, \"When the skipper reviews\"). A path is a file or a folder from the repository root. Each change at or below a path needs the skipper's LGTM (adr-approval). A change to this file also needs it.",
+  "paths": []
+}
