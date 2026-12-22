@@ -13,7 +13,7 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and `docs/process/repository-setti
    2. ADRs. An ADR acceptance, a change to an Accepted ADR, or a compaction had the skipper's LGTM. No Accepted ADR changed in any other way.
    3. Checks. `checks` and `adr-approval` were green on the merged head commit.
    4. The check itself. Report every change to `tools/check_adr_approval.py` or `.github/workflows/adr-approval.yml`, with or without an LGTM.
-   5. Hard rule 9. No code in production (`tools/production-paths.json`) changed without the skipper's LGTM. For each pull request that changed `src/`: the author and the reviewer both gave a "Skipper review" line. If one of them said "needed", the skipper's LGTM or written answer is there. Read the diff. Report a major design or structure change (`AGENTS.md` section 5) that did not go to the skipper.
+   5. Hard rule 9 and section 5, "When the skipper reviews". No code in production (`tools/production-paths.json`) changed without the skipper's LGTM. For each pull request that changed `src/`: the author and the reviewer both gave a "Skipper review" line. If one of them said "needed", the skipper's LGTM or written answer is there. Read the diff. Report a major design or structure change (`AGENTS.md` section 5) that did not go to the skipper.
    6. Trailers. Each agent commit has a `Model:` trailer. Report each `Session-Models:` trailer that the pull request did not mention.
    7. Review rounds. The last review verdict before the merge was NO FINDINGS, or each open finding was closed by the reviewer. A fix after the last review was reviewed again.
    8. Template. The pull request gives its tier, the checks run with output, and the review block.

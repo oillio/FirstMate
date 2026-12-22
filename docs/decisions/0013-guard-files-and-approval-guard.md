@@ -53,6 +53,8 @@ Changed 22 Dec 2026: the first trigger was the first pull request with runtime c
 
 ## Consequences
 
+These sentences describe the state on 13 Dec 2026. `AGENTS.md` section 5 has the current rules.
+
 - The skipper reviews ADR acceptances only. Agents merge other pull requests after an independent review (AGENTS.md section 5).
 - The CI check `adr-approval` replaces the code-owner review for ADRs.
 - A scheduled merge audit (`.agents/roles/auditor.md`) checks each merge after the fact.

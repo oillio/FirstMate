@@ -12,7 +12,7 @@ Current phase: planning. The first runtime code is in `src/`. No code is in prod
 
 ## 2. Hard rules
 
-CI enforces these rules, except where a rule says that a person or an agent decides. Do not try to work around a check. If a check is wrong, say so in the pull request.
+CI enforces these rules. Do not try to work around a check. If a check is wrong, say so in the pull request.
 
 1. Deterministic code owns all detection and all alarms. A language model must never be in the alarm path.
 2. No code may send a command to the engines, the autopilot, or other equipment. The only permitted transmission is NMEA 2000 alert messages ([ADR-0002](docs/decisions/0002-nmea2000-alarm-transmit.md)).
@@ -22,7 +22,7 @@ CI enforces these rules, except where a rule says that a person or an agent deci
 6. Do not push to `main`. Open a pull request. Merge it yourself only after the review in section 5, "Review and merge", passes and CI is green. An ADR acceptance, a change to an Accepted ADR, and a compaction need the skipper's LGTM. The CI check `adr-approval` enforces this.
 7. Do not invent sensor readings, test results, or sources. If you did not run a command, do not report its output.
 8. Keep code and requirements boat-agnostic. Vessel facts go in the private vessel profile, never in this repository ([ADR-0011](docs/decisions/0011-vessel-profile-separation.md)). No personal data (MMSI, call sign, crew, contacts, prices) in this repository.
-9. The skipper reviews the design, not each code change. A pull request needs the skipper's LGTM when it makes a major design or structure change, or when it is contentious. No code goes into production without the skipper's LGTM. After that, each change to that code needs the LGTM. Section 5, "When the skipper reviews", defines these terms and says which part CI enforces. The author and the reviewer decide the rest. ADR-0005 and ADR-0006 cite an earlier text of this rule (a review of each `src/` change). This text applies: the skipper reviews that code before it goes into production.
+9. These changes need the skipper's LGTM: a new or removed Agent Specification, a new or removed component in `src/`, a change to the production list (`tools/production-paths.json`), and a change to code on that list. The check `adr-approval` enforces this. Section 5, "When the skipper reviews", gives the details, and adds the cases that need the judgement of the author and the reviewer ([ADR-0018](docs/decisions/0018-skipper-review-of-runtime-code.md)).
 
 Read [docs/principles.md](docs/principles.md) before you propose a design change.
 
@@ -58,7 +58,7 @@ Each pull request needs one of these before you merge it:
 | Pull request | Needed before merge |
 |---|---|
 | ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, the production list, or the transmit guard | The skipper's LGTM |
-| A major design or structure change, a contentious change, code that goes into production, or a change to code in production (hard rule 9, "When the skipper reviews") | The skipper's LGTM |
+| A major design or structure change, a contentious change, code that goes into production, or a change to code in production (hard rule 9, and "When the skipper reviews" below) | The skipper's LGTM |
 | Major: tier R or R+, a change to the hard rules (section 2), a change to this "Review and merge" section, or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
 | Larger: tier M, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement, and not major | An independent review by a different role AND a different model. A different Claude model is enough. |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
@@ -103,13 +103,13 @@ These are not major: a bug fix, a test, a refactor inside one component, a new v
 - Before a component goes into production, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
 - The skipper's LGTM on that pull request puts the component into production. Do not tell anybody to install or use a component that is not on the list.
 
-What CI enforces: `adr-approval` fails without the skipper's LGTM when a pull request does one of these:
+What CI enforces (hard rule 9): `adr-approval` fails without the skipper's LGTM when a pull request does one of these:
 
 - Adds or removes an Agent Specification: a file in `docs/specs/`, except `README.md`, `TEMPLATE.md`, and a test plan (`*-test-plan.md`).
 - Adds or removes a component: a `Cargo.toml`, `package.json`, or `pyproject.toml` below `src/`.
 - Changes the production list, or a file at or below a listed path. When the list is not empty, the root `Cargo.toml` and `Cargo.lock` also count as listed. CI does not find a shared crate that is missing from the list. The author and the reviewer check that.
 
-CI cannot find the other cases, for example the first alarm code inside an existing component. For those, the author and the reviewer decide, and the merge audit looks after the merge.
+CI cannot find the other cases, for example the first alarm code inside an existing component. They are process rules, not hard rules. For those, the author and the reviewer decide, and the merge audit looks after the merge.
 
 How to ask:
 
