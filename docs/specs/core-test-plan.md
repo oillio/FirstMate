@@ -56,12 +56,12 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | AC-CS-1 (proposed) | P1 | 2 | aboard | Each First Mate component that only reads. Procedure: `tools/bus-recorder/RUNBOOK.md` part 4. [ABOARD] | "No frame from it reaches the bus (CORE-DP-16)." | none | Not written. The procedure exists. No run record exists. |
 | AC-CS-2 (proposed) | P7 | 3 | unit, fault injection | Every P7 code path. Off switch set. Transmit path blocked. | P7 "sends only allowlisted messages." With the off switch set, "P7 sends nothing, and the local alarm still sounds." With the path blocked, "the local alarm sounds with no added delay". The delay limit is [VERIFY]. | OQ-CORE-1 (allowlist), OQ-CS-7 | Not written |
 | AC-CS-3 (proposed) | P6 | 3 | fault injection | One alarm in each state (active, silenced, cleared not acknowledged). Stop CORE. Start it. | "Each alarm comes back in the same state (CORE-AB-17)." | OQ-CS-4 | Not written |
-| AC-CS-4 (proposed) | P3 | 2 | replay | Fixture `clock-jump` (+3600 s, then -7200 s). | "No stale value becomes fresh. CORE logs each change (CORE-DP-18)." | none | Partial. `pipeline.rs` tests `wall_clock_jump_back_does_not_refresh_a_value_dp18` and `stale_value_stays_stale_after_the_log_clock_steps_back_m1` cover the age. No test covers the log entry. |
+| AC-CS-4 (proposed) | P3 | 2 | replay | Fixture `clock-jump` (+3600 s, then -7200 s). | "No stale value becomes fresh. CORE logs each change (CORE-DP-18)." | none | Partial. `pipeline.rs` tests `wall_clock_jump_back_does_not_refresh_a_value_dp18` and `stale_value_stays_stale_after_the_log_clock_steps_back_m1` cover the age. `replay_fixtures.rs` test `clock_jump_backward_step_never_makes_a_stale_value_fresh` runs the fixture. No test covers the log entry. |
 | AC-CS-5 (proposed) | P3 | 2 | replay | Preferred GNSS source stops. Fixture: `gnss-failover`. | "Position, COG, SOG, and GNSS time all switch to one source together, with an audible warning (CORE-DP-05, CORE-DP-07)." | OQ-CORE-4 | Not written |
 | AC-CS-6 (proposed) | P6 | 3 | unit | A third-party alarm, then a clear from the same party. | "The CORE alarm stays latched until a person acknowledges it (CORE-AB-18)." | OQ-CORE-2 | Not written |
 | AC-CS-7 (proposed) | P2 | 2 | unit | Values from an address with no address claim. | "Values ... do not reach P3 (CORE-DP-15)." | none | Exists. `src/core/dataplane/tests/pipeline.rs`, `value_before_claim_is_rejected_dp15`. |
 | AC-CS-8 (proposed) | CI | 3 | unit | Rust lint run on a sample with `unwrap`, `expect`, `panic`, and `unsafe`. | "CI fails on `unwrap`, `expect`, or `panic` in the alarm path, and on `unsafe` outside the reviewed list (ADR-0005)." | The exact lint set comes with the first CORE code (core.md section 3.4) | Not written |
-| AC-CS-9 (proposed) | P10, P8, P11 | 4 | replay | Any fixture, run in replay mode. Check each display, log entry, print, and agent output. | "The flag reaches every display, log entry, print, and agent output (CORE-REC-03). No fix record prints (CORE-PRN-06)." | OQ-CS-1 | Partial. `pipeline.rs` test `live_origin_is_not_replay` covers P2 and P3 only. |
+| AC-CS-9 (proposed) | P10, P8, P11 | 4 | replay | Any fixture, run in replay mode. Check each display, log entry, print, and agent output. | "The flag reaches every display, log entry, print, and agent output (CORE-REC-03). No fix record prints (CORE-PRN-06)." | OQ-CS-1 | Partial. `pipeline.rs` test `live_origin_is_not_replay` and `replay_fixtures.rs` test `all_values_carry_the_replay_flag` cover P2 and P3 only. |
 | AC-CS-10 (proposed) | P1 to P6, P12, P13 | 3 | fault injection, hardware-in-loop | A stall in each of P1 to P6 in turn. The process stays alive. | "The heartbeat stops, and sounder 2 sounds within the watchdog time. P13 restarts CORE, and the alarm state comes back (B8, B9, CORE-AB-05)." | OQ-CORE-4, OQ-CS-6 | Not written |
 | AC-CS-11 (proposed) | P6, P11 | 4 | fault injection | Stop P11. | "P6 raises the latched print warning within the report interval [VERIFY] (B10, CORE-PRN-18)." | OQ-CS-3 | Not written |
 | AC-CS-12 (proposed) | P6, P8, P9 | 3 | fault injection | Fill the log and recorder storage. Raise an alarm. Restart CORE. | "The alarm sounds at once and comes back after the restart (B9, CORE-AB-17)." | OQ-CS-4, OQ-CS-5 | Not written |
@@ -76,7 +76,7 @@ An eval is a suite. It reuses the rows above. The floor is the pass rate in `cor
 |---|---|---|---|---|---|---|---|
 | Eval: fault injection | P3, P5, P6 | 3 | fault injection | Generated cases (same as AC-CORE-1). | Floor 100%. No case is removed without the skipper. | OQ-CORE-4 | Not written |
 | Eval: seeded defects | P3, P5, P6, P11 | 3 | replay | SD-01 to SD-10, the cases that apply to CORE (section 6). | Floor 100%. Frozen. | The missing harnesses and fixture of AC-CORE-6. SD-06 is also [STACK]. | Not written |
-| Eval: replay regression | P2, P3, P10 | Thin slice | replay | Cuts of raw recordings in `eval/`, with stored expected events. Today only synthetic fixtures exist in `eval/fixtures/`. | Floor: "100% match to the stored expected events". Frozen for each crate version. | The first real captures [ABOARD] (RUNBOOK part 8) | Partial. `pipeline.rs` builds its own synthetic `candump` text. It does not read `eval/fixtures/`. |
+| Eval: replay regression | P2, P3, P10 | Thin slice | replay | Cuts of raw recordings in `eval/`, with stored expected events. Today only synthetic fixtures exist in `eval/fixtures/`. | Floor: "100% match to the stored expected events". Frozen for each crate version. | The first real captures [ABOARD] (RUNBOOK part 8) | Partial. `replay_fixtures.rs` replays all 17 synthetic fixtures and compares each one with a stored summary in `eval/fixtures/expected/`. A summary holds counts and states, not each value. No real capture exists. |
 | Eval: replay interlock | P10, P2, P6, P7 | 3 | replay | Replay with a live alarm bus present (same as AC-CORE-4). | Floor 100%: "no replayed value reaches it". | OQ-CS-1 | Not written |
 | Eval: model off | P5, P6 | 3 | unit | All alarm tests, agent layer off (same as AC-CORE-5). | Floor 100%. | none | Not written |
 | Eval: restart persistence | P6 | 3 | fault injection | AC-CS-3, AC-CS-12, AC-CS-13. | Floor 100%. | OQ-CS-4 | Not written |
@@ -104,19 +104,19 @@ Existing fixtures: `baseline`, `ais-flood`, `bus-silence`, `clock-jump`, `duplic
 
 ## 6. Seeded defects: SD-01 to SD-10
 
-Source: `eval/seeded-defects/README.md`. The catalogue marks SD-01 to SD-06 and SD-09 to SD-10 "Not written".
+Source: `eval/seeded-defects/README.md`. The catalogue marks SD-01 to SD-03, SD-05, SD-06, and SD-10 "Not written". The data plane parts of SD-04 and SD-09 are written. No seeded-defect test is complete.
 
 | SD | Defect | CORE rows | Input | Note |
 |---|---|---|---|---|
 | SD-01 | Alarm levels are saved but never checked | AC-CORE-1, AC-CORE-6, Eval: seeded defects | Generated cases | The inert-configuration test of core.md section 7. |
 | SD-02 | Scheduled notices are created but never shown | AC-CORE-6, AC-CORE-8, AC-CS-11 | Missing: a scheduled-notice harness | Part P6 and P11. |
 | SD-03 | A new display starts with all sounds off | AC-CORE-6 | Missing: a harness that adds a new display | Sound policy is central (CORE-AB-09). |
-| SD-04 | A western longitude is read as south | AC-CORE-12, AC-CORE-6 | `western-longitude`, `passage-plan-four-hemispheres` | Print defect. See OQ-CS-3. |
+| SD-04 | A western longitude is read as south | AC-CORE-12, AC-CORE-6 | `western-longitude`, `passage-plan-four-hemispheres` | The decode part is tested in `pipeline.rs`. The print part is not written. See OQ-CS-3. |
 | SD-05 | One bad GPS fix triggers the drag alarm | AC-CORE-6 (CORE part only: the fix is flagged or filtered) | `gps-single-bad-fix` | The drag alarm is an AW rule. The AW plan owns the rest. |
 | SD-06 | Drag alarm delivery stops after an update | AC-CORE-6, AC-CS-3 | Missing: an update-and-roll-back harness | CORE-PL-01, CORE-AB-07. The test needs a CORE build and an update path. [STACK] |
 | SD-07 | A command is accepted but not executed | None | None | Out of scope (future DK). CORE sends no command (hard rule 2). |
 | SD-08 | A command executes in the wrong direction | None | None | Out of scope (future DK). |
-| SD-09 | An integration fails with no values and no error | AC-CORE-1, AC-CORE-6 | `silent-integration` | CORE-AB-10, CORE-DP-10. |
+| SD-09 | An integration fails with no values and no error | AC-CORE-1, AC-CORE-6 | `silent-integration` | CORE-AB-10, CORE-DP-10. The data plane part is tested in `replay_fixtures.rs`. The alarm part is not written. |
 | SD-10 | A radar in standby guards nothing and raises nothing | AC-CORE-1, AC-CORE-6 | `radar-standby` (claim and heartbeat) | CORE-AB-10. |
 
 ## 7. Tests that need the boat
@@ -140,33 +140,24 @@ Rows with test kind "aboard" or "hardware-in-loop". A hardware-in-loop test can 
 
 ## 8. Tests that exist today
 
-State on 16 Dec 2026. A test counts as "exists" only when it is on `main`. A `src/` test in an open pull request is listed separately and counts as "open, not on main".
-
-### On `main`
+State on 22 Dec 2026. A test counts as "exists" only when it is on `main`. No open pull request adds a `src/` test on this date.
 
 | Test | Covers | Rows it supports |
 |---|---|---|
-| `src/core/dataplane/tests/pipeline.rs` (17 tests, synthetic `candump` text, P2 and P3) | Full provenance, address claim and contest (N1, M2), blocked source, plausibility, staleness, clock jump (M1), fast-packet join, bad-frame counters (M4), "not available" sentinel | AC-CS-4 (part), AC-CS-7, AC-CS-9 (part), CORE-DP-02, CORE-DP-03, CORE-DP-09, CORE-DP-10, CORE-DP-15, CORE-DP-18 |
+| `src/core/dataplane/tests/pipeline.rs` (41 tests, mostly synthetic `candump` text, P2 and P3) | Full provenance, address claim and contest (N1, M2), ambiguous address with a live holder (#99), canonical NAME form, blocked source, plausibility, staleness, clock jump (M1), fast-packet join, bad-frame counters (M4), "not available" sentinel, position with its sign, heading with its reference | AC-CS-4 (part), AC-CS-7, AC-CS-9 (part), SD-04 (data plane part), CORE-DP-02, CORE-DP-03, CORE-DP-09, CORE-DP-10, CORE-DP-15, CORE-DP-18, CORE-PRN-08 (part) |
+| `src/core/dataplane/tests/replay_fixtures.rs` (11 tests, the 17 synthetic fixtures, P2 and P3) | Each fixture against its stored summary, the replay flag, no flagged or stale value is usable, stale source, silent integration, out of range, clock jump, duplicate source | Eval: replay regression (synthetic part), AC-CS-4 (part), AC-CS-9 (part), SD-09 (data plane part), CORE-REC-02, CORE-REC-03, CORE-DP-03, CORE-DP-09, CORE-DP-10, CORE-DP-15, CORE-DP-18 (part) |
+| Unit tests in `src/core/dataplane/src/` (54 tests) | `candump` reader, claim table, clock, limits, measurement, provenance | The same CORE-DP rows as `pipeline.rs` |
 | `tests/test_gen_fixtures.py` | The fixture generator and the fixture metadata | The fixtures in section 5. It tests the fixture, not CORE. |
 | `tests/test_capture_profile.py`, `tests/test_cut_capture.py` | The capture tools `tools/capture_profile.py` and `tools/cut_capture.py` | None. They support the real-capture fixtures and the week 1 analysis. |
 | `tests/test_check_docs.py`, `tests/test_adr_approval.py`, `tests/test_model_trailer.py`, `tests/test_stop_hook.py` | Repository tools | None. They do not test CORE. |
+| `tests/test_transmit_guard.py` | The ADR-0002 transmit guard | Hard rule 2. It tests the repository guard, not CORE. |
 
-No seeded-defect test is on `main`. No test exists for P1 (the read-only bus path has no test and no code), P4 to P8, P11, or P15. P5, P6, and P7 have no code.
-
-### Open, not on `main`
-
-| Pull request | Test | Rows it would support |
-|---|---|---|
-| [#97](https://github.com/oillio/FirstMate/pull/97) | `src/core/dataplane/tests/replay_fixtures.rs`: replay regression over the 14 synthetic fixtures, with expected results. Includes SD-09 (data plane part). | Eval: replay regression (synthetic part), SD-09 |
-| [#108](https://github.com/oillio/FirstMate/pull/108) | `src/core/dataplane/tests/pipeline.rs`: position and heading tests. Includes SD-04 (data plane part). | CORE-PRN-08, SD-04 |
-| [#96](https://github.com/oillio/FirstMate/pull/96) | `pipeline.rs`: canonical NAME form | CORE-DP-02 (part) |
-| [#100](https://github.com/oillio/FirstMate/pull/100) | `pipeline.rs`: contested address with a live holder | CORE-DP-15 (part) |
-| [#80](https://github.com/oillio/FirstMate/pull/80) | `tests/test_transmit_guard.py` and the ADR-0002 transmit guard | Hard rule 2 |
+The data plane parts of SD-04 and SD-09 are on `main`. No seeded-defect test is complete. No test exists for P1 (the read-only bus path has no test and no code), P4 to P8, P11, or P15. P5, P6, and P7 have no code.
 
 ## 9. Findings
 
 - F1. `core.md` section 11 does not give a phase to AC-CORE-7 or to the 30-night eval. This plan uses phase 3 and notes that shadow-mode steps 1 and 2 come first. The owner of `core.md` must confirm.
 - F2. CORE-REC-02 ("Recorded data is the main test input") and CORE-PL-02 are statements. A test cannot check them (audit 2026-12-13). This plan has no row for them. The "Eval: replay regression" row uses recorded data.
-- F3. `pipeline.rs` builds its own synthetic frames. It does not read `eval/fixtures/`. A fixture and a test can drift apart. A later pull request can make the test read the fixture.
+- F3. Resolved in #97. `replay_fixtures.rs` reads every fixture in `eval/fixtures/` and fails when a fixture has no stored summary. `pipeline.rs` still builds most of its own synthetic frames.
 - F4. Resolved in #98 (review round 2). core.md section 11 lists AC-CORE-4 in phase 3 only. Phase 2 has no alarm bus, sounder, transmit socket or journal, so it cannot prove "no replayed value reaches the live alarm bus". Phase 2 keeps the partial check `live_origin_is_not_replay` (the replay flag on each value from P2) as evidence for CORE-REC-03 and AC-CS-9, not for AC-CORE-4.
 - F5. No requirement and no spec disagree. No issue is needed for a conflict.
