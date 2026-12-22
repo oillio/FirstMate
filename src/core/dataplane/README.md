@@ -18,6 +18,12 @@ Status: draft. Needs the skipper's review before merge (AGENTS.md hard rule 9).
 
 Values decoded: water depth (PGN 128267), apparent wind speed (130306), speed over ground (129026), position (129025: latitude and longitude, degrees, west and south negative; both or neither: if one is bad the frame gives no position. A consumer pairs a latitude and a longitude only with the same source, PGN and `receive_mono`), vessel heading (127250: degrees, true or magnetic, no conversion between them).
 
+## Rules for a consumer
+
+- Read `provenance().origin` before you use a value. `usable()` checks only plausibility and age. It does not check the replay flag (CORE-REC-03). A replay value passes `usable()`.
+- A NAME has one canonical form (CORE-DP-03): the 64-bit value of the 8 data bytes of the address claim, little-endian, as on the bus. All 64 bits count, the reserved bit too. The text form is 16 hex digits, most significant first, for example `0807060504030201`. `IsoName::parse_hex` accepts that form, with or without `0x`, in any case. It rejects all other text. Use it for each NAME that a person enters, such as a block list. The skipper has not yet confirmed this form `[ABOARD]`.
+- Do not use canboat `DecodedPgn::iso_name()`. It builds the NAME from fields and drops the reserved bit.
+
 ## Run
 
 ```
