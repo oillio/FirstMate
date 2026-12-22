@@ -1,0 +1,108 @@
+name: toolchains
+
+# Format, lint, and test for each language that ADR-0005 allows: Rust, TypeScript, Python.
+# A job that finds no code of its language passes and says so. When code arrives, the job
+# starts to run by itself. No change to this file is needed.
+#
+# Rust: every top-level Cargo.toml (a workspace root counts as one). Runs cargo fmt, clippy
+#   with warnings as errors, and cargo test. Uses --locked when Cargo.lock exists.
+# TypeScript: every package.json outside node_modules. Needs these npm scripts:
+#   format:check, lint, typecheck, test. A missing script fails the job on purpose.
+# Python: ruff format check and ruff check (ruff.toml). The unit tests run in the "checks" workflow.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find Cargo manifests
+        id: find
+        run: |
+          set -euo pipefail
+          roots=()
+          while IFS= read -r manifest; do
+            dir=$(dirname "$manifest")
+            skip=0
+            for r in "${roots[@]:-}"; do
+              [ -n "$r" ] && { [ "$r" = "." ] || [[ "$dir" == "$r" || "$dir" == "$r"/* ]]; } && skip=1
+            done
+            [ "$skip" -eq 0 ] && roots+=("$dir")
+          done < <(find . -name Cargo.toml -not -path '*/target/*' -not -path '*/node_modules/*' | sed 's|^\./||' | awk '{print gsub("/","/"), $0}' | sort -n | cut -d' ' -f2- )
+          echo "roots=${roots[*]:-}" >> "$GITHUB_OUTPUT"
+          if [ "${#roots[@]}" -eq 0 ]; then echo "No Rust code yet. Nothing to check."; fi
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.find.outputs.roots != ''
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        if: steps.find.outputs.roots != ''
+      - name: fmt, clippy, test
+        if: steps.find.outputs.roots != ''
+        run: |
+          set -euo pipefail
+          for dir in ${{ steps.find.outputs.roots }}; do
+            dir=$(dirname "$dir/x")
+            echo "::group::$dir"
+            locked=""
+            [ -f "$dir/Cargo.lock" ] && locked="--locked"
+            (cd "$dir" \
+              && cargo fmt --all -- --check \
+              && cargo clippy --workspace --all-targets $locked -- -D warnings \
+              && cargo test --workspace $locked)
+            echo "::endgroup::"
+          done
+
+  typescript:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Find npm packages
+        id: find
+        run: |
+          set -euo pipefail
+          pkgs=$(find . -name package.json -not -path '*/node_modules/*' -exec dirname {} \; | sed 's|^\./||' | sort | tr '\n' ' ')
+          echo "pkgs=$pkgs" >> "$GITHUB_OUTPUT"
+          if [ -z "${pkgs// /}" ]; then echo "No TypeScript code yet. Nothing to check."; fi
+      - uses: actions/setup-node@v4
+        if: steps.find.outputs.pkgs != ''
+        with:
+          node-version: "22"
+      - name: format, lint, typecheck, test
+        if: steps.find.outputs.pkgs != ''
+        run: |
+          set -euo pipefail
+          for dir in ${{ steps.find.outputs.pkgs }}; do
+            echo "::group::$dir"
+            (cd "$dir" \
+              && npm ci \
+              && npm run format:check \
+              && npm run lint \
+              && npm run typecheck \
+              && npm test)
+            echo "::endgroup::"
+          done
+
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install ruff
+        run: python -m pip install --disable-pip-version-check "ruff==0.16.9"
+      - name: ruff format check
+        run: ruff format --check .
+      - name: ruff check
+        run: ruff check .
