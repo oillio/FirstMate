@@ -26,51 +26,102 @@ def review(user_id, state, body="", commit=HEAD, at="2026-12-13T10:00:00Z"):
 
 class ReasonTests(unittest.TestCase):
     def test_edit_of_proposed_adr_needs_nothing(self):
-        self.assertEqual(c.reasons([(ADR, PROPOSED, PROPOSED + "More text.\n")]), [])
+        self.assertEqual(c.reasons([(ADR, PROPOSED, PROPOSED + "More text.\n")], []), [])
 
     def test_new_proposed_adr_needs_nothing(self):
-        self.assertEqual(c.reasons([(ADR, None, PROPOSED)]), [])
+        self.assertEqual(c.reasons([(ADR, None, PROPOSED)], []), [])
 
     def test_acceptance_needs_lgtm(self):
-        self.assertIn("Accepted", c.reasons([(ADR, PROPOSED, ACCEPTED)])[0])
+        self.assertIn("Accepted", c.reasons([(ADR, PROPOSED, ACCEPTED)], [])[0])
 
     def test_new_accepted_adr_needs_lgtm(self):
-        self.assertEqual(len(c.reasons([(ADR, None, ACCEPTED)])), 1)
+        self.assertEqual(len(c.reasons([(ADR, None, ACCEPTED)], [])), 1)
 
     def test_edit_of_accepted_adr_needs_lgtm(self):
-        self.assertIn("changes an Accepted ADR", c.reasons([(ADR, ACCEPTED, ACCEPTED + "x\n")])[0])
+        self.assertIn("changes an Accepted ADR", c.reasons([(ADR, ACCEPTED, ACCEPTED + "x\n")], [])[0])
 
     def test_delete_or_move_of_accepted_adr_needs_lgtm(self):
-        self.assertIn("removes or moves", c.reasons([(ADR, ACCEPTED, None)])[0])
+        self.assertIn("removes or moves", c.reasons([(ADR, ACCEPTED, None)], [])[0])
 
     def test_change_to_the_check_needs_lgtm(self):
-        self.assertEqual(len(c.reasons([("tools/check_adr_approval.py", "a", "b")])), 1)
-        self.assertEqual(len(c.reasons([(".github/workflows/adr-approval.yml", None, "b")])), 1)
+        self.assertEqual(len(c.reasons([("tools/check_adr_approval.py", "a", "b")], [])), 1)
+        self.assertEqual(len(c.reasons([(".github/workflows/adr-approval.yml", None, "b")], [])), 1)
 
     def test_transmit_guard_files_are_protected(self):
         for path in c.GUARD_PATHS:
-            self.assertEqual(len(c.reasons([(path, "a", "b")])), 1, path)
+            self.assertEqual(len(c.reasons([(path, "a", "b")], [])), 1, path)
 
     def test_other_files_need_nothing(self):
-        self.assertEqual(c.reasons([("docs/roadmap.md", "a", "b"), ("docs/decisions/README.md", "a", "b")]), [])
+        self.assertEqual(c.reasons([("docs/roadmap.md", "a", "b"), ("docs/decisions/README.md", "a", "b")], []), [])
 
     def test_accepted_with_trailing_text_needs_lgtm(self):
-        self.assertEqual(len(c.reasons([(ADR, PROPOSED, "# ADR-0005: X\n\nStatus: Accepted.\n")])), 1)
+        self.assertEqual(len(c.reasons([(ADR, PROPOSED, "# ADR-0005: X\n\nStatus: Accepted.\n")], [])), 1)
 
     def test_superseding_an_accepted_adr_needs_lgtm(self):
         superseded = "# ADR-0005: X\n\nStatus: Superseded by ADR-0009\n"
-        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, superseded)])), 1)
+        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, superseded)], [])), 1)
 
     def test_compaction_move_to_archive_needs_lgtm(self):
         archived = "docs/decisions/archive/0005-x.md"
         superseded = "# ADR-0005: X\n\nStatus: Superseded by ADR-0009\n"
-        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, None), (archived, None, superseded)])), 1)
+        self.assertEqual(len(c.reasons([(ADR, ACCEPTED, None), (archived, None, superseded)], [])), 1)
 
-    def test_runtime_code_needs_lgtm(self):
-        self.assertIn("hard rule 9", c.reasons([("src/core/alarm.rs", None, "fn main() {}")])[0])
+    def test_code_outside_production_needs_nothing(self):
+        change = [("src/core/dataplane/src/lib.rs", "a", "b")]
+        self.assertEqual(c.reasons(change, []), [])
+        self.assertEqual(c.reasons(change, ["src/core/data", "src/core/dataplane/src/lib"]), [])
+
+    def test_code_in_production_needs_lgtm(self):
+        for listed in ("src/core", "src/core/alarm.rs"):
+            for before, after in ((None, "x"), ("x", "y"), ("x", None)):
+                found = c.reasons([("src/core/alarm.rs", before, after)], [listed])
+                self.assertIn("hard rule 9", found[0], (listed, before, after))
+
+    def test_root_build_files_count_as_listed_when_anything_is_in_production(self):
+        for path in c.BUILD_FILES:
+            self.assertEqual(len(c.reasons([(path, "a", "b")], ["src/core"])), 1, path)
+            self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)
+
+    def test_new_or_removed_specification_or_component_needs_lgtm(self):
+        specs = ("docs/specs/anchor-watch.md", "docs/specs/alarms/anchor-watch.md", "docs/specs/a/b/x.md")
+        for path in (*specs, "src/core/alarm/Cargo.toml", "src/ui/package.json"):
+            self.assertIn("adds", c.reasons([(path, None, "x")], [])[0])
+            self.assertIn("removes", c.reasons([(path, "x", None)], [])[0])
+            self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)
+
+    def test_other_new_files_need_nothing(self):
+        specs = [
+            f"docs/specs/{sub}{name}"
+            for sub in ("", "alarms/")
+            for name in ("README.md", "TEMPLATE.md", "x-test-plan.md")
+        ]
+        for path in (*specs, "src/core/dataplane/src/new.rs", "Cargo.toml"):
+            self.assertEqual(c.reasons([(path, None, "x")], []), [], path)
+
+    def test_change_to_the_production_list_needs_lgtm(self):
+        self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", "b")], [])), 1)
+        self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", None)], [])), 1)
 
     def test_template_is_ignored(self):
-        self.assertEqual(c.reasons([("docs/decisions/0000-template.md", None, ACCEPTED)]), [])
+        self.assertEqual(c.reasons([("docs/decisions/0000-template.md", None, ACCEPTED)], []), [])
+
+
+class ProductionListTests(unittest.TestCase):
+    def test_valid_list(self):
+        self.assertEqual(c.production_paths('{"paths": ["src/core/", "Cargo.lock"]}'), ["src/core", "Cargo.lock"])
+        self.assertEqual(c.production_paths('{"paths": []}'), [])
+
+    def test_missing_or_invalid_list_is_an_error(self):
+        bad = ["", "[]", "{}", '{"paths": "src"}', '{"paths": [1]}']
+        bad += [f'{{"paths": ["{path}"]}}' for path in ("", "/", "/src", "./src", "src/../x", "src//x", "src/*")]
+        for text in [None, *bad]:
+            with self.assertRaises(ValueError, msg=repr(text)):
+                c.production_paths(text)
+
+    def test_the_list_in_this_repository_is_valid_and_each_path_exists(self):
+        root = Path(__file__).resolve().parent.parent
+        for path in c.production_paths((root / c.PRODUCTION_LIST).read_text()):
+            self.assertTrue((root / path).exists(), path)
 
 
 class LgtmTests(unittest.TestCase):
@@ -158,7 +209,7 @@ class GitDiffTests(unittest.TestCase):
         base = self.commit(ADR, PROPOSED)
         subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
         head = self.commit(ADR, ACCEPTED)
-        self.assertEqual(len(c.reasons(c.changed_files(base, head))), 1)
+        self.assertEqual(len(c.reasons(c.changed_files(base, head), [])), 1)
 
     def test_rename_of_accepted_adr_is_found(self):
         base = self.commit(ADR, ACCEPTED)
@@ -166,7 +217,14 @@ class GitDiffTests(unittest.TestCase):
         subprocess.run(["git", "mv", ADR, "docs/decisions/0005-y.md"], check=True)
         subprocess.run(["git", "commit", "-qm", "move"], check=True)
         head = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-        self.assertTrue(any("removes or moves" in r for r in c.reasons(c.changed_files(base, head))))
+        self.assertTrue(any("removes or moves" in r for r in c.reasons(c.changed_files(base, head), [])))
+
+    def test_production_file_with_special_characters_is_found(self):
+        base = self.commit("docs/roadmap.md", "x")
+        subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
+        self.commit("src/core/d\u00e9rive.rs", "x")
+        head = self.commit("src/core/a b.rs", "x")
+        self.assertEqual(len(c.reasons(c.changed_files(base, head), ["src/core"])), 2)
 
     def test_change_on_main_after_the_branch_is_not_counted(self):
         self.commit(ADR, PROPOSED)
@@ -174,7 +232,7 @@ class GitDiffTests(unittest.TestCase):
         head = self.commit("docs/roadmap.md", "x")
         subprocess.run(["git", "checkout", "-q", "main"], check=True)
         new_base = self.commit(ADR, ACCEPTED)
-        self.assertEqual(c.reasons(c.changed_files(new_base, head)), [])
+        self.assertEqual(c.reasons(c.changed_files(new_base, head), []), [])
 
 
 class FakeResponse:
@@ -197,7 +255,7 @@ class MainTests(unittest.TestCase):
     """main() and fetch_reviews() with git and the GitHub API replaced by stubs."""
 
     def setUp(self):
-        self.saved = (c.changed_files, c.urllib.request.urlopen, dict(os.environ))
+        self.saved = (c.changed_files, c.file_at, c.urllib.request.urlopen, dict(os.environ))
         os.environ.update(
             {
                 "BASE_SHA": "b",
@@ -209,9 +267,11 @@ class MainTests(unittest.TestCase):
             }
         )
         self.urls = []
+        self.listed = '{"paths": ["src/core"]}'
+        c.file_at = lambda sha, path: self.listed if (sha, path) == ("b", c.PRODUCTION_LIST) else None
 
     def tearDown(self):
-        c.changed_files, c.urllib.request.urlopen, env = self.saved
+        c.changed_files, c.file_at, c.urllib.request.urlopen, env = self.saved
         os.environ.clear()
         os.environ.update(env)
 
@@ -227,6 +287,16 @@ class MainTests(unittest.TestCase):
         self.serve([])
         self.assertEqual(c.main(), 0)
         self.assertEqual(self.urls, [])
+
+    def test_production_change_uses_the_list_of_the_base_commit(self):
+        c.changed_files = lambda base, head: [("src/core/alarm.rs", "a", "b")]
+        self.serve([[review(AGENT, "APPROVED")]])
+        self.assertEqual(c.main(), 1)
+
+    def test_missing_production_list_fails(self):
+        self.listed = None
+        c.changed_files = lambda base, head: []
+        self.assertEqual(c.main(), 1)
 
     def test_acceptance_with_lgtm_passes(self):
         c.changed_files = lambda base, head: [(ADR, PROPOSED, ACCEPTED)]

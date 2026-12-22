@@ -1,7 +1,8 @@
 name: adr-approval
 
-# An ADR acceptance, a change to an Accepted ADR, a change to this check, or
-# runtime code (src/) needs the skipper's LGTM. See tools/check_adr_approval.py
+# An ADR acceptance, a change to an Accepted ADR, a change to this check, a new or
+# removed specification or component, or a change to code in production
+# (tools/production-paths.json) needs the skipper's LGTM. See tools/check_adr_approval.py
 # and AGENTS.md. Make "adr-approval" a required status check on main.
 #
 # The script runs from the BASE commit, so a pull request cannot change the

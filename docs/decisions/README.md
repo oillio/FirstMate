@@ -44,7 +44,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 
 ## What needs review
 
-Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. Only an ADR acceptance needs the skipper.
+Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. For ADRs, only an acceptance or a change to an Accepted ADR needs the skipper. `AGENTS.md` section 5, "When the skipper reviews", gives the other cases.
 
 ## Index
 
@@ -70,4 +70,5 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0015](0015-user-interface-language.md) | User interface language and platform | Proposed | Two-way for the first screens |
 | [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Proposed | One-way |
 | [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Proposed | Two-way |
+| [0018](0018-skipper-review-of-runtime-code.md) | Skipper review of runtime code | Proposed | Two-way |
 <!-- adr-index:end -->

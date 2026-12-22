@@ -8,7 +8,7 @@ This file is the single source of agent instructions. Tool-specific files (for e
 
 First Mate is a safety-critical, advisory AI system for a sailing catamaran. A wrong output can put people at sea in danger. Treat reliability, failure modes, and human oversight as first-order concerns.
 
-Current phase: planning. There is no runtime code. Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else except the user interface. Data plane ([ADR-0006](docs/decisions/0006-data-plane-approach.md)): own Rust decoder, Signal K beside it. The user interface language and the CORE host are not chosen.
+Current phase: planning. The first runtime code is in `src/`. No code is in production (section 5, "When the skipper reviews"). Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else except the user interface. Data plane ([ADR-0006](docs/decisions/0006-data-plane-approach.md)): own Rust decoder, Signal K beside it. The user interface language and the CORE host are not chosen.
 
 ## 2. Hard rules
 
@@ -22,7 +22,7 @@ CI enforces these rules. Do not try to work around a check. If a check is wrong,
 6. Do not push to `main`. Open a pull request. Merge it yourself only after the review in section 5, "Review and merge", passes and CI is green. An ADR acceptance, a change to an Accepted ADR, and a compaction need the skipper's LGTM. The CI check `adr-approval` enforces this.
 7. Do not invent sensor readings, test results, or sources. If you did not run a command, do not report its output.
 8. Keep code and requirements boat-agnostic. Vessel facts go in the private vessel profile, never in this repository ([ADR-0011](docs/decisions/0011-vessel-profile-separation.md)). No personal data (MMSI, call sign, crew, contacts, prices) in this repository.
-9. The first pull request that adds runtime code (`src/`) or changes the alarm path brings back the skipper's review gate. Before you open it, open an issue with the label `needs:skipper`. Do not merge it without the skipper's LGTM. The check `adr-approval` enforces this for `src/`. The deferred guard design ([ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md)) is assessed again at that time.
+9. These changes need the skipper's LGTM: a new or removed Agent Specification, a new or removed component in `src/`, a change to the production list (`tools/production-paths.json`), and a change to code on that list. The check `adr-approval` enforces this. Section 5, "When the skipper reviews", gives the details, and adds the cases that need the judgement of the author and the reviewer ([ADR-0018](docs/decisions/0018-skipper-review-of-runtime-code.md)).
 
 Read [docs/principles.md](docs/principles.md) before you propose a design change.
 
@@ -57,7 +57,8 @@ Each pull request needs one of these before you merge it:
 
 | Pull request | Needed before merge |
 |---|---|
-| ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, or runtime code in `src/` (hard rule 9) | The skipper's LGTM |
+| ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, the production list, or the transmit guard | The skipper's LGTM |
+| A major design or structure change, a contentious change, code that goes into production, or a change to code in production (hard rule 9, and "When the skipper reviews" below) | The skipper's LGTM |
 | Major: tier R or R+, a change to the hard rules (section 2), a change to this "Review and merge" section, or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
 | Larger: tier M, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement, and not major | An independent review by a different role AND a different model. A different Claude model is enough. |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
@@ -70,10 +71,52 @@ Each pull request needs one of these before you merge it:
 - The author answers each finding: a fix, or a reason not to fix it.
 - When the verdict is BLOCK or CHANGES NEEDED, the review has not passed. Send the fixes and the reasons back to a reviewer of the same kind for a new round. Repeat until the verdict is NO FINDINGS, or the reviewer accepts each reason. Only the reviewer closes a finding.
 - Ask the skipper for an LGTM only after the review passes.
-- Tier R and R+: after the independent review passes, the Coordinator (Claude Opus) does a final review before the merge or the skipper's LGTM (section 6, rule 6). If a Claude Opus session wrote the change, the skipper's LGTM replaces the final review.
+- Tier R and R+: after the independent review passes, the Coordinator (Claude Opus) does a final review before the merge or the skipper's LGTM (section 6, rule 6). If a Claude Opus model wrote any part of the change, a second independent review replaces the final review. The skipper's LGTM also replaces it.
 - Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.
 - Known weakness: all agents use one GitHub account. So the role and the model of a review are a claim that nothing verifies. The scheduled merge audit finds a missing claim, not a false one. The skipper accepts this in the planning phase. A later fix is one GitHub account for each agent family.
+
+### When the skipper reviews
+
+A change in `src/` does not need the skipper only because it is in `src/`. It needs the skipper in these three cases.
+
+**1. A major design or structure change.** The pull request does one of these:
+
+- Adds an Agent Specification, or changes the scope, the authority limits, or the failure behaviour in one.
+- Adds, removes, splits, or joins a component or a process, or moves a job from one component to another.
+- Changes an interface between components, or the format of stored records, so that old code or old records stop working.
+- Adds a language, a framework, or a new external dependency in the decode, alarm, or transmit path.
+- Adds the first code that can raise an alarm, or the first code that can transmit.
+
+These are not major: a bug fix, a test, a refactor inside one component, a new value that follows an existing pattern, and code that follows an approved specification.
+
+**2. A contentious change.** One of these is true:
+
+- The author and a reviewer still disagree on a finding after two review rounds.
+- The requirements or the ADRs permit two solutions, and the choice changes safety, cost, or what the crew sees.
+- The change accepts a known safety risk, or makes a check weaker.
+- The author, a reviewer, or the Coordinator wants the skipper's opinion.
+
+**3. Production.** Code is in production when it runs aboard on live boat data, and one of these is true: a person can see or hear its output, or it can transmit. A recorder that only writes files is not in production. A test aboard whose output goes only to a log is not in production.
+
+- `tools/production-paths.json` lists the paths that are in production. The list is empty now.
+- Before a component goes into production, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
+- The skipper's LGTM on that pull request puts the component into production. Do not tell anybody to install or use a component that is not on the list.
+
+What CI enforces (hard rule 9): `adr-approval` fails without the skipper's LGTM when a pull request does one of these:
+
+- Adds or removes an Agent Specification: a Markdown file at any depth below `docs/specs/`, except `README.md`, `TEMPLATE.md`, and a test plan (`*-test-plan.md`).
+- Adds or removes a component: a `Cargo.toml`, `package.json`, or `pyproject.toml` below `src/`.
+- Changes the production list, or a file at or below a listed path. When the list is not empty, the root `Cargo.toml` and `Cargo.lock` also count as listed. CI does not find a shared crate that is missing from the list. The author and the reviewer check that.
+
+CI cannot find the other cases, for example the first alarm code inside an existing component. They are process rules, not hard rules. For those, the author and the reviewer decide, and the merge audit looks after the merge.
+
+How to ask:
+
+- The author fills in the line "Skipper review" in the pull request template. The reviewer agrees or disagrees in the review. If they disagree, the skipper reviews.
+- Finish the independent review first. For a disagreement between the author and a reviewer, do not wait for the review to pass.
+- Add `needs:skipper`. Comment `Skipper question:` with the question in plain words, the options, the risk of each option, and your recommendation. The skipper must be able to answer without reading the code.
+- For a contentious change, a written answer from the account `oillio` in the pull request is enough. Then follow the answer, remove `needs:skipper`, and continue with the normal review. All other cases need an LGTM.
 
 ### When to continue and when to stop
 
@@ -129,13 +172,13 @@ Rules:
 2. **Stale claim.** The claimer is the model ID in the latest `Claimed:` or `Taken over:` comment. All agents use one GitHub account, so the account does not tell you the claimer. A claim is stale when 24 hours passed with no commit whose `Model:` trailer is that model ID, and no comment that gives that model ID. Then any allowed agent can take it over. Comment `Taken over: <model ID>, <role>, <UTC time>. Old claim: <link>`.
 3. **Limits.** Take only an item whose `agent:` label names you, or `agent:any`. A Claude agent also takes only an item whose `model:` label names its model (no `model:` label means Sonnet). Skip an item with `needs:skipper`, except with rule 7. Check this again after you claim. Set `Status: Accepted` only when the skipper asked for it in an issue or a comment. Merge only a pull request whose review request (rule 5) names your `agent:` label, and for Claude your `model:` label, as the author's. Never close an item with `needs:skipper`, except with rule 7.
 4. **No self-review.** Before you review, read the `Model:` and `Session-Models:` trailers of the pull request. Skip the review if one of them is your exact model ID. For a major change, also skip it if your company made one of those models. If a commit has no trailer, or the trailer says `unknown`, use the author model in the review request. If that is also missing, skip the review and comment why.
-5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a Claude reviewer, the author also puts its `model:` label. For a major change, that is `agent:chatgpt` or `agent:grok`. The author removes its own `agent:` and `model:` labels. The author comments `Review request: author <model ID>, <role>, agent:<label>, model:<label or none>. Kind: major | larger | minor`.
+5. **Ask for a review.** The author puts `ready`, `role:verifier`, and the `agent:` label of an allowed reviewer (section 5) on the pull request. For a Claude reviewer, the author also puts its `model:` label. For a major change, that is `agent:chatgpt` or `agent:grok`. The author removes its own `agent:` and `model:` labels. The author comments `Review request: author <model ID>, <role>, agent:<label>, model:<label or none>. Kind: major | larger | minor | second`.
 6. **Hand back.** After the review, the reviewer removes `claimed`, `role:verifier`, and its `agent:` and `model:` labels. It puts back the author's `role:`, `agent:`, and `model:` labels from the review request, and `ready`.
    - CHANGES NEEDED or BLOCK: the author claims, fixes, answers each finding, and asks for the next round with rule 5.
    - NO FINDINGS from the independent review, tier R or R+, and no Claude Opus model wrote it (the review request and the `Model:` and `Session-Models:` trailers): the author asks for the Coordinator's final review (section 5). The author puts `ready`, `final-review`, `agent:claude`, `model:opus`, and `role:coordinator`, and removes its own labels. It comments `Final review request: author <model ID>, <role>, agent:<label>, model:<label or none>`.
    - Final review: the Coordinator posts a comment that starts `Final review: Coordinator, <exact model ID>`, with the verdict NO FINDINGS or CHANGES NEEDED. It removes `claimed`, `final-review`, `role:coordinator`, `agent:claude`, and `model:opus`. It puts back the author's labels from the final review request, and `ready`. CHANGES NEEDED goes back to an independent review round (rule 5), then to a new final review.
-   - NO FINDINGS from the independent review, tier R or R+, and a Claude Opus model wrote any part of it: skip the final review. The author adds `needs:skipper`, removes `claimed`, and asks for the skipper's LGTM.
-   - Otherwise, NO FINDINGS from the last review that the change needs: the author claims and merges. A tier R or R+ change merges only after a final review with NO FINDINGS, or the skipper's LGTM. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
+   - NO FINDINGS from the independent review, tier R or R+, and a Claude Opus model wrote any part of it: skip the final review. The author asks for a second independent review with rule 5 and `Kind: second`. The second reviewer is a model that did not write any part of the change and did not do the first review. A Claude model is enough. If no such model has a runner, use the first reviewer's model in a new session. NO FINDINGS from the second review completes the reviews. CHANGES NEEDED or BLOCK from the second review: the author fixes, then asks for a new round of the first kind (`Kind: major`), and then for a new second review. Both reviews must give NO FINDINGS on the same head commit.
+   - Otherwise, NO FINDINGS from the last review that the change needs: the author claims and merges. A tier R or R+ change merges only after a final review or a second independent review with NO FINDINGS, or the skipper's LGTM. If section 5 needs the skipper's LGTM, the author adds `needs:skipper`, removes `claimed`, and comments what the skipper must review.
 7. **After the skipper's LGTM.** A pull request with `needs:skipper` and an LGTM on its head commit goes back to the author: the `agent:` and `model:` labels in its review request. Re-run `adr-approval` (section 5). When all checks are green, merge, and remove `needs:skipper`. A new push needs a new LGTM.
 8. **Issue to pull request.** When you open a pull request for a claimed issue, put `in-review` on the issue and remove `claimed`. When an item closes, remove its state labels.
 9. **Release.** When you stop before the work is done, remove `claimed`, put `ready` back, and comment what is left.
@@ -170,5 +213,5 @@ The CI workflow `toolchains` checks format, lint, and tests for Rust, TypeScript
 | `docs/aboard/` | Checklists for work on the boat |
 | `eval/` | Eval suites and the seeded-defect catalogue |
 | `tools/` | Repository tools and the bus recorder |
-| `src/` | Runtime code (empty until the first CORE code; hard rule 9) |
+| `src/` | Runtime code. Not in production until its path is in `tools/production-paths.json` (hard rule 9). |
 | `.agents/` | Role and prompt files for any agent |

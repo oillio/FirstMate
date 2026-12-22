@@ -35,7 +35,7 @@ The requirements are in [requirements/requirements.md](requirements/requirements
 
 Phase 1 starts when the skipper installs the recorder aboard, after the other network components. There is no bench test (decision of 13 Dec 2026).
 
-Phase 2 is tier R. Its first pull request with code in `src/` needs the skipper's LGTM (hard rule 9).
+Phase 2 is tier R. Its major design changes need the skipper's LGTM, and so does the step into production (`AGENTS.md` section 5).
 
 ---
 
@@ -66,7 +66,7 @@ The skipper does not need to choose a path for these items. Agents can start the
 | Replay-harness design (CORE-REC-03, CORE-REC-04) | Design note, no code | M | Nothing |
 | Seeded-defect test plan (SD-01 to SD-10) | Test cases in plain language, with inputs and expected results | M | Nothing |
 | Interface schema between CORE and other processes (ADR-0005, consequences) | Draft schema format options | M | Nothing. The format is [STACK]. |
-| First Rust CORE build: the 0.1 spike slice | Read a public sample capture, decode one PGN, apply a staleness timeout, raise and latch an alarm, pass a seeded-defect test | R | Skipper's LGTM (hard rule 9). An issue with `needs:skipper` first. |
+| First Rust CORE build: the 0.1 spike slice | Read a public sample capture, decode one PGN, apply a staleness timeout, raise and latch an alarm, pass a seeded-defect test | R | Skipper's LGTM for the alarm part: it is the first code that can raise an alarm (`AGENTS.md` section 5). |
 | Rust toolchain in CI | Build, lint (deny `unwrap`, `expect`, `panic` in the alarm path), tests, coverage | M | Comes with the first Rust code |
 | Answers to OQ-CORE-2 to OQ-CORE-8 | Requirements 0.6 | — | Skipper |
 
