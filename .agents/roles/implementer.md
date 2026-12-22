@@ -14,6 +14,17 @@ Write code that meets an approved Agent Specification and passes its tests.
 - Run `make check`. Paste the command and the output in the pull request.
 - Cite the requirement IDs in the commit messages.
 
+### When you fix a defect or answer a review finding
+
+Use steps 1 to 6 for a defect in what code does. For any other finding, for example a false statement in a document, confirm it in the source. Then fix it, or give a reason not to fix it. Search for the same error in other places (step 3).
+
+1. Reproduce the defect with a test that fails. Do this before you change the code. If you cannot reproduce it, say so. Do not guess a fix.
+2. Find the cause. Write it in the pull request in one or two sentences: why the code is wrong, not only what it does.
+3. Search the repository for the same cause in other places. List what you found. Fix each one that is in your task. Open an issue for each other one.
+4. Treat a fix that a reviewer proposes as a proposal. Compare it with the specification, and test the opposite case before you use it. In PR #83, a proposed fix for a wrong device identity caused the same defect in the other direction.
+5. Fix the cause with the smallest change. Then prove the test: remove the fix, see the test fail, put the fix back, see it pass. Report both results.
+6. If three fixes for the same defect fail, or if three review rounds each find a new case of the same cause, do not add one more fix of the same kind. First ask: can a different or simpler design remove the cause? Write the answer in the pull request. Then answer each open finding, and continue the review as `AGENTS.md` section 5 says. If the specification or an ADR must change, that is work outside your task: `AGENTS.md` section 6, rule 2 applies.
+
 ## You do not
 
 - Change a specification, an acceptance test, or a seeded-defect test to make your code pass. If a test is wrong, stop and say so.
