@@ -35,14 +35,6 @@ The equipment answers for week 1 are not in this repository. They moved to the p
 | `tools/gen_fixtures.py` | Synthetic fixture generator (PR #79, #107, #134) |
 | [`eval/README.md`](../eval/README.md), [`eval/seeded-defects/README.md`](../eval/seeded-defects/README.md) | Eval suites and the seeded-defect catalogue |
 
-### Open pull requests (not on `main`, 16 Dec 2026)
-
-The `src/` test pull requests (#80, #96, #97, #100, #108) are in [specs/core-test-plan.md](specs/core-test-plan.md) section 8.
-
-| Pull request | Content |
-|---|---|
-| [#115](https://github.com/oillio/FirstMate/pull/115) | Batch 3 of the offline work record (`process/offline-work-2026-12-15.md`) |
-
 ## Document status values
 
 - DRAFT: work in progress. Not binding.

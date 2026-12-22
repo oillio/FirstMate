@@ -11,7 +11,8 @@
 )]
 
 use canboat::ids::field::{
-    cog_sog_rapid_update as sog, iso_address_claim as claim, water_depth as depth, wind_data as wd,
+    cog_sog_rapid_update as sog, iso_address_claim as claim, position_rapid_update as pos,
+    vessel_heading as hdg, water_depth as depth, wind_data as wd,
 };
 use canboat::{Database, EncodeValue, Frame, Units};
 use firstmate_dataplane::candump::CandumpReader;
@@ -87,9 +88,67 @@ fn sog_line(ts: u64, src: u8, mps: f64) -> String {
     line(ts, src, &f)
 }
 
+fn position_line(ts: u64, src: u8, lat: f64, lon: f64) -> String {
+    let f = db()
+        .encode("positionRapidUpdate")
+        .unwrap()
+        .push(pos::LATITUDE, lat)
+        .unwrap()
+        .push(pos::LONGITUDE, lon)
+        .unwrap()
+        .build()
+        .unwrap();
+    line(ts, src, &f)
+}
+
+/// A raw single frame, for values that the encoder refuses (for example latitude 91).
+fn raw_line(ts_us: u64, src: u8, pgn: u32, data: &[u8]) -> String {
+    let pf = (pgn >> 8) & 0xFF;
+    let id = (3u32 << 26)
+        | (((pgn >> 16) & 1) << 24)
+        | (pf << 16)
+        | ((pgn & 0xFF) << 8)
+        | u32::from(src);
+    let hex: String = data.iter().map(|b| format!("{b:02X}")).collect();
+    format!(
+        "({}.{:06}) can0 {id:08X}#{hex}",
+        ts_us / 1_000_000,
+        ts_us % 1_000_000
+    )
+}
+
+/// PGN 127250 from raw fields. `heading_raw` is in units of 0.0001 rad. `reference` is 0 true, 1 magnetic, 2 error, 3 not available.
+fn heading_raw_line(ts: u64, src: u8, heading_raw: u16, reference: u8) -> String {
+    let h = heading_raw.to_le_bytes();
+    raw_line(
+        ts,
+        src,
+        127250,
+        &[0, h[0], h[1], 0xFF, 0x7F, 0xFF, 0x7F, 0xFC | reference],
+    )
+}
+
+fn heading_line(ts: u64, src: u8, radians: f64, reference: &str) -> String {
+    let f = db()
+        .encode("vesselHeading")
+        .unwrap()
+        .push(hdg::HEADING, radians)
+        .unwrap()
+        .push(hdg::REFERENCE, EncodeValue::Lookup(reference.into()))
+        .unwrap()
+        .build()
+        .unwrap();
+    line(ts, src, &f)
+}
+
 /// Run a log through a pipeline. Returns all events with the mono time of each frame.
 fn run(origin: Origin, log: &str) -> (Pipeline, Vec<(MonoNanos, Event)>) {
-    let mut p = Pipeline::new(origin, Limits::placeholder_unverified());
+    run_with(origin, Limits::placeholder_unverified(), log)
+}
+
+/// Run a log through a pipeline with the given limits.
+fn run_with(origin: Origin, limits: Limits, log: &str) -> (Pipeline, Vec<(MonoNanos, Event)>) {
+    let mut p = Pipeline::new(origin, limits);
     let mut clock = ReplayClock::new();
     let mut out = Vec::new();
     let log = format!("{log}\n");
@@ -500,6 +559,311 @@ fn unknown_pgn_and_short_frames_have_their_own_counters_m4() {
     assert_eq!(s.frames, 2);
 }
 
+fn usable_of(
+    m: &firstmate_dataplane::measurement::Measurement,
+    now: u64,
+) -> Result<f64, firstmate_dataplane::measurement::Unusable> {
+    m.usable(MonoNanos(now), &Limits::placeholder_unverified())
+}
+
+#[test]
+fn position_has_two_values_with_full_provenance() {
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        position_line(T0 + 100_000, 0x10, 46.15, 1.15),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    let vals = values(&ev);
+    assert_eq!(vals.len(), 2);
+    assert_eq!(vals[0].quantity(), Quantity::Latitude);
+    assert_eq!(vals[1].quantity(), Quantity::Longitude);
+    for m in &vals {
+        let p = m.provenance();
+        assert_eq!(p.pgn, 129025);
+        assert_eq!(p.source.address, 0x10);
+        assert_eq!(p.origin, Origin::Replay);
+        assert_eq!(p.receive_wall_us, T0 + 100_000);
+        assert_eq!(p.receive_mono, MonoNanos(100_000_000));
+        assert!(p.quality.is_empty());
+    }
+    assert!((usable_of(vals[0], 100_000_000).unwrap() - 46.15).abs() < 1e-6);
+    assert!((usable_of(vals[1], 100_000_000).unwrap() - 1.15).abs() < 1e-6);
+}
+
+#[test]
+fn western_longitude_and_southern_latitude_stay_negative_sd04() {
+    // Mid-Atlantic, north and west. Then the Southern Hemisphere, south and west, and south and east.
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        position_line(T0 + 1, 0x10, 30.5, -40.25),
+        position_line(T0 + 2, 0x10, -33.9, -18.4),
+        position_line(T0 + 3, 0x10, -33.9, 151.2),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    let vals = values(&ev);
+    assert_eq!(vals.len(), 6);
+    let get = |i: usize| usable_of(vals[i], 3_000).unwrap();
+    assert!((get(0) - 30.5).abs() < 1e-6 && (get(1) + 40.25).abs() < 1e-6);
+    assert!((get(2) + 33.9).abs() < 1e-6 && (get(3) + 18.4).abs() < 1e-6);
+    assert!((get(4) + 33.9).abs() < 1e-6 && (get(5) - 151.2).abs() < 1e-6);
+    assert_eq!(p.stats().out_of_range, 0);
+}
+
+#[test]
+fn western_longitude_fixture_decodes_with_the_right_signs() {
+    // include_str! reads the fixture at build time. The ADR-0002 guard forbids std::fs here.
+    let log = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../../eval/fixtures/western-longitude.candump"
+    ));
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    let mut clock = ReplayClock::new();
+    let mut lat = Vec::new();
+    let mut lon = Vec::new();
+    for item in CandumpReader::new(log.as_bytes()) {
+        let f = item.unwrap();
+        let now = clock.observe(f.timestamp_us);
+        for e in p.ingest(&f, now) {
+            if let Event::Value(m) = e {
+                let (v, _) = m.value_for_display(now, p.limits());
+                match m.quantity() {
+                    Quantity::Latitude => lat.push(v),
+                    Quantity::Longitude => lon.push(v),
+                    _ => {}
+                }
+            }
+        }
+    }
+    assert!(!lat.is_empty() && lat.len() == lon.len());
+    assert!(lat.iter().all(|v| *v > 0.0), "latitude is north: {lat:?}");
+    assert!(lon.iter().all(|v| *v < 0.0), "longitude is west: {lon:?}");
+}
+
+fn reasons(ev: &[(MonoNanos, Event)]) -> Vec<RejectReason> {
+    ev.iter()
+        .filter_map(|(_, e)| match e {
+            Event::Rejected(r) => Some(r.reason.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn latitude_over_90_rejects_both_values_of_the_frame_dp09() {
+    // Raw latitude 91.0 degrees (910000000 x 1e-7), longitude 10.0 degrees.
+    // canboat gives "out of range" for latitude. The valid longitude of the same frame is not a position.
+    let mut data = 910_000_000i32.to_le_bytes().to_vec();
+    data.extend(100_000_000i32.to_le_bytes());
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        raw_line(T0 + 1, 0x10, 129025, &data),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty(), "no half position");
+    assert_eq!(
+        reasons(&ev),
+        vec![RejectReason::OutOfRange, RejectReason::PairedValueInvalid]
+    );
+    assert_eq!(p.stats().rejected, 2);
+    assert_eq!(p.stats().out_of_range, 1);
+}
+
+#[test]
+fn bad_longitude_also_rejects_the_good_latitude() {
+    // Longitude 200.0 degrees is out of range. Latitude 10.0 is fine.
+    let mut data = 100_000_000i32.to_le_bytes().to_vec();
+    data.extend(2_000_000_000i32.to_le_bytes());
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        raw_line(T0 + 1, 0x10, 129025, &data),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(
+        reasons(&ev),
+        vec![RejectReason::PairedValueInvalid, RejectReason::OutOfRange]
+    );
+}
+
+#[test]
+fn out_of_range_fixture_frame_gives_no_longitude() {
+    // The frame at 32.5 s of the out-of-range fixture: latitude 100.0000001, longitude 0.
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        "(1700000000.000100) can0 09F80110#01CA9A3B00000000".to_string(),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+}
+
+#[test]
+fn position_not_available_rejects_both_values() {
+    // Latitude not available (0x7FFFFFFF), longitude valid: no half position.
+    let mut data = 0x7FFF_FFFFi32.to_le_bytes().to_vec();
+    data.extend((-400_000_000i32).to_le_bytes());
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        raw_line(T0 + 1, 0x10, 129025, &data),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(
+        reasons(&ev),
+        vec![RejectReason::NoValue, RejectReason::PairedValueInvalid]
+    );
+    assert_eq!(p.stats().out_of_range, 0, "not available is not garbage");
+}
+
+#[test]
+fn out_of_range_depth_has_its_own_reason_and_count() {
+    // Depth raw 0xFFFFFFFE is the "out of range" code, not "not available".
+    let log = [
+        address_claim_line(T0, 0x23, 7),
+        "(1700000000.000100) can0 09F50B23#00FEFFFFFF000000".to_string(),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(reasons(&ev), vec![RejectReason::OutOfRange]);
+    assert_eq!(p.stats().out_of_range, 1);
+}
+
+#[test]
+fn stale_position_is_unusable_dp10() {
+    let log = [
+        address_claim_line(T0, 0x10, 5),
+        position_line(T0 + 10, 0x10, 10.0, 20.0),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    let m = values(&ev)[0];
+    let max = p.limits().get(Quantity::Latitude).max_age_ns;
+    let t = m.provenance().receive_mono;
+    assert!(m.usable(MonoNanos(t.0 + max), p.limits()).is_ok());
+    assert!(
+        m.usable(MonoNanos(t.0 + max + 1), p.limits())
+            .unwrap_err()
+            .stale
+    );
+}
+
+#[test]
+fn position_before_claim_is_rejected_dp15() {
+    let log = position_line(T0, 0x10, 10.0, 20.0);
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert!(ev.iter().any(
+        |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::UnclaimedSource)
+    ));
+}
+
+#[test]
+fn heading_keeps_its_reference_and_does_not_convert() {
+    // Pi/2 rad is 90 degrees. Pi rad is 180 degrees.
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_line(T0 + 1, 0x11, std::f64::consts::FRAC_PI_2, "True"),
+        heading_line(T0 + 2, 0x11, std::f64::consts::PI, "Magnetic"),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    let vals = values(&ev);
+    assert_eq!(vals.len(), 2);
+    assert_eq!(vals[0].quantity(), Quantity::HeadingTrue);
+    assert_eq!(vals[1].quantity(), Quantity::HeadingMagnetic);
+    assert_eq!(vals[0].provenance().pgn, 127250);
+    assert!((usable_of(vals[0], 2_000).unwrap() - 90.0).abs() < 0.01);
+    assert!((usable_of(vals[1], 2_000).unwrap() - 180.0).abs() < 0.01);
+}
+
+#[test]
+fn heading_error_or_unavailable_reference_gives_no_value() {
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_raw_line(T0 + 1, 0x11, 10_000, 2),
+        heading_raw_line(T0 + 2, 0x11, 10_000, 3),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(
+        ev.iter()
+            .filter(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::NoValue))
+            .count(),
+        2
+    );
+}
+
+#[test]
+fn heading_not_available_field_gives_no_value() {
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_raw_line(T0 + 1, 0x11, 0xFFFF, 0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert!(
+        ev.iter()
+            .any(|(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::NoValue))
+    );
+}
+
+#[test]
+fn heading_over_a_full_circle_is_out_of_range_dp09() {
+    // Raw 63000 x 0.0001 rad = 6.3 rad = 360.9 degrees. Not a heading.
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_raw_line(T0 + 1, 0x11, 63_000, 0),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(reasons(&ev), vec![RejectReason::OutOfRange]);
+    assert_eq!(p.stats().out_of_range, 1);
+}
+
+#[test]
+fn heading_just_below_360_is_usable_and_zero_is_usable() {
+    // Raw 62831 x 0.0001 rad = 359.9987 degrees.
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_raw_line(T0 + 1, 0x11, 62_831, 1),
+        heading_raw_line(T0 + 2, 0x11, 0, 1),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    let vals = values(&ev);
+    assert_eq!(vals.len(), 2);
+    assert!(usable_of(vals[0], 2_000).unwrap() > 359.99);
+    assert_eq!(usable_of(vals[1], 2_000).unwrap(), 0.0);
+}
+
+#[test]
+fn stale_heading_is_unusable_dp10() {
+    let log = [
+        address_claim_line(T0, 0x11, 6),
+        heading_line(T0 + 10, 0x11, 1.0, "True"),
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    let m = values(&ev)[0];
+    let max = p.limits().get(Quantity::HeadingTrue).max_age_ns;
+    let t = m.provenance().receive_mono;
+    assert!(m.usable(MonoNanos(t.0 + max), p.limits()).is_ok());
+    assert!(
+        m.usable(MonoNanos(t.0 + max + 1), p.limits())
+            .unwrap_err()
+            .stale
+    );
+}
+
 /// A raw address claim frame (PGN 60928) from `src` with the given 8 data bytes.
 fn raw_claim_line(ts_us: u64, src: u8, data: [u8; 8]) -> String {
     let hex: String = data.iter().map(|b| format!("{b:02X}")).collect();
@@ -648,5 +1012,86 @@ fn blocked_holder_cannot_return_under_the_name_of_a_claimant_issue99() {
         )
         .is_empty()
     );
+    assert_eq!(p.stats().ambiguous_rejected, 1);
+}
+
+/// Placeholder limits with a different maximum age for latitude and longitude.
+fn limits_with_position_ages(lat_ns: u64, lon_ns: u64) -> Limits {
+    let base = Limits::placeholder_unverified();
+    let window = base.claim_contest_window_ns();
+    let by_quantity = Quantity::ALL.map(|q| {
+        let mut l = *base.get(q);
+        match q {
+            Quantity::Latitude => l.max_age_ns = lat_ns,
+            Quantity::Longitude => l.max_age_ns = lon_ns,
+            _ => {}
+        }
+        l
+    });
+    Limits::new(by_quantity, window)
+}
+
+fn ambiguous_count(ev: &[(MonoNanos, Event)]) -> usize {
+    ev.iter()
+        .filter(
+            |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::AmbiguousSource),
+        )
+        .count()
+}
+
+#[test]
+fn position_frame_keeps_the_holder_alive_for_its_largest_maximum_age_issue99() {
+    // One kind has a maximum age of 0.2 s, the other 10 s. Test both orders, so only the
+    // largest age passes (not the first or the last kind). The holder sends one position,
+    // then a claim comes at 6 s. With 10 s the holder is alive: the address becomes
+    // ambiguous. With 0.2 s the claimant would take the address, and the last position
+    // would carry the NAME of the claimant.
+    const S: u64 = 1_000_000; // one second in candump microseconds
+    let log = [
+        address_claim_line(T0, 7, 1),
+        position_line(T0 + S / 10, 7, 46.15, 1.15),
+        address_claim_line(T0 + 6 * S, 7, 999),
+        position_line(T0 + 15 * S / 2, 7, 46.15, 1.15), // after the window
+    ]
+    .join("\n");
+    for (lat_ns, lon_ns) in [(200_000_000, 10_000_000_000), (10_000_000_000, 200_000_000)] {
+        let limits = limits_with_position_ages(lat_ns, lon_ns);
+        let (p, ev) = run_with(Origin::Replay, limits, &log);
+        assert_eq!(values(&ev).len(), 2, "{lat_ns} {lon_ns}"); // the first position only
+        assert_eq!(ambiguous_count(&ev), 1, "{lat_ns} {lon_ns}"); // one frame, rejected once
+        assert_eq!(p.stats().ambiguous_rejected, 1);
+    }
+}
+
+#[test]
+fn first_value_of_a_new_holder_counts_as_life_issue99() {
+    // Holder 1 is silent. 999 claims at 1 s and sends depth at 3 s (accepted). 555 claims
+    // 1 ms later. 999 is alive, so its next value is ambiguous, not under the NAME of 555.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 4.0),
+        address_claim_line(T0 + 3_001_000, 7, 555),
+        depth_line(T0 + 6_000_000, 7, 4.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert_eq!(values(&ev).len(), 1);
+    assert_eq!(ambiguous_count(&ev), 1);
+}
+
+#[test]
+fn heading_with_no_usable_reference_keeps_the_holder_alive_issue99() {
+    // The holder sends only a heading with the reference "Error": no value, but it is alive.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        heading_line(T0 + 500_000, 7, 1.0, "Error"),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(ambiguous_count(&ev), 1);
     assert_eq!(p.stats().ambiguous_rejected, 1);
 }

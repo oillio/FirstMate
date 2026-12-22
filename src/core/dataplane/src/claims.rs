@@ -226,6 +226,9 @@ impl ClaimTable {
     /// Call it before `identify`, so a blocked holder counts as alive. A value of a
     /// contested or ambiguous address does not count: it can come from either device.
     pub fn note_value(&mut self, address: u8, now: MonoNanos, max_age_ns: u64) {
+        // End a contest whose window is over first. Otherwise the first value of the new
+        // holder finds the slot still contested and does not count as evidence of life.
+        self.end_expired_contest(address, now);
         if matches!(self.by_address.get(&address), Some(Slot::Held(_))) {
             // Keep the later time. A value with a short maximum age must not shorten the time of an earlier one.
             let until = now.0.saturating_add(max_age_ns);
@@ -457,6 +460,22 @@ mod tests {
         }
         assert!(now > 1 + 5 * W);
         assert_eq!(c.identify(7, t(now + W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn first_value_after_the_window_counts_as_life_of_the_new_holder_e1() {
+        // Holder 1 is silent. 999 claims at t=10 and sends its first value when the window ends.
+        // Then 555 claims. 999 is alive, so the address must become ambiguous, not go to 555.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        c.note_value(7, t(10 + W), 5 * W);
+        assert_eq!(c.identify(7, t(10 + W)).map(|s| s.name), Ok(IsoName(999)));
+        c.record_claim(7, IsoName(555), t(10 + W + 1));
+        assert_eq!(
+            c.identify(7, t(10 + 2 * W + 1)),
+            Err(IdentityError::Ambiguous)
+        );
     }
 
     fn ambiguous_table() -> ClaimTable {

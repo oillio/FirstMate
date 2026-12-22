@@ -1,0 +1,42 @@
+{
+  "fixture": "duplicate-source",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [],
+  "frames_parsed": 244,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 3,
+  "values_replay_flag": 139,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "ambiguous_rejected": 80,
+    "decode_errors": 0,
+    "frames": 244,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 82,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 20
+  },
+  "values_by_pgn_and_source": {
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 19,
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 60
+  },
+  "rejections_by_reason": {
+    "AmbiguousSource": 80,
+    "ClaimContested": 1,
+    "ContestedSource": 1
+  },
+  "stale_transitions": {
+    "depth_below_transducer_m 0x00008200222003E9@35": 1
+  },
+  "state_of_newest_value_at_end": {
+    "depth_below_transducer_m 0x00008200222003E9@35": "not usable (stale=true, out_of_range=false)",
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable"
+  }
+}
