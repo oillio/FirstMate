@@ -1,15 +1,13 @@
 {
   "fixture": "duplicate-source",
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
-  "known_defects": [
-    "issue #99 (CORE-DP-03): two devices at one contested address become one source. Both send depth (12 m and 3 m). The data plane gives all values to one NAME and marks the newest usable. The stored counts are NOT the correct result."
-  ],
+  "known_defects": [],
   "not_covered": [],
   "frames_parsed": 244,
   "parse_errors": 0,
   "backward_clock_steps": 0,
   "claims": 3,
-  "values_replay_flag": 99,
+  "values_replay_flag": 139,
   "values_without_replay_flag": 0,
   "values_flagged_out_of_range": 0,
   "pipeline_stats": {
@@ -17,16 +15,18 @@
     "frames": 244,
     "out_of_range": 0,
     "reassembly_errors": 0,
-    "rejected": 2,
+    "rejected": 82,
     "short_frames": 0,
     "unknown_pgn": 0,
-    "unmapped": 80
+    "unmapped": 20
   },
   "values_by_pgn_and_source": {
     "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 19,
-    "depth_below_transducer_m pgn=128267 0x000082007CE007D2@35": 80
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 60
   },
   "rejections_by_reason": {
+    "AmbiguousSource": 80,
     "ClaimContested": 1,
     "ContestedSource": 1
   },
@@ -35,6 +35,7 @@
   },
   "state_of_newest_value_at_end": {
     "depth_below_transducer_m 0x00008200222003E9@35": "not usable (stale=true, out_of_range=false)",
-    "depth_below_transducer_m 0x000082007CE007D2@35": "usable"
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable"
   }
 }

@@ -97,7 +97,11 @@ class ContentTests(unittest.TestCase):
         raws = [int.from_bytes(d[1:5], "little") for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_DEPTH]
         self.assertIn(2_000_000, raws)
         self.assertIn(0xFFFFFFFE, raws)
-        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        lats = [
+            int.from_bytes(d[0:4], "little", signed=True)
+            for _, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_POSITION_RAPID
+        ]
         self.assertTrue(any(v > 900_000_000 for v in lats))
 
     def test_clock_jump_breaks_monotonic_time(self):
@@ -122,7 +126,11 @@ class ContentTests(unittest.TestCase):
 
     def test_gps_single_bad_fix(self):
         sc = scenario("gps-single-bad-fix")
-        lats = [int.from_bytes(d[0:4], "little", signed=True) for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_POSITION_RAPID]
+        lats = [
+            int.from_bytes(d[0:4], "little", signed=True)
+            for _, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_POSITION_RAPID
+        ]
         outliers = [v for v in lats if abs(v - round(g.MID_LAT * 1e7)) > 100_000]
         self.assertEqual(len(outliers), 1)
 
@@ -143,7 +151,11 @@ class ContentTests(unittest.TestCase):
 
     def test_gnss_failover_sources(self):
         sc = scenario("gnss-failover")
-        names = {d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) in (g.SA_GNSS, g.SA_GNSS2)}
+        names = {
+            d
+            for _, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) in (g.SA_GNSS, g.SA_GNSS2)
+        }
         self.assertEqual(len(names), 2)
         for pgn in (g.PGN_POSITION_RAPID, g.PGN_COG_SOG_RAPID, g.PGN_SYSTEM_TIME):
             a = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == pgn and source_of(cid) == g.SA_GNSS]
@@ -183,11 +195,86 @@ class ContentTests(unittest.TestCase):
         self.assertEqual([w for w in winds if w > 10000], [30000])
         self.assertEqual([v for v in sogs if v > 10000], [20000])
 
+    def test_gnss_jump(self):
+        sc = scenario("gnss-jump")
+        fixes = [
+            (t - g.T0, int.from_bytes(d[0:4], "little", signed=True))
+            for t, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_POSITION_RAPID
+        ]
+        sogs = [
+            (t - g.T0, int.from_bytes(d[4:6], "little"))
+            for t, cid, d in sc.frames
+            if pgn_of(cid) == g.PGN_COG_SOG_RAPID
+        ]
+        self.assertEqual(len(fixes), g.DURATION_S)
+        self.assertEqual(len(sogs), g.DURATION_S)
+        jumped = [
+            t for t, lat in fixes if lat - round(g.MID_LAT * 1e7) > 0.017 * 1e7 + (t * 3.0 / g.M_PER_DEG_LAT) * 1e7
+        ]
+        self.assertEqual(len(jumped), 3)
+        self.assertGreater(min(jumped), 30.0)
+        self.assertLess(max(jumped), 33.0)
+        self.assertEqual([round(t) for t, v in sogs if v == 3000], [31, 32, 33])  # 30 m/s
+        self.assertEqual(sorted({v for _, v in sogs}), [300, 3000])
+        # the track outside the jump moves at 3 m/s
+        lats = dict(fixes)
+        slow = sorted(t for t in lats if t not in jumped)
+        a, b = slow[0], slow[1]
+        self.assertAlmostEqual((lats[b] - lats[a]) / 1e7 * g.M_PER_DEG_LAT / (b - a), 3.0, delta=0.05)
+        self.assertEqual(self.count(sc, g.PGN_ADDRESS_CLAIM, g.SA_GNSS), 1)
+
+    def test_ais_flood(self):
+        sc = scenario("ais-flood")
+        ais = [(t, cid, d) for t, cid, d in sc.frames if pgn_of(cid) == g.PGN_AIS_B_POSITION]
+        firsts = [(t, d) for t, _, d in ais if d[0] & 0x1F == 0]
+        flood = [(t, d) for t, d in firsts if t >= g.T0 + 30 and int.from_bytes(d[3:7], "little") >= 244100001]
+        self.assertEqual(len(flood), 300)
+        self.assertEqual(len({d[3:7] for _, d in flood}), 300)  # 300 different MMSIs
+        self.assertLessEqual(max(t for t, _ in flood) - min(t for t, _ in flood), 10.0)
+        self.assertEqual({source_of(cid) for _, cid, _ in ais}, {g.SA_AIS})
+        # fast packets of one source never interleave: the frame index runs 0, 1, 2, 3 in order
+        self.assertEqual([d[0] & 0x1F for _, _, d in ais], [i % 4 for i in range(len(ais))])
+        self.assertGreater(self.count(sc, g.PGN_DEPTH), 50)  # other sources stay at normal rate
+
+    def test_radar_standby_claim_and_heartbeat(self):
+        sc = scenario("radar-standby")
+        claims = [d for _, cid, d in sc.frames if pgn_of(cid) == g.PGN_ADDRESS_CLAIM and source_of(cid) == g.SA_RADAR]
+        self.assertEqual(len(claims), 1)
+        name = int.from_bytes(claims[0], "little")
+        self.assertEqual((name >> 40) & 0xFF, g.FUNCTION_RADAR)
+        self.assertEqual((name >> 49) & 0x7F, g.DEVICE_CLASS_NAVIGATION)
+        beats = [t - g.T0 for t, cid, _ in sc.frames if pgn_of(cid) == g.PGN_HEARTBEAT and source_of(cid) == g.SA_RADAR]
+        self.assertEqual(len(beats), 6)  # one every 10 s for the whole file
+        self.assertTrue(all(9.9 < b - a < 10.1 for a, b in zip(beats, beats[1:])))
+        self.assertEqual(
+            sum(1 for _, cid, _ in sc.frames if source_of(cid) == g.SA_RADAR), 1 + len(beats)
+        )  # no target data
+        self.assertEqual(sc.supports, ["SD-10"])
+
+    def test_device_name_default_class_unchanged(self):
+        # U4: the new device class argument must not change the NAME of any older device.
+        self.assertEqual(g.device_name(1001, 273, 130), g.device_name(1001, 273, 130, 0))
+        self.assertEqual(int.from_bytes(g.device_name(1001, 273, 130), "little") >> 48, 0)
+
     def test_new_fixtures_leave_existing_ones_unchanged(self):
         # G4: new scenarios come last, so each older scenario keeps its seed and its frames.
         names = [s.name for s in g.build(1)]
-        self.assertEqual(names[:9], ["baseline", "stale-source", "silent-integration", "flood", "out-of-range",
-                                     "clock-jump", "duplicate-source", "western-longitude", "gps-single-bad-fix"])
+        self.assertEqual(
+            names[:9],
+            [
+                "baseline",
+                "stale-source",
+                "silent-integration",
+                "flood",
+                "out-of-range",
+                "clock-jump",
+                "duplicate-source",
+                "western-longitude",
+                "gps-single-bad-fix",
+            ],
+        )
+        self.assertEqual(names[-3:], ["gnss-jump", "ais-flood", "radar-standby"])
 
     def test_all_frames_are_valid_can(self):
         for sc in g.build(1):
@@ -210,7 +297,9 @@ class OutputTests(unittest.TestCase):
         g.parse_line(lines[0])
 
     def test_requirement_ids_exist(self):
-        files = list((ROOT / "docs/requirements").glob("*.md")) + [ROOT / "docs/specs/core.md"]  # AC-CS IDs live in the spec
+        files = list((ROOT / "docs/requirements").glob("*.md")) + [
+            ROOT / "docs/specs/core.md"
+        ]  # AC-CS IDs live in the spec
         text = "\n".join(p.read_text() for p in files)
         for sc in g.build(1):
             for rid in sc.requirements:
@@ -218,8 +307,15 @@ class OutputTests(unittest.TestCase):
 
     def test_defect_listed_only_for_its_own_fixture(self):
         listed = {s.name: s.supports for s in g.build(1) if s.supports}
-        self.assertEqual(listed, {"silent-integration": ["SD-09"], "western-longitude": ["SD-04"],
-                                  "gps-single-bad-fix": ["SD-05"]})
+        self.assertEqual(
+            listed,
+            {
+                "silent-integration": ["SD-09"],
+                "western-longitude": ["SD-04"],
+                "gps-single-bad-fix": ["SD-05"],
+                "radar-standby": ["SD-10"],
+            },
+        )
 
     def test_position_is_far_from_land(self):
         for _, cid, d in scenario("baseline").frames:

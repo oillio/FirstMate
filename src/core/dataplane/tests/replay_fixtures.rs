@@ -187,11 +187,8 @@ fn map_json(out: &mut String, name: &str, map: &BTreeMap<String, impl ToString>,
 /// holds the CURRENT behaviour. It is not the correct result.
 fn known_defects(name: &str) -> &'static [&'static str] {
     match name {
-        "duplicate-source" => &[
-            "issue #99 (CORE-DP-03): two devices at one contested address become one source. Both send depth (12 m and 3 m). The data plane gives all values to one NAME and marks the newest usable. The stored counts are NOT the correct result.",
-        ],
         "clock-jump" => &[
-            "CORE-DP-18: the data plane counts a backward step of the system time. It does not log a forward step. A forward step adds to the age of every value and can make a value stale. The summary shows no forward step.",
+            "CORE-DP-18: the data plane counts a backward step of the system time. It does not log a forward step. A forward step adds to the age of every value and can make a value stale. The summary shows the forward step only as one stale transition of the position.",
         ],
         _ => &[],
     }
@@ -201,28 +198,34 @@ fn known_defects(name: &str) -> &'static [&'static str] {
 fn not_covered(name: &str) -> &'static [&'static str] {
     match name {
         "bus-silence" => &[
-            "Bus silence (AC-CORE-1) is not in this slice. The test checks the age only when a frame arrives. A 15 s gap shows no stale transition, and the newest depth is usable at the end.",
+            "Bus silence (AC-CORE-1) is not in this slice. The test checks the age only when a frame arrives. After the 15 s gap, a depth frame arrives first: depth shows no stale transition, and position shows one. The newest values are usable at the end.",
         ],
         "gnss-failover" => &[
-            "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. Position and system time are not decoded.",
-        ],
-        "stale-each-input" => &[
-            "Position (same device) is not decoded in this slice. The summary does not show that position goes on after SOG stops.",
+            "Source priority and failover (CORE-DP-04 to DP-07) are not in this slice. System time is not decoded.",
         ],
         "implausible-each-input" => &[
             "The warning on an implausible value (AC-CORE-1) is alarm-path work. It is not in this slice. The summary shows only the flags.",
+        ],
+        "gnss-jump" => &[
+            "CORE-DP-09 jump check: the data plane checks only the range of each value. The 2 km position jump and the 30 m/s SOG are in range, so they are usable with no flag. The jump limits are not set [VERIFY].",
+        ],
+        "ais-flood" => &[
+            "CORE-DP-14 flood protection is not in this slice. AIS (PGN 129039) is not decoded: the 300 reports count as unmapped. The summary shows that depth and position go on.",
+        ],
+        "radar-standby" => &[
+            "The loss-of-input alarm (CORE-AB-10, SD-10) is not in this slice. The heartbeats of the radar count as unmapped. The summary shows no sign that the radar sends no target data.",
         ],
         "flood" => &[
             "CORE-DP-14 flood protection: all values are accepted. The data plane has no flood protection in this slice.",
         ],
         "gps-single-bad-fix" => &[
-            "Position (PGN 129025) is not decoded in this slice. The bad fix is not seen. Only depth is in the summary.",
+            "The bad fix (about 7 km away) is in range, so it is usable with no flag. No jump check is in this slice (CORE-DP-09). The summary holds counts, so it does not show the bad fix.",
         ],
         "western-longitude" => &[
-            "Position (PGN 129025) is not decoded in this slice. The sign of latitude and longitude (CORE-PRN-08) is not tested. The frames count as unmapped.",
+            "The summary holds counts, not values. It does not show the sign of latitude and longitude (CORE-PRN-08). The test western_longitude_fixture_decodes_with_the_right_signs in pipeline.rs checks the sign.",
         ],
         "out-of-range" => &[
-            "The latitude fault (position is not decoded in this slice) is not seen. Only the depth faults are in the summary.",
+            "The warning on an invalid value (CORE-DP-09) is alarm-path work. It is not in this slice. The summary shows only the flag and the rejects.",
         ],
         _ => &[],
     }
@@ -406,7 +409,13 @@ fn silent_integration_gives_no_depth_value() {
         "the summary must show no depth value"
     );
     assert!(s.stale_transitions.is_empty());
-    assert_eq!(s.replay_values, 0);
+    // The only values are the position of the other device.
+    let kinds: Vec<_> = s
+        .values
+        .keys()
+        .filter_map(|k| k.split(' ').next())
+        .collect();
+    assert_eq!(kinds, ["latitude_deg", "longitude_deg"]);
 }
 
 #[test]
@@ -415,8 +424,15 @@ fn out_of_range_values_are_flagged_and_not_usable() {
     let s = summary_of("out-of-range");
     assert!(s.flagged_out_of_range >= 1, "a value must be flagged");
     assert_eq!(s.flagged_but_usable, 0);
-    // The sentinel value "out of range" (canboat) is a reject, not a value.
-    assert_eq!(s.rejections.get("NoValue"), Some(&1), "{:?}", s.rejections);
+    // Two values are rejects, not values: the depth sentinel "out of range" (canboat)
+    // and the latitude over 90 degrees. The longitude of that frame is rejected too.
+    assert_eq!(
+        s.rejections,
+        BTreeMap::from([
+            ("OutOfRange".to_string(), 2),
+            ("PairedValueInvalid".to_string(), 1)
+        ])
+    );
     // Only the flagged depth is implausible. The rest are plausible.
     assert_eq!(s.flagged_out_of_range, 1);
 }
@@ -447,46 +463,46 @@ fn clock_jump_backward_step_never_makes_a_stale_value_fresh() {
         max_gap_ns >= 3_000_000_000_000,
         "forward step not seen: {max_gap_ns}"
     );
-    // Current behaviour: depth frames follow each step at once, so no stale
-    // transition shows in the summary. This is a property of the frame order.
-    assert!(s.stale_transitions.is_empty(), "{:?}", s.stale_transitions);
+    // A depth frame is the first frame after the forward step, so depth shows no stale
+    // transition. The position is older than that frame by the step, so latitude and
+    // longitude go stale once. This is a property of the frame order.
+    let stale: Vec<_> = s
+        .stale_transitions
+        .iter()
+        .map(|(k, n)| (k.split(' ').next().unwrap(), *n))
+        .collect();
+    assert_eq!(stale, [("latitude_deg", 1), ("longitude_deg", 1)]);
 }
 
 #[test]
-fn duplicate_source_known_defect_is_recorded() {
-    // KNOWN DEFECT (issue #99, CORE-DP-03). This test writes down what the
-    // data plane does now. It is NOT the correct result. The fixture has two
-    // devices at address 0x23 after t+20 s. They send depth 12 m and 3 m.
-    // The data plane gives the values of both devices to the NAME that won
-    // the address, and the newest value is usable. When #99 is fixed, this
-    // test and the stored summary change in a reviewed pull request.
+fn duplicate_source_values_are_ambiguous_and_not_usable() {
+    // CORE-DP-03, CORE-DP-15, issue #99. The fixture has two devices at address 0x23
+    // after t+20 s. They send depth 12 m and 3 m. The first device is alive when the
+    // second one claims, so no evidence says which device sent a value. Each depth after
+    // the claim is a reject. The second NAME never gets a value.
     let s = summary_of("duplicate-source");
-    assert!(
-        known_defects("duplicate-source")
-            .iter()
-            .any(|d| d.contains("#99")),
-        "the stored summary must name the known defect"
-    );
-    let depth_sources: Vec<_> = s
+    let depth: Vec<_> = s
         .values
         .iter()
         .filter(|(k, _)| k.starts_with("depth_below_transducer_m"))
         .collect();
-    assert_eq!(depth_sources.len(), 2, "{depth_sources:?}");
-    assert!(
-        s.rejections.contains_key("ClaimContested"),
-        "{:?}",
-        s.rejections
+    assert_eq!(depth.len(), 1, "{depth:?}");
+    assert!(depth[0].0.contains("0x00008200222003E9@35"), "{depth:?}");
+    assert_eq!(*depth[0].1, 19, "only the depths before the second claim");
+    assert_eq!(
+        s.rejections,
+        BTreeMap::from([
+            ("AmbiguousSource".to_string(), 80),
+            ("ClaimContested".to_string(), 1),
+            ("ContestedSource".to_string(), 1)
+        ])
     );
-    // Current behaviour: the second NAME has about 80 values. It holds the
-    // values of two devices, and the newest one is usable.
-    assert!(
-        s.final_state
-            .iter()
-            .any(|(k, v)| k.contains("0x000082007CE007D2") && v == "usable"),
-        "{:?}",
-        s.final_state
-    );
+    // The last good depth goes stale. No depth is usable at the end.
+    for (k, v) in &s.final_state {
+        if k.starts_with("depth_below_transducer_m") {
+            assert!(v.starts_with("not usable (stale=true"), "{k}: {v}");
+        }
+    }
 }
 
 #[test]
@@ -511,8 +527,10 @@ fn every_not_covered_fixture_says_so() {
         "out-of-range",
         "bus-silence",
         "gnss-failover",
-        "stale-each-input",
         "implausible-each-input",
+        "gnss-jump",
+        "ais-flood",
+        "radar-standby",
     ] {
         assert!(!not_covered(name).is_empty(), "{name}");
     }

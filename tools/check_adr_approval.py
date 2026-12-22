@@ -9,6 +9,7 @@ This check fails a pull request when all of these are true:
      - an ADR that was Accepted before the change (an edit, a move, or a delete,
        for example a compaction);
      - the files of this check: this script and its workflow;
+     - the files of the transmit guard (ADR-0002): its script, allowlist, and workflow;
      - runtime code: any file in src/ (hard rule 9, until a later ADR changes it).
   2. The skipper has no valid LGTM on the pull request.
 
@@ -40,6 +41,12 @@ import urllib.request
 
 ADR_PATH = re.compile(r"^docs/decisions/(?:archive/)?(\d{4})-[a-z0-9-]+\.md$")
 SELF_PATHS = ("tools/check_adr_approval.py", ".github/workflows/adr-approval.yml")
+# The transmit guard (ADR-0002) and its allowlist. A change to them can open a bus transmit path.
+GUARD_PATHS = (
+    "tools/check_transmit_guard.py",
+    "tools/transmit-allowlist.json",
+    ".github/workflows/transmit-guard.yml",
+)
 STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
 RUNTIME = "src/"
 
@@ -60,6 +67,9 @@ def reasons(changes: list[tuple[str, str | None, str | None]]) -> list[str]:
     for path, before, after in changes:
         if path in SELF_PATHS:
             out.append(f"{path}: changes the adr-approval check")
+            continue
+        if path in GUARD_PATHS:
+            out.append(f"{path}: changes the transmit guard (ADR-0002)")
             continue
         if path.startswith(RUNTIME):
             out.append(f"{path}: runtime code (AGENTS.md hard rule 9)")

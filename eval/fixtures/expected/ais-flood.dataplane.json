@@ -1,0 +1,37 @@
+{
+  "fixture": "ais-flood",
+  "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
+  "known_defects": [],
+  "not_covered": [
+    "CORE-DP-14 flood protection is not in this slice. AIS (PGN 129039) is not decoded: the 300 reports count as unmapped. The summary shows that depth and position go on."
+  ],
+  "frames_parsed": 1403,
+  "parse_errors": 0,
+  "backward_clock_steps": 0,
+  "claims": 3,
+  "values_replay_flag": 180,
+  "values_without_replay_flag": 0,
+  "values_flagged_out_of_range": 0,
+  "pipeline_stats": {
+    "decode_errors": 0,
+    "frames": 1403,
+    "out_of_range": 0,
+    "reassembly_errors": 0,
+    "rejected": 0,
+    "short_frames": 0,
+    "unknown_pgn": 0,
+    "unmapped": 320
+  },
+  "values_by_pgn_and_source": {
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 60,
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 60
+  },
+  "rejections_by_reason": {},
+  "stale_transitions": {},
+  "state_of_newest_value_at_end": {
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable"
+  }
+}

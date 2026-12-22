@@ -3,33 +3,38 @@
   "note": "Synthetic fixture. Placeholder limits [VERIFY]. Write again with FIRSTMATE_BLESS=1.",
   "known_defects": [],
   "not_covered": [
-    "The latitude fault (position is not decoded in this slice) is not seen. Only the depth faults are in the summary."
+    "The warning on an invalid value (CORE-DP-09) is alarm-path work. It is not in this slice. The summary shows only the flag and the rejects."
   ],
   "frames_parsed": 206,
   "parse_errors": 0,
   "backward_clock_steps": 0,
   "claims": 3,
-  "values_replay_flag": 61,
+  "values_replay_flag": 181,
   "values_without_replay_flag": 0,
   "values_flagged_out_of_range": 1,
   "pipeline_stats": {
     "decode_errors": 0,
     "frames": 206,
-    "out_of_range": 1,
+    "out_of_range": 3,
     "reassembly_errors": 0,
-    "rejected": 1,
+    "rejected": 3,
     "short_frames": 0,
     "unknown_pgn": 0,
-    "unmapped": 81
+    "unmapped": 20
   },
   "values_by_pgn_and_source": {
-    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 61
+    "depth_below_transducer_m pgn=128267 0x00008200222003E9@35": 61,
+    "latitude_deg pgn=129025 0x00009100222003EA@16": 60,
+    "longitude_deg pgn=129025 0x00009100222003EA@16": 60
   },
   "rejections_by_reason": {
-    "NoValue": 1
+    "OutOfRange": 2,
+    "PairedValueInvalid": 1
   },
   "stale_transitions": {},
   "state_of_newest_value_at_end": {
-    "depth_below_transducer_m 0x00008200222003E9@35": "usable"
+    "depth_below_transducer_m 0x00008200222003E9@35": "usable",
+    "latitude_deg 0x00009100222003EA@16": "usable",
+    "longitude_deg 0x00009100222003EA@16": "usable"
   }
 }

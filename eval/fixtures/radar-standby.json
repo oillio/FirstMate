@@ -1,0 +1,18 @@
+{
+  "name": "radar-standby",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 210,
+  "fault": "A device claims an address with the radar device function (class 60, function 200) and sends a heartbeat every 10 s. It sends no target data for the whole file.",
+  "expected_detection": "A radar that looks alive but sends no target data raises its own loss-of-input alarm. It does not count as a radar with no targets (CORE-AB-10, SD-10). A heartbeat must not count as a valid radar input. [VERIFY] Q-10: the radar state may not be on the bus. This file has no standby state: the public canboat description has no radar status PGN. [VERIFY] The heartbeat interval: canboat lists 60 s as the default, and this file uses 10 s.",
+  "requirements": [
+    "CORE-AB-10"
+  ],
+  "supports_seeded_defects": [
+    "SD-10"
+  ],
+  "description": "Baseline plus one address claim and six heartbeats (PGN 126993) from device 0x60. These are the only frames from that device. The heartbeat is the case a silent radar does not cover, so this is not the same as silent-integration."
+}

@@ -47,6 +47,10 @@ class ReasonTests(unittest.TestCase):
         self.assertEqual(len(c.reasons([("tools/check_adr_approval.py", "a", "b")])), 1)
         self.assertEqual(len(c.reasons([(".github/workflows/adr-approval.yml", None, "b")])), 1)
 
+    def test_transmit_guard_files_are_protected(self):
+        for path in c.GUARD_PATHS:
+            self.assertEqual(len(c.reasons([(path, "a", "b")])), 1, path)
+
     def test_other_files_need_nothing(self):
         self.assertEqual(c.reasons([("docs/roadmap.md", "a", "b"), ("docs/decisions/README.md", "a", "b")]), [])
 
@@ -86,26 +90,34 @@ class LgtmTests(unittest.TestCase):
         self.assertFalse(c.has_lgtm([review(SKIPPER, "APPROVED", commit="old")], SKIPPER, HEAD))
 
     def test_later_request_for_changes_wins(self):
-        reviews = [review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
-                   review(SKIPPER, "CHANGES_REQUESTED", at="2026-12-13T11:00:00Z")]
+        reviews = [
+            review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
+            review(SKIPPER, "CHANGES_REQUESTED", at="2026-12-13T11:00:00Z"),
+        ]
         self.assertFalse(c.has_lgtm(reviews, SKIPPER, HEAD))
 
     def test_later_approval_wins(self):
-        reviews = [review(SKIPPER, "CHANGES_REQUESTED", at="2026-12-13T10:00:00Z"),
-                   review(SKIPPER, "APPROVED", at="2026-12-13T11:00:00Z")]
+        reviews = [
+            review(SKIPPER, "CHANGES_REQUESTED", at="2026-12-13T10:00:00Z"),
+            review(SKIPPER, "APPROVED", at="2026-12-13T11:00:00Z"),
+        ]
         self.assertTrue(c.has_lgtm(reviews, SKIPPER, HEAD))
 
     def test_dismissed_approval_fails(self):
         self.assertFalse(c.has_lgtm([review(SKIPPER, "DISMISSED")], SKIPPER, HEAD))
 
     def test_later_comment_without_lgtm_replaces_the_lgtm(self):
-        reviews = [review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
-                   review(SKIPPER, "COMMENTED", "One question", at="2026-12-13T11:00:00Z")]
+        reviews = [
+            review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
+            review(SKIPPER, "COMMENTED", "One question", at="2026-12-13T11:00:00Z"),
+        ]
         self.assertFalse(c.has_lgtm(reviews, SKIPPER, HEAD))
 
     def test_pending_review_is_ignored(self):
-        reviews = [review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
-                   review(SKIPPER, "PENDING", at="2026-12-13T11:00:00Z")]
+        reviews = [
+            review(SKIPPER, "APPROVED", at="2026-12-13T10:00:00Z"),
+            review(SKIPPER, "PENDING", at="2026-12-13T11:00:00Z"),
+        ]
         self.assertTrue(c.has_lgtm(reviews, SKIPPER, HEAD))
 
     def test_review_of_deleted_account_is_ignored(self):
@@ -124,7 +136,11 @@ class GitDiffTests(unittest.TestCase):
         self.old = os.getcwd()
         self.root = tempfile.mkdtemp()
         os.chdir(self.root)
-        for args in (["init", "-q", "-b", "main"], ["config", "user.email", "t@example.com"], ["config", "user.name", "t"]):
+        for args in (
+            ["init", "-q", "-b", "main"],
+            ["config", "user.email", "t@example.com"],
+            ["config", "user.name", "t"],
+        ):
             subprocess.run(["git", *args], check=True)
 
     def tearDown(self):
@@ -153,7 +169,7 @@ class GitDiffTests(unittest.TestCase):
         self.assertTrue(any("removes or moves" in r for r in c.reasons(c.changed_files(base, head))))
 
     def test_change_on_main_after_the_branch_is_not_counted(self):
-        base = self.commit(ADR, PROPOSED)
+        self.commit(ADR, PROPOSED)
         subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
         head = self.commit("docs/roadmap.md", "x")
         subprocess.run(["git", "checkout", "-q", "main"], check=True)
@@ -173,6 +189,7 @@ class FakeResponse:
 
     def read(self, *args):
         import json
+
         return json.dumps(self.data).encode()
 
 
@@ -181,8 +198,16 @@ class MainTests(unittest.TestCase):
 
     def setUp(self):
         self.saved = (c.changed_files, c.urllib.request.urlopen, dict(os.environ))
-        os.environ.update({"BASE_SHA": "b", "HEAD_SHA": HEAD, "PR_NUMBER": "7", "REPO": "o/r",
-                           "SKIPPER_ID": str(SKIPPER), "GITHUB_TOKEN": "t"})
+        os.environ.update(
+            {
+                "BASE_SHA": "b",
+                "HEAD_SHA": HEAD,
+                "PR_NUMBER": "7",
+                "REPO": "o/r",
+                "SKIPPER_ID": str(SKIPPER),
+                "GITHUB_TOKEN": "t",
+            }
+        )
         self.urls = []
 
     def tearDown(self):
@@ -194,6 +219,7 @@ class MainTests(unittest.TestCase):
         def urlopen(request, timeout=None):
             self.urls.append(request.full_url)
             return FakeResponse(pages[len(self.urls) - 1])
+
         c.urllib.request.urlopen = urlopen
 
     def test_no_protected_change_passes_without_api_call(self):

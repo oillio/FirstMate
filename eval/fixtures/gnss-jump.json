@@ -1,0 +1,17 @@
+{
+  "name": "gnss-jump",
+  "synthetic": true,
+  "seed": 1,
+  "generator": "tools/gen_fixtures.py",
+  "interface": "can0",
+  "start_time": 1800000000.0,
+  "frame_count": 263,
+  "fault": "One GNSS source. At t+30 s, position jumps 2 km and SOG jumps to 30 m/s for 3 s, then both return to the track. The vessel moves at 3 m/s before and after.",
+  "expected_detection": "The jumped position and SOG are flagged implausible and raise a warning. They are not shown as valid (CORE-DP-09, AC-CORE-1). [VERIFY] The jump limits come from the vessel profile and are not set. The jump sizes here are far past any likely limit.",
+  "requirements": [
+    "CORE-DP-09",
+    "AC-CORE-1"
+  ],
+  "supports_seeded_defects": [],
+  "description": "Baseline without its GNSS frames, plus position and SOG at 1 Hz from device 0x10, due north at 3 m/s. For the three fixes from t+30 s to t+33 s the latitude is 2 km north of the track and SOG is 30 m/s. Depth and AIS go on."
+}

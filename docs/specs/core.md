@@ -219,6 +219,7 @@ Candidate rule for a maximum age (OQ-CORE-4): three times the nominal transmit i
 |---|---|---|---|
 | CAN interface stops, or the bus goes "bus off" | No new values | Bus silence timer; CAN error counters | Sensor-loss alarm for each armed rule (CORE-AB-10). Log. |
 | A bus device restarts and claims a new address | Values move to a new address | Address claim tracking in P2 | Map by NAME, not address (CORE-DP-03). No gap in identity. |
+| A second device claims an address whose holder still sends | Two devices send at one address; values jump | A fresh value from the holder at the time of the claim, and no new claim of the holder (assumption E1, issue 99) | Mark the address ambiguous. Reject each value, with its own counter. Only evidence ends it: "cannot claim" or a move by one device, or a new claim of the holder (CORE-DP-03). A silent holder loses the address after the contest window. |
 | Values arrive before the address claim | Source unknown | P2 has no NAME for the address | Reject the values (CORE-DP-15). |
 | A source floods the bus | P1 or P2 overload; other values are late | Frame rate for each source above a threshold [VERIFY] | OQ-CORE-3. Never drop a source that an armed rule uses without an alarm. |
 | GNSS source stops or jumps | Wrong position | Age and plausibility in P3 | Switch the coupled group (CORE-DP-05). Audible warning (CORE-DP-07). |
