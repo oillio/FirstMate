@@ -254,7 +254,9 @@ impl Pipeline {
     }
 
     fn handle_claim(&mut self, d: &DecodedPgn, mono: MonoNanos) -> Vec<Event> {
-        let Some(name) = d.iso_name().map(IsoName) else {
+        // Canonical NAME form: the raw 8 data bytes. Not `DecodedPgn::iso_name()`.
+        // That function builds the NAME from fields and drops the reserved bit.
+        let Some(name) = IsoName::from_claim_data(&d.data) else {
             return vec![self.reject(d, RejectReason::NoValue)];
         };
         // Addresses 254 (null) and 255 (global) cannot hold a device. A claim

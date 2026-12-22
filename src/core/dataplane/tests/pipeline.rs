@@ -500,6 +500,60 @@ fn unknown_pgn_and_short_frames_have_their_own_counters_m4() {
     assert_eq!(s.frames, 2);
 }
 
+/// A raw address claim frame (PGN 60928) from `src` with the given 8 data bytes.
+fn raw_claim_line(ts_us: u64, src: u8, data: [u8; 8]) -> String {
+    let hex: String = data.iter().map(|b| format!("{b:02X}")).collect();
+    format!(
+        "({}.{:06}) can0 18EEFF{src:02X}#{hex}",
+        ts_us / 1_000_000,
+        ts_us % 1_000_000
+    )
+}
+
+#[test]
+fn raw_name_with_reserved_bit_matches_block_list_dp03() {
+    // Claim data 01..08: byte 6 is 0x07, so the reserved bit (byte 6, bit 0)
+    // is set. The canonical NAME keeps it. Issue 89 item 2.
+    let log = [
+        raw_claim_line(T0, 9, [1, 2, 3, 4, 5, 6, 7, 8]),
+        depth_line(T0 + 10, 9, 4.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    let name = ev
+        .iter()
+        .find_map(|(_, e)| match e {
+            Event::Claim(s) => Some(s.name),
+            _ => None,
+        })
+        .expect("claim event");
+    assert_eq!(name, IsoName(0x0807_0605_0403_0201));
+
+    // A person enters the raw NAME as hex text. It must match.
+    let entered = IsoName::parse_hex("0807060504030201").unwrap();
+    assert_eq!(entered, name);
+
+    // Block by the entered NAME. The device is then rejected.
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    p.block(entered);
+    let mut clock = ReplayClock::new();
+    let text = format!("{log}\n");
+    let mut events = Vec::new();
+    for item in CandumpReader::new(text.as_bytes()) {
+        let f = item.unwrap();
+        let mono = clock.observe(f.timestamp_us);
+        events.extend(p.ingest(&f, mono));
+    }
+    assert!(
+        events.iter().any(|e| matches!(
+            e,
+            Event::Rejected(r) if matches!(r.reason, RejectReason::BlockedSource(n) if n == entered)
+        )),
+        "{events:?}"
+    );
+    assert!(!events.iter().any(|e| matches!(e, Event::Value(_))));
+}
+
 /// Log for issue 99: holder (unique 1) is alive at address 7, then device 999 claims it
 /// at T0 + 1 s. The holder does not claim again. Both send depth after the window.
 fn ambiguous_log(extra: &[String]) -> Vec<String> {
