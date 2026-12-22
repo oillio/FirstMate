@@ -42,6 +42,9 @@ pub enum RejectReason {
     ClaimContested,
     /// The address is contested. The value is rejected until the contest ends.
     ContestedSource,
+    /// The holder was alive when a second device claimed the address, and no
+    /// evidence says which device owns it. The value is rejected (issue 99).
+    AmbiguousSource,
 }
 
 /// A rejected value. A reject is a finding. Count it. Show it.
@@ -85,6 +88,8 @@ pub struct Stats {
     pub rejected: u64,
     /// Values flagged out of range.
     pub out_of_range: u64,
+    /// Values rejected because their address is ambiguous. Also in `rejected`.
+    pub ambiguous_rejected: u64,
 }
 
 /// The decode pipeline.
@@ -207,6 +212,11 @@ impl Pipeline {
             self.stats.unmapped += 1;
             return Vec::new();
         };
+        // The holder is alive: it sent a message. It is fresh for the maximum age of this quantity.
+        // Do this before the identity check, so a blocked device counts as alive too.
+        // Otherwise a blocked device could return under the NAME of a claimant.
+        self.claims
+            .note_value(d.src, mono, self.limits.get(quantity).max_age_ns);
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
         let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
@@ -215,6 +225,10 @@ impl Pipeline {
                     IdentityError::Unclaimed => RejectReason::UnclaimedSource,
                     IdentityError::Blocked(n) => RejectReason::BlockedSource(n),
                     IdentityError::Contested => RejectReason::ContestedSource,
+                    IdentityError::Ambiguous => {
+                        self.stats.ambiguous_rejected += 1;
+                        RejectReason::AmbiguousSource
+                    }
                 };
                 return vec![self.reject(d, reason)];
             }

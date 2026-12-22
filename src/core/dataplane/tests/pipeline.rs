@@ -499,3 +499,100 @@ fn unknown_pgn_and_short_frames_have_their_own_counters_m4() {
     assert_eq!(s.short_frames, 1);
     assert_eq!(s.frames, 2);
 }
+
+/// Log for issue 99: holder (unique 1) is alive at address 7, then device 999 claims it
+/// at T0 + 1 s. The holder does not claim again. Both send depth after the window.
+fn ambiguous_log(extra: &[String]) -> Vec<String> {
+    let mut log = vec![
+        address_claim_line(T0, 7, 1),
+        depth_line(T0 + 500_000, 7, 12.0),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 1_100_000, 7, 3.0), // inside the window: contested
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window: ambiguous
+        depth_line(T0 + 3_500_000, 7, 3.0),
+    ];
+    log.extend_from_slice(extra);
+    log
+}
+
+#[test]
+fn live_holder_and_a_second_claim_make_values_ambiguous_issue99() {
+    let (p, ev) = run(Origin::Replay, &ambiguous_log(&[]).join("\n"));
+    // Only the value before the claim is usable.
+    assert_eq!(values(&ev).len(), 1);
+    let amb = ev
+        .iter()
+        .filter(
+            |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::AmbiguousSource),
+        )
+        .count();
+    assert_eq!(amb, 2);
+    assert_eq!(p.stats().ambiguous_rejected, 2);
+}
+
+#[test]
+fn ambiguous_address_ends_when_the_claimant_cannot_claim_issue99() {
+    let extra = [
+        address_claim_line(T0 + 4_000_000, 254, 999),
+        depth_line(T0 + 4_100_000, 7, 12.0),
+    ];
+    let (_, ev) = run(Origin::Replay, &ambiguous_log(&extra).join("\n"));
+    // The holder keeps the address: the first and the last value are usable.
+    assert_eq!(values(&ev).len(), 2);
+}
+
+#[test]
+fn ambiguous_address_ends_when_the_holder_cannot_claim_issue99() {
+    let extra = [
+        address_claim_line(T0 + 4_000_000, 254, 1),
+        depth_line(T0 + 4_100_000, 7, 3.0),
+    ];
+    let (_, ev) = run(Origin::Replay, &ambiguous_log(&extra).join("\n"));
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 2);
+    assert_ne!(names[0], names[1]); // the claimant takes the address
+}
+
+#[test]
+fn blocked_holder_cannot_return_under_the_name_of_a_claimant_issue99() {
+    let log = [
+        address_claim_line(T0, 7, 1),
+        depth_line(T0 + 500_000, 7, 12.0), // the holder is alive (and blocked below)
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window
+    ];
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    let mut clock = ReplayClock::new();
+    let mut ev = Vec::new();
+    for (i, l) in log.iter().enumerate() {
+        if i == 1 {
+            // Block the holder after its claim. Its NAME is the one in the claim event.
+            let name = ev
+                .iter()
+                .find_map(|e| {
+                    if let Event::Claim(s) = e {
+                        Some(s.name)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap();
+            p.block(name);
+        }
+        for f in CandumpReader::new(format!("{l}\n").as_bytes()) {
+            let f = f.unwrap();
+            let now = clock.observe(f.timestamp_us);
+            ev.extend(p.ingest(&f, now));
+        }
+    }
+    assert!(
+        values(
+            &ev.iter()
+                .cloned()
+                .map(|e| (MonoNanos(0), e))
+                .collect::<Vec<_>>()
+        )
+        .is_empty()
+    );
+    assert_eq!(p.stats().ambiguous_rejected, 1);
+}
