@@ -8,7 +8,7 @@ Goal: start the raw bus recording on the first day, and answer the questions in 
 
 1. Photograph the NMEA 2000 backbone: terminators, power insertion point, free T-pieces.
 2. Find the house DC voltage and a free fused circuit at the navigation station (Q-13).
-3. Write down every device on the bus that the Axiom lists (Q-02, Q-05, Q-06).
+3. Write down every device on the bus that the Axiom lists (Q-02, Q-05, Q-06), in the vessel profile.
 
 CAUTION: Connect the recorder only to a free T-piece or drop. Do not remove a terminator. Do not power the recorder from the bus unless you know the bus power budget.
 
@@ -30,9 +30,11 @@ Record one labelled capture of at least 30 minutes in each state:
 
 Write the state, the date, and the devices on in the side file of each capture.
 
+After the captures, follow `docs/aboard/week1-capture-analysis.md` to turn them into answers.
+
 ## Week 1: equipment facts
 
-Answer Q-01 to Q-07 and Q-09 to Q-11. Put each answer in `docs/aboard/equipment.md` with a photo where possible.
+Answer Q-01 to Q-07 and Q-09 to Q-11. Put each answer in the private vessel profile repository (`firstmate-vessel-<boat>`), with a photo where possible. Not in this repository (hard rule 8, ADR-0011).
 
 ## Back up
 

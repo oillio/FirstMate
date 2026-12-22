@@ -148,13 +148,15 @@ Board columns follow the state labels: `ready` is "Ready", `claimed` is "In prog
 
 | Command | What it does |
 |---|---|
-| `make check` | Runs all checks (docs, requirement IDs, ADRs, command guard, unit tests). A Claude Code Stop hook also runs it. |
+| `make check` | Runs all checks (docs, requirement IDs, ADRs, command guard, unit tests, transmit guard). A Claude Code Stop hook also runs it. |
 | `make docs` | Runs the docs checks only |
 | `make test` | Runs the unit tests for the repository tools |
+| `make guard` | Runs the advisory transmit guard (ADR-0002): fails on bus transmit code outside `tools/transmit-allowlist.json` |
+| `make lint` | Runs ruff format check and ruff check for Python. Needs `ruff`. |
 | `make adr-index` | Rebuilds the ADR index and the "Current rules" section in `docs/decisions/README.md` |
 | `make hooks` | Installs the git hooks. Run once per clone. Needs `jq`. |
 
-Language-specific commands come with the first code in each language (ADR-0005).
+The CI workflow `toolchains` checks format, lint, and tests for Rust, TypeScript, and Python by itself when code of that language exists. Rust: `cargo fmt`, `cargo clippy -D warnings`, `cargo test`. TypeScript: the npm scripts `format:check`, `lint`, `typecheck`, `test`. Python: ruff. The workflow `transmit-guard` is advisory: it is not a required check, so read its result before you merge.
 
 ## 8. Repository map
 

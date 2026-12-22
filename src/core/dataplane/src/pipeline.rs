@@ -58,6 +58,9 @@ pub enum RejectReason {
     ClaimContested,
     /// The address is contested. The value is rejected until the contest ends.
     ContestedSource,
+    /// The holder was alive when a second device claimed the address, and no
+    /// evidence says which device owns it. The value is rejected (issue 99).
+    AmbiguousSource,
 }
 
 /// A rejected value. A reject is a finding. Count it. Show it.
@@ -101,6 +104,8 @@ pub struct Stats {
     pub rejected: u64,
     /// Values out of range: flagged by the data plane, or sent as "out of range" by the sensor.
     pub out_of_range: u64,
+    /// Values rejected because their address is ambiguous. Also in `rejected`.
+    pub ambiguous_rejected: u64,
 }
 
 /// The decode pipeline.
@@ -250,7 +255,7 @@ impl Pipeline {
                         vec![Extract::Number(Quantity::HeadingMagnetic, heading)]
                     }
                     // "Error" or "not available" reference: the sender gives no usable heading.
-                    _ => vec![Extract::NoValue],
+                    _ => vec![Extract::NoValue(HEADING_KINDS)],
                 }
             }
             _ => Vec::new(),
@@ -260,6 +265,20 @@ impl Pipeline {
             return Vec::new();
         }
         let pair = d.pgn == PGN_POSITION_RAPID;
+        // The holder is alive: it sent a message. Call this once for the frame, with the
+        // largest maximum age of its kinds, so one kind with a short maximum age does not
+        // decide alone. Do this before the identity check, so a blocked device counts as
+        // alive too. Otherwise a blocked device could return under the NAME of a claimant.
+        let max_age_ns = extracted
+            .iter()
+            .flat_map(|item| match item {
+                Extract::Number(q, _) => std::slice::from_ref(q),
+                Extract::NoValue(kinds) => kinds,
+            })
+            .map(|q| self.limits.get(*q).max_age_ns)
+            .max()
+            .unwrap_or(0);
+        self.claims.note_value(d.src, mono, max_age_ns);
         // CORE-DP-15 and CORE-DP-03: check identity before anything else.
         let source = match self.claims.identify(d.src, mono) {
             Ok(s) => s,
@@ -268,6 +287,10 @@ impl Pipeline {
                     IdentityError::Unclaimed => RejectReason::UnclaimedSource,
                     IdentityError::Blocked(n) => RejectReason::BlockedSource(n),
                     IdentityError::Contested => RejectReason::ContestedSource,
+                    IdentityError::Ambiguous => {
+                        self.stats.ambiguous_rejected += 1;
+                        RejectReason::AmbiguousSource
+                    }
                 };
                 return vec![self.reject(d, reason)];
             }
@@ -276,7 +299,7 @@ impl Pipeline {
         let mut decided: Vec<(Quantity, Decided)> = Vec::new();
         for item in extracted {
             match item {
-                Extract::NoValue => {
+                Extract::NoValue(_) => {
                     // The heading reference gave no usable heading. No kind to name.
                     return vec![self.reject(d, RejectReason::NoValue)];
                 }
@@ -362,12 +385,16 @@ impl Pipeline {
     }
 }
 
+/// The kinds that a vessel heading message can carry.
+const HEADING_KINDS: &[Quantity] = &[Quantity::HeadingTrue, Quantity::HeadingMagnetic];
+
 /// What a PGN gives before the identity check.
 enum Extract {
     /// A kind with its number, or the reason that it has none.
     Number(Quantity, Num),
-    /// The message says that it has no value.
-    NoValue,
+    /// The message says that it has no value. The slice gives the kinds that the
+    /// message can carry. They set the maximum age for the evidence of life.
+    NoValue(&'static [Quantity]),
 }
 
 /// A value with its flags, or the reason that it is rejected.

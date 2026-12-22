@@ -11,6 +11,27 @@
 //! inside the window, the holder keeps the address (a real contest: the
 //! device that wins sends its claim again). If not, the new claimant takes the
 //! address. The window is a `[VERIFY]` limit (see `limits.rs`).
+//!
+//! **Ambiguous rule (issue 99, assumption E1).** The pipeline tells the table
+//! when a value arrives from the holder (`note_value`). A value is fresh for
+//! its maximum age. When a second NAME claims, the table checks the holder:
+//!
+//! - Holder silent (no fresh value at the claim): after the window, the
+//!   claimant takes the address.
+//! - Holder alive (a fresh value at the claim): after the window, with no new
+//!   claim of the holder, the address becomes *ambiguous*. Two devices may
+//!   send at it. Every value from it is rejected.
+//!
+//! No timer ends an ambiguous address. Only evidence ends it:
+//!
+//! - The holder sends "cannot claim", or claims another address: the
+//!   claimant takes the address.
+//! - The claimant sends "cannot claim", or claims another address: the holder
+//!   keeps the address.
+//! - The holder claims the address again: the holder keeps it.
+//!
+//! A third NAME that claims an ambiguous address changes nothing. The table
+//! gives no arbitration by NAME priority. CORE only listens.
 
 use std::collections::{HashMap, HashSet};
 
@@ -26,6 +47,9 @@ pub enum IdentityError {
     Blocked(IsoName),
     /// Two devices claim this address. The contest has not ended.
     Contested,
+    /// Two devices may send at this address. The holder was alive when the
+    /// second device claimed, and it did not claim again. Only evidence ends this.
+    Ambiguous,
 }
 
 /// Result of a claim.
@@ -33,7 +57,8 @@ pub enum IdentityError {
 pub enum ClaimOutcome {
     /// The device holds the address.
     Held,
-    /// Another NAME holds the address. The address is contested until the window ends.
+    /// Another NAME holds the address. The address is contested until the window ends,
+    /// or ambiguous until there is evidence.
     Contested {
         /// NAME that held the address before this claim.
         holder: IsoName,
@@ -47,6 +72,13 @@ enum Slot {
         holder: IsoName,
         claimant: IsoName,
         since: MonoNanos,
+        /// The holder had a fresh value when the claimant claimed.
+        holder_alive: bool,
+    },
+    /// The holder was alive and did not claim again. Two devices may send.
+    Ambiguous {
+        holder: IsoName,
+        claimant: IsoName,
     },
 }
 
@@ -54,6 +86,8 @@ enum Slot {
 #[derive(Debug)]
 pub struct ClaimTable {
     by_address: HashMap<u8, Slot>,
+    /// Per address: the time until which the last value of the holder is fresh.
+    fresh_until: HashMap<u8, MonoNanos>,
     blocked: HashSet<IsoName>,
     contest_window_ns: u64,
 }
@@ -63,6 +97,7 @@ impl ClaimTable {
     pub fn new(contest_window_ns: u64) -> Self {
         Self {
             by_address: HashMap::new(),
+            fresh_until: HashMap::new(),
             blocked: HashSet::new(),
             contest_window_ns,
         }
@@ -78,18 +113,22 @@ impl ClaimTable {
             }
             Some(Slot::Held(h)) if h == name => ClaimOutcome::Held,
             Some(Slot::Held(holder)) => {
+                let holder_alive = self.holder_alive(address, now);
                 self.by_address.insert(
                     address,
                     Slot::Contested {
                         holder,
                         claimant: name,
                         since: now,
+                        holder_alive,
                     },
                 );
                 ClaimOutcome::Contested { holder }
             }
-            Some(Slot::Contested { holder, .. }) if holder == name => {
-                // The holder claimed again inside the contest. The holder keeps the address.
+            Some(Slot::Contested { holder, .. } | Slot::Ambiguous { holder, .. })
+                if holder == name =>
+            {
+                // The holder claimed again. The holder keeps the address.
                 self.by_address.insert(address, Slot::Held(holder));
                 ClaimOutcome::Held
             }
@@ -97,20 +136,29 @@ impl ClaimTable {
                 holder,
                 claimant,
                 since,
+                holder_alive,
             }) => {
                 // The claimant repeats its claim: the window does not restart.
                 // A third NAME starts a new contest against the same holder.
-                let since = if claimant == name { since } else { now };
+                let (since, holder_alive) = if claimant == name {
+                    (since, holder_alive)
+                } else {
+                    // Keep the evidence: a chain of new claims must not make CORE forget the holder.
+                    (now, holder_alive || self.holder_alive(address, now))
+                };
                 self.by_address.insert(
                     address,
                     Slot::Contested {
                         holder,
                         claimant: name,
                         since,
+                        holder_alive,
                     },
                 );
                 ClaimOutcome::Contested { holder }
             }
+            // A claim of the claimant or of a third NAME is no evidence.
+            Some(Slot::Ambiguous { holder, .. }) => ClaimOutcome::Contested { holder },
         }
     }
 
@@ -122,17 +170,25 @@ impl ClaimTable {
             match self.by_address.get(&a).copied() {
                 Some(Slot::Held(n)) if n == name => {
                     self.by_address.remove(&a);
+                    self.fresh_until.remove(&a);
                 }
-                Some(Slot::Contested {
-                    holder, claimant, ..
-                }) if holder == name => {
+                Some(
+                    Slot::Contested {
+                        holder, claimant, ..
+                    }
+                    | Slot::Ambiguous { holder, claimant },
+                ) if holder == name => {
                     // The holder gave up. The claimant takes the address, and no other.
                     self.by_address.remove(&a);
+                    self.fresh_until.remove(&a);
                     promote.push((a, claimant));
                 }
-                Some(Slot::Contested {
-                    holder, claimant, ..
-                }) if claimant == name => {
+                Some(
+                    Slot::Contested {
+                        holder, claimant, ..
+                    }
+                    | Slot::Ambiguous { holder, claimant },
+                ) if claimant == name => {
                     self.by_address.insert(a, Slot::Held(holder));
                 }
                 _ => {}
@@ -155,6 +211,7 @@ impl ClaimTable {
         match self.by_address.get(&address).copied() {
             None => Err(IdentityError::Unclaimed),
             Some(Slot::Contested { .. }) => Err(IdentityError::Contested),
+            Some(Slot::Ambiguous { .. }) => Err(IdentityError::Ambiguous),
             Some(Slot::Held(name)) => {
                 if self.blocked.contains(&name) {
                     Err(IdentityError::Blocked(name))
@@ -165,21 +222,49 @@ impl ClaimTable {
         }
     }
 
-    /// If the contest at `address` is older than the window, the claimant takes the address.
+    /// A value arrived from the holder of `address` at `now`. It is fresh for `max_age_ns`.
+    /// Call it before `identify`, so a blocked holder counts as alive. A value of a
+    /// contested or ambiguous address does not count: it can come from either device.
+    pub fn note_value(&mut self, address: u8, now: MonoNanos, max_age_ns: u64) {
+        if matches!(self.by_address.get(&address), Some(Slot::Held(_))) {
+            // Keep the later time. A value with a short maximum age must not shorten the time of an earlier one.
+            let until = now.0.saturating_add(max_age_ns);
+            let e = self.fresh_until.entry(address).or_insert(MonoNanos(0));
+            e.0 = e.0.max(until);
+        }
+    }
+
+    /// True if the holder of `address` has a value that is fresh at `now`.
+    fn holder_alive(&self, address: u8, now: MonoNanos) -> bool {
+        self.fresh_until.get(&address).is_some_and(|u| now.0 < u.0)
+    }
+
+    /// If the contest at `address` is older than the window, the claimant takes the address
+    /// (holder silent), or the address becomes ambiguous (holder alive).
     /// The holder did not claim again. Every use of the table starts with this.
     fn end_expired_contest(&mut self, address: u8, now: MonoNanos) {
         if let Some(Slot::Contested {
-            claimant, since, ..
+            holder,
+            claimant,
+            since,
+            holder_alive,
         }) = self.by_address.get(&address).copied()
             && now.since(since) >= self.contest_window_ns
         {
-            self.take(address, claimant);
+            if holder_alive {
+                // The holder is alive and did not claim again. Two devices may send.
+                self.by_address
+                    .insert(address, Slot::Ambiguous { holder, claimant });
+            } else {
+                self.take(address, claimant);
+            }
         }
     }
 
     /// `name` holds `address`. It holds no other address.
     fn take(&mut self, address: u8, name: IsoName) {
         self.release(name);
+        self.fresh_until.remove(&address);
         self.by_address.insert(address, Slot::Held(name));
     }
 }
@@ -329,5 +414,153 @@ mod tests {
         c.release(IsoName(1)); // the holder gives up
         assert_eq!(c.identify(7, t(3)).unwrap().name, IsoName(5));
         assert_eq!(c.identify(9, t(3)), Err(IdentityError::Unclaimed));
+    }
+
+    /// The holder sends a value at `t`. Max age is 5 W.
+    fn alive(c: &mut ClaimTable, address: u8, at: u64) {
+        assert!(c.identify(address, t(at)).is_ok());
+        c.note_value(address, t(at), 5 * W);
+    }
+
+    #[test]
+    fn blocked_holder_that_is_alive_makes_the_address_ambiguous_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.block(IsoName(1));
+        // The pipeline calls note_value before identify. identify gives Blocked.
+        c.note_value(7, t(1), 5 * W);
+        assert_eq!(c.identify(7, t(1)), Err(IdentityError::Blocked(IsoName(1))));
+        c.record_claim(7, IsoName(999), t(10));
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn a_short_maximum_age_does_not_shorten_the_fresh_time_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.note_value(7, t(1), 5 * W); // fresh until 1 + 5W
+        c.note_value(7, t(2), W); // fresh until 2 + W: must not win
+        c.record_claim(7, IsoName(999), t(3 * W));
+        assert_eq!(c.identify(7, t(3 * W + W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn a_chain_of_new_claims_does_not_make_the_holder_silent_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.note_value(7, t(1), 5 * W); // fresh until 1 + 5W
+        // Six NAMEs claim in turn, each before the window ends. The last is after 5W.
+        let mut now = 10;
+        for n in 100..106 {
+            c.record_claim(7, IsoName(n), t(now));
+            now += W - 1;
+        }
+        assert!(now > 1 + 5 * W);
+        assert_eq!(c.identify(7, t(now + W)), Err(IdentityError::Ambiguous));
+    }
+
+    fn ambiguous_table() -> ClaimTable {
+        // Holder 1 is alive at t=0. Claimant 999 claims at t=10. The window ends.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        alive(&mut c, 7, 1);
+        c.record_claim(7, IsoName(999), t(10));
+        c
+    }
+
+    #[test]
+    fn holder_alive_and_no_new_claim_makes_the_address_ambiguous_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W - 1)), Err(IdentityError::Contested));
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        // No timer ends it.
+        assert_eq!(
+            c.identify(7, t(10 + 1_000 * W)),
+            Err(IdentityError::Ambiguous)
+        );
+    }
+
+    #[test]
+    fn holder_silent_gives_the_address_to_the_claimant_e1() {
+        // The last value of the holder is older than its maximum age at the claim.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        alive(&mut c, 7, 1);
+        c.record_claim(7, IsoName(999), t(1 + 5 * W));
+        assert_eq!(c.identify(7, t(1 + 6 * W)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn values_in_the_contest_do_not_make_the_holder_alive_e1() {
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        // A value in the contest is rejected, and the call does nothing.
+        c.note_value(7, t(11), 5 * W);
+        assert_eq!(c.identify(7, t(10 + W)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn ambiguous_ends_when_the_holder_cannot_claim_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        c.release(IsoName(1));
+        assert_eq!(c.identify(7, t(10 + W + 1)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn ambiguous_ends_when_the_holder_moves_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        c.record_claim(9, IsoName(1), t(10 + W + 1));
+        assert_eq!(c.identify(7, t(10 + W + 2)).unwrap().name, IsoName(999));
+        assert!(c.identify(9, t(10 + W + 2)).is_ok());
+    }
+
+    #[test]
+    fn ambiguous_ends_when_the_claimant_cannot_claim_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        c.release(IsoName(999));
+        assert_eq!(c.identify(7, t(10 + W + 1)).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn ambiguous_ends_when_the_claimant_moves_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        c.record_claim(9, IsoName(999), t(10 + W + 1));
+        assert_eq!(c.identify(7, t(10 + W + 2)).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn ambiguous_ends_when_the_holder_claims_again_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        assert_eq!(
+            c.record_claim(7, IsoName(1), t(10 + W + 1)),
+            ClaimOutcome::Held
+        );
+        assert_eq!(c.identify(7, t(10 + W + 2)).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn claims_of_the_claimant_or_a_third_name_do_not_end_ambiguous_e1() {
+        let mut c = ambiguous_table();
+        assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
+        c.record_claim(7, IsoName(999), t(10 + W + 1));
+        c.record_claim(7, IsoName(555), t(10 + W + 2));
+        assert_eq!(c.identify(7, t(10 + 10 * W)), Err(IdentityError::Ambiguous));
+    }
+
+    #[test]
+    fn a_blocked_holder_stays_blocked_after_it_keeps_the_address_e1() {
+        let mut c = ambiguous_table();
+        c.block(IsoName(1));
+        c.release(IsoName(999));
+        assert_eq!(
+            c.identify(7, t(10 + W + 1)),
+            Err(IdentityError::Blocked(IsoName(1)))
+        );
     }
 }

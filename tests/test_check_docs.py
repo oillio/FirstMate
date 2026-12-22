@@ -22,7 +22,13 @@ def make_repo(files: dict[str, str]) -> Path:
 
 
 SPEC = "## 10. Acceptance criteria\n\nFrom the requirements: AC-CORE-1 to AC-CORE-3.\n\n- AC-CS-1. One.\n- AC-CS-2. Two.\n\n## 11. Next\n\nAC-CS-9 here is outside section 10.\n"
-PLAN_ROWS = ["| AC-CORE-1 | P3 |", "| AC-CORE-2 | P3 |", "| AC-CORE-3 | P3 |", "| AC-CS-1 (proposed) | P1 |", "| AC-CS-2 (proposed) | P7 |"]
+PLAN_ROWS = [
+    "| AC-CORE-1 | P3 |",
+    "| AC-CORE-2 | P3 |",
+    "| AC-CORE-3 | P3 |",
+    "| AC-CS-1 (proposed) | P1 |",
+    "| AC-CS-2 (proposed) | P7 |",
+]
 
 
 def plan(rows, other=()):
@@ -73,10 +79,12 @@ class CoreTestPlanTests(unittest.TestCase):
 
 class RequirementIdTests(unittest.TestCase):
     def test_clean_repo_passes(self):
-        root = make_repo({
-            "docs/requirements/r.md": "- CORE-DP-01. Text.\n- AC-CORE-1. Text. See CORE-DP-01.\n### DEC-001: Title\n",
-            "docs/decisions/0001-x.md": GOOD_ADR,
-        })
+        root = make_repo(
+            {
+                "docs/requirements/r.md": "- CORE-DP-01. Text.\n- AC-CORE-1. Text. See CORE-DP-01.\n### DEC-001: Title\n",
+                "docs/decisions/0001-x.md": GOOD_ADR,
+            }
+        )
         self.assertEqual(check_docs.run(root).errors, [])
 
     def test_duplicate_id_fails(self):
@@ -86,18 +94,22 @@ class RequirementIdTests(unittest.TestCase):
         self.assertIn("defined again", errors[0])
 
     def test_unknown_reference_fails(self):
-        root = make_repo({
-            "docs/requirements/r.md": "- CORE-DP-01. A.\n",
-            "docs/other.md": "See CORE-DP-99.\n",
-        })
+        root = make_repo(
+            {
+                "docs/requirements/r.md": "- CORE-DP-01. A.\n",
+                "docs/other.md": "See CORE-DP-99.\n",
+            }
+        )
         errors = check_docs.run(root).errors
         self.assertEqual(len(errors), 1)
         self.assertIn("CORE-DP-99", errors[0])
 
     def test_unrelated_codes_are_ignored(self):
-        root = make_repo({
-            "docs/requirements/r.md": "- CORE-DP-01. Uses S-57 charts and RMI MI-108.\n",
-        })
+        root = make_repo(
+            {
+                "docs/requirements/r.md": "- CORE-DP-01. Uses S-57 charts and RMI MI-108.\n",
+            }
+        )
         self.assertEqual(check_docs.run(root).errors, [])
 
 
@@ -115,39 +127,54 @@ class AdrTests(unittest.TestCase):
         self.assertIn("unknown ADR-0042", check_docs.run(root).errors[0])
 
     def test_reference_to_archived_adr_passes(self):
-        root = make_repo({
-            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
-            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
-            "README.md": "See ADR-0001.\n",
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+                "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
+                "README.md": "See ADR-0001.\n",
+            }
+        )
         self.assertEqual(check_docs.run(root).errors, [])
 
     def test_archived_adr_must_be_superseded(self):
-        root = make_repo({
-            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
-            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: none\n",
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+                "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Accepted\nRule: none\n",
+            }
+        )
         self.assertIn("Superseded by", check_docs.run(root).errors[0])
 
     def test_archived_adr_number_must_be_unique(self):
-        root = make_repo({
-            "docs/decisions/0001-y.md": "# ADR-0001: Y\n\nStatus: Accepted\nRule: none\n",
-            "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0001\n",
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0001-y.md": "# ADR-0001: Y\n\nStatus: Accepted\nRule: none\n",
+                "docs/decisions/archive/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0001\n",
+            }
+        )
         self.assertIn("used again", check_docs.run(root).errors[0])
 
     def test_superseded_status_passes(self):
-        root = make_repo({
-            "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
-            "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Superseded by ADR-0002\n",
+                "docs/decisions/0002-y.md": "# ADR-0002: Y\n\nStatus: Accepted\nRule: none\n",
+            }
+        )
         self.assertEqual(check_docs.run(root).errors, [])
 
 
 class AdrIndexTests(unittest.TestCase):
     README = (
-        "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n\n"
-        + check_docs.RULES_BEGIN + "\n" + check_docs.RULES_END + "\n"
+        "# ADRs\n\n"
+        + check_docs.INDEX_BEGIN
+        + "\n"
+        + check_docs.INDEX_END
+        + "\n\n"
+        + check_docs.RULES_BEGIN
+        + "\n"
+        + check_docs.RULES_END
+        + "\n"
     )
 
     def test_missing_index_fails(self):
@@ -167,10 +194,12 @@ class AdrIndexTests(unittest.TestCase):
         self.assertIn("out of date", check_docs.run(root).errors[0])
 
     def test_deferred_status_passes_and_does_not_bind(self):
-        root = make_repo({
-            "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Deferred\nRule: Guard the files.\n",
-            "docs/decisions/README.md": self.README,
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0001-x.md": "# ADR-0001: X\n\nStatus: Deferred\nRule: Guard the files.\n",
+                "docs/decisions/README.md": self.README,
+            }
+        )
         check_docs.write_adr_index(root)
         self.assertEqual(check_docs.run(root).errors, [])
         self.assertNotIn("Guard the files", (root / "docs/decisions/README.md").read_text())
@@ -178,8 +207,15 @@ class AdrIndexTests(unittest.TestCase):
 
 class AdrRuleTests(unittest.TestCase):
     README = (
-        "# ADRs\n\n" + check_docs.INDEX_BEGIN + "\n" + check_docs.INDEX_END + "\n\n"
-        + check_docs.RULES_BEGIN + "\n" + check_docs.RULES_END + "\n"
+        "# ADRs\n\n"
+        + check_docs.INDEX_BEGIN
+        + "\n"
+        + check_docs.INDEX_END
+        + "\n\n"
+        + check_docs.RULES_BEGIN
+        + "\n"
+        + check_docs.RULES_END
+        + "\n"
     )
 
     def test_accepted_adr_without_rule_fails(self):
@@ -210,12 +246,14 @@ class AdrRuleTests(unittest.TestCase):
         self.assertIn("'Rule:' line is empty", check_docs.run(root).errors[0])
 
     def test_rules_list_only_accepted_adrs_with_a_rule(self):
-        root = make_repo({
-            "docs/decisions/0001-a.md": "# ADR-0001: A\n\nStatus: Accepted\nRule: Do A.\n",
-            "docs/decisions/0002-b.md": "# ADR-0002: B\n\nStatus: Proposed\nRule: Do B.\n",
-            "docs/decisions/0003-c.md": "# ADR-0003: C\n\nStatus: Superseded by ADR-0001\nRule: Do C.\n",
-            "docs/decisions/0004-d.md": "# ADR-0004: D\n\nStatus: Accepted\nRule: none\n",
-        })
+        root = make_repo(
+            {
+                "docs/decisions/0001-a.md": "# ADR-0001: A\n\nStatus: Accepted\nRule: Do A.\n",
+                "docs/decisions/0002-b.md": "# ADR-0002: B\n\nStatus: Proposed\nRule: Do B.\n",
+                "docs/decisions/0003-c.md": "# ADR-0003: C\n\nStatus: Superseded by ADR-0001\nRule: Do C.\n",
+                "docs/decisions/0004-d.md": "# ADR-0004: D\n\nStatus: Accepted\nRule: none\n",
+            }
+        )
         rules = check_docs.render_adr_rules(root)
         self.assertIn("| [0001](0001-a.md) | A | Do A. |", rules)
         self.assertNotIn("Do B.", rules)

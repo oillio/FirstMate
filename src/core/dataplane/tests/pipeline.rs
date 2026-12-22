@@ -143,7 +143,12 @@ fn heading_line(ts: u64, src: u8, radians: f64, reference: &str) -> String {
 
 /// Run a log through a pipeline. Returns all events with the mono time of each frame.
 fn run(origin: Origin, log: &str) -> (Pipeline, Vec<(MonoNanos, Event)>) {
-    let mut p = Pipeline::new(origin, Limits::placeholder_unverified());
+    run_with(origin, Limits::placeholder_unverified(), log)
+}
+
+/// Run a log through a pipeline with the given limits.
+fn run_with(origin: Origin, limits: Limits, log: &str) -> (Pipeline, Vec<(MonoNanos, Event)>) {
+    let mut p = Pipeline::new(origin, limits);
     let mut clock = ReplayClock::new();
     let mut out = Vec::new();
     let log = format!("{log}\n");
@@ -857,4 +862,162 @@ fn stale_heading_is_unusable_dp10() {
             .unwrap_err()
             .stale
     );
+}
+
+/// Log for issue 99: holder (unique 1) is alive at address 7, then device 999 claims it
+/// at T0 + 1 s. The holder does not claim again. Both send depth after the window.
+fn ambiguous_log(extra: &[String]) -> Vec<String> {
+    let mut log = vec![
+        address_claim_line(T0, 7, 1),
+        depth_line(T0 + 500_000, 7, 12.0),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 1_100_000, 7, 3.0), // inside the window: contested
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window: ambiguous
+        depth_line(T0 + 3_500_000, 7, 3.0),
+    ];
+    log.extend_from_slice(extra);
+    log
+}
+
+#[test]
+fn live_holder_and_a_second_claim_make_values_ambiguous_issue99() {
+    let (p, ev) = run(Origin::Replay, &ambiguous_log(&[]).join("\n"));
+    // Only the value before the claim is usable.
+    assert_eq!(values(&ev).len(), 1);
+    let amb = ev
+        .iter()
+        .filter(
+            |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::AmbiguousSource),
+        )
+        .count();
+    assert_eq!(amb, 2);
+    assert_eq!(p.stats().ambiguous_rejected, 2);
+}
+
+#[test]
+fn ambiguous_address_ends_when_the_claimant_cannot_claim_issue99() {
+    let extra = [
+        address_claim_line(T0 + 4_000_000, 254, 999),
+        depth_line(T0 + 4_100_000, 7, 12.0),
+    ];
+    let (_, ev) = run(Origin::Replay, &ambiguous_log(&extra).join("\n"));
+    // The holder keeps the address: the first and the last value are usable.
+    assert_eq!(values(&ev).len(), 2);
+}
+
+#[test]
+fn ambiguous_address_ends_when_the_holder_cannot_claim_issue99() {
+    let extra = [
+        address_claim_line(T0 + 4_000_000, 254, 1),
+        depth_line(T0 + 4_100_000, 7, 3.0),
+    ];
+    let (_, ev) = run(Origin::Replay, &ambiguous_log(&extra).join("\n"));
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 2);
+    assert_ne!(names[0], names[1]); // the claimant takes the address
+}
+
+#[test]
+fn blocked_holder_cannot_return_under_the_name_of_a_claimant_issue99() {
+    let log = [
+        address_claim_line(T0, 7, 1),
+        depth_line(T0 + 500_000, 7, 12.0), // the holder is alive (and blocked below)
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window
+    ];
+    let mut p = Pipeline::new(Origin::Replay, Limits::placeholder_unverified());
+    let mut clock = ReplayClock::new();
+    let mut ev = Vec::new();
+    for (i, l) in log.iter().enumerate() {
+        if i == 1 {
+            // Block the holder after its claim. Its NAME is the one in the claim event.
+            let name = ev
+                .iter()
+                .find_map(|e| {
+                    if let Event::Claim(s) = e {
+                        Some(s.name)
+                    } else {
+                        None
+                    }
+                })
+                .unwrap();
+            p.block(name);
+        }
+        for f in CandumpReader::new(format!("{l}\n").as_bytes()) {
+            let f = f.unwrap();
+            let now = clock.observe(f.timestamp_us);
+            ev.extend(p.ingest(&f, now));
+        }
+    }
+    assert!(
+        values(
+            &ev.iter()
+                .cloned()
+                .map(|e| (MonoNanos(0), e))
+                .collect::<Vec<_>>()
+        )
+        .is_empty()
+    );
+    assert_eq!(p.stats().ambiguous_rejected, 1);
+}
+
+/// Placeholder limits with a different maximum age for latitude and longitude.
+fn limits_with_position_ages(lat_ns: u64, lon_ns: u64) -> Limits {
+    let base = Limits::placeholder_unverified();
+    let window = base.claim_contest_window_ns();
+    let by_quantity = Quantity::ALL.map(|q| {
+        let mut l = *base.get(q);
+        match q {
+            Quantity::Latitude => l.max_age_ns = lat_ns,
+            Quantity::Longitude => l.max_age_ns = lon_ns,
+            _ => {}
+        }
+        l
+    });
+    Limits::new(by_quantity, window)
+}
+
+fn ambiguous_count(ev: &[(MonoNanos, Event)]) -> usize {
+    ev.iter()
+        .filter(
+            |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::AmbiguousSource),
+        )
+        .count()
+}
+
+#[test]
+fn position_frame_keeps_the_holder_alive_for_its_largest_maximum_age_issue99() {
+    // Latitude 0.2 s, longitude 10 s. The holder sends one position, then a claim comes at 6 s.
+    // With the largest maximum age (10 s) the holder is alive, so the address becomes ambiguous.
+    // With the latitude age only, the claimant would take the address and the last position
+    // would carry the NAME of the claimant.
+    const S: u64 = 1_000_000; // one second in candump microseconds
+    let log = [
+        address_claim_line(T0, 7, 1),
+        position_line(T0 + S / 10, 7, 46.15, 1.15),
+        address_claim_line(T0 + 6 * S, 7, 999),
+        position_line(T0 + 15 * S / 2, 7, 46.15, 1.15), // after the window
+    ]
+    .join("\n");
+    let limits = limits_with_position_ages(200_000_000, 10_000_000_000);
+    let (p, ev) = run_with(Origin::Replay, limits, &log);
+    assert_eq!(values(&ev).len(), 2); // the first position only
+    assert_eq!(ambiguous_count(&ev), 1); // one frame, rejected once at identity
+    assert_eq!(p.stats().ambiguous_rejected, 1);
+}
+
+#[test]
+fn heading_with_no_usable_reference_keeps_the_holder_alive_issue99() {
+    // The holder sends only a heading with the reference "Error": no value, but it is alive.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        heading_line(T0 + 500_000, 7, 1.0, "Error"),
+        address_claim_line(T0 + 1_000_000, 7, 999),
+        depth_line(T0 + 3_000_000, 7, 12.0), // after the window
+    ]
+    .join("\n");
+    let (p, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert_eq!(ambiguous_count(&ev), 1);
+    assert_eq!(p.stats().ambiguous_rejected, 1);
 }
