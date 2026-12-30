@@ -8,7 +8,7 @@ This file is the single source of agent instructions. Tool-specific files (for e
 
 First Mate is a safety-critical, advisory AI system for a sailing catamaran. A wrong output can put people at sea in danger. Treat reliability, failure modes, and human oversight as first-order concerns.
 
-Current phase: planning. The first runtime code is in `src/`. No code is in production (section 5, "When the skipper reviews"). Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else except the user interface. Data plane ([ADR-0006](docs/decisions/0006-data-plane-approach.md)): own Rust decoder, Signal K beside it. The user interface language and the CORE host are not chosen.
+Current phase: planning. The first runtime code is in `src/`. No component is critical (section 5, "When the skipper reviews"). Languages ([ADR-0005](docs/decisions/0005-implementation-languages.md)): Rust for critical CORE, TypeScript for Signal K plugins, Python for everything else except the user interface. Data plane ([ADR-0006](docs/decisions/0006-data-plane-approach.md)): own Rust decoder, Signal K beside it. The user interface language and the CORE host are not chosen.
 
 ## 2. Hard rules
 
@@ -22,7 +22,7 @@ CI enforces these rules. Do not try to work around a check. If a check is wrong,
 6. Do not push to `main`. Open a pull request. Merge it yourself only after the review in section 5, "Review and merge", passes and CI is green. An ADR acceptance, a change to an Accepted ADR, and a compaction need the skipper's LGTM. The CI check `adr-approval` enforces this.
 7. Do not invent sensor readings, test results, or sources. If you did not run a command, do not report its output.
 8. Keep code and requirements boat-agnostic. Vessel facts go in the private vessel profile, never in this repository ([ADR-0011](docs/decisions/0011-vessel-profile-separation.md)). No personal data (MMSI, call sign, crew, contacts, prices) in this repository.
-9. These changes need the skipper's LGTM: a new or removed Agent Specification, a new or removed component in `src/`, a change to the production list (`tools/production-paths.json`), and a change to code on that list. The check `adr-approval` enforces this. Section 5, "When the skipper reviews", gives the details, and adds the cases that need the judgement of the author and the reviewer ([ADR-0018](docs/decisions/0018-skipper-review-of-runtime-code.md)).
+9. These changes need the skipper's LGTM: a new or removed Agent Specification, a new or removed component in `src/`, a change to the critical list (`tools/critical-paths.json`), and a change to code on that list. The check `adr-approval` enforces this. Section 5, "When the skipper reviews", gives the details, and adds the cases that need the judgement of the author and the reviewer ([ADR-0018](docs/decisions/0018-skipper-review-of-runtime-code.md)).
 
 Read [docs/principles.md](docs/principles.md) before you propose a design change.
 
@@ -57,9 +57,9 @@ Each pull request needs one of these before you merge it:
 
 | Pull request | Needed before merge |
 |---|---|
-| ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, the production list, or the transmit guard | The skipper's LGTM |
-| A major design or structure change, a contentious change, code that goes into production, or a change to code in production (hard rule 9, and "When the skipper reviews" below) | The skipper's LGTM |
-| Major: a change to code in production, a new, changed, or removed test of an alarm, a change to the hard rules (section 2), a change to this "Review and merge" section or to "Deployment audit", or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
+| ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, the critical list, or the transmit guard | The skipper's LGTM |
+| A major design or structure change, a contentious change, a component that becomes critical, or a change to critical code (hard rule 9, and "When the skipper reviews" below) | The skipper's LGTM |
+| Major: a change to critical code, a new, changed, or removed test of an alarm, a change to the hard rules (section 2), a change to this "Review and merge" section or to "Deployment audit", or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
 | Larger: tier M, R, or R+, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement, and not major | An independent review by a different role AND a different model. A different Claude model is enough. |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
 | Any pull request with the skipper's LGTM | Nothing more. The LGTM replaces the independent review. |
@@ -71,7 +71,7 @@ Each pull request needs one of these before you merge it:
 - The author answers each finding: a fix, or a reason not to fix it.
 - When the verdict is BLOCK or CHANGES NEEDED, the review has not passed. Send the fixes and the reasons back to a reviewer of the same kind for a new round. Repeat until the verdict is NO FINDINGS, or the reviewer accepts each reason. Only the reviewer closes a finding.
 - Ask the skipper for an LGTM only after the review passes.
-- Code that is not in production needs only this one review, also for tier R and R+. The deployment audit (below) is the strict review before the code can do harm.
+- Code that is not critical needs only this one review, also for tier R and R+. The deployment audit (below) is the strict review before the code runs aboard.
 - Then the author merges the pull request with the GitHub API and closes the linked issue.
 - You fix your own merge conflicts. Merge `main` into your branch. Never ask the skipper to resolve a conflict.
 - Known weakness: all agents use one GitHub account. So the role and the model of a review are a claim that nothing verifies. The scheduled merge audit finds a missing claim, not a false one. The skipper accepts this in the planning phase. A later fix is one GitHub account for each agent family.
@@ -97,17 +97,19 @@ These are not major: a bug fix, a test, a refactor inside one component, a new v
 - The change accepts a known safety risk, or makes a check weaker.
 - The author, a reviewer, or the Coordinator wants the skipper's opinion.
 
-**3. Production.** Code is in production when it runs aboard on live boat data, and one of these is true: a person can see or hear its output, or it can transmit. A recorder that only writes files is not in production. A test aboard whose output goes only to a log is not in production.
+**3. Critical code.** A component is critical when the skipper says so, because the crew relies on it for the safety of people or the boat. No component is critical now. A component that is not critical can run aboard without the skipper's LGTM, after its deployment audit (below).
 
-- `tools/production-paths.json` lists the paths that are in production. The list is empty now.
-- Before a component goes into production, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Link the two issues of the deployment audit (below). Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
-- The skipper's LGTM on that pull request puts the component into production. Do not tell anybody to install or use a component that is not on the list.
+- `tools/critical-paths.json` lists the paths of the critical components. The list is empty now.
+- Before a component becomes critical, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Give its borders: what is in it, what it needs from outside (for example the operating system), and what can stop it. Link the two issues of the deployment audit. Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
+- The skipper's LGTM on that pull request makes the component critical. Keep critical components few, small, and simple.
+- A component that can transmit on the bus goes on the list before it runs on the bus of the boat.
+- Do not tell the crew to rely on a component for safety when it is not on the list.
 
 What CI enforces (hard rule 9): `adr-approval` fails without the skipper's LGTM when a pull request does one of these:
 
 - Adds or removes an Agent Specification: a Markdown file at any depth below `docs/specs/`, except `README.md`, `TEMPLATE.md`, and a test plan (`*-test-plan.md`).
 - Adds or removes a component: a `Cargo.toml`, `package.json`, or `pyproject.toml` below `src/`.
-- Changes the production list, or a file at or below a listed path. When the list is not empty, the root `Cargo.toml` and `Cargo.lock` also count as listed. CI does not find a shared crate that is missing from the list. The author and the reviewer check that.
+- Changes the critical list, or a file at or below a listed path. When the list is not empty, the root `Cargo.toml` and `Cargo.lock` also count as listed. CI does not find a shared crate that is missing from the list. The author and the reviewer check that.
 
 CI cannot find the other cases, for example the first alarm code inside an existing component. They are process rules, not hard rules. For those, the author and the reviewer decide, and the merge audit looks after the merge.
 
@@ -120,16 +122,20 @@ How to ask:
 
 ### Deployment audit
 
-A component needs a deployment audit before it goes into production, and before each later release of it. The merge audit is different: it runs after each merge, and checks only that the merge followed the rules.
+A release needs a deployment audit before it runs aboard, when a person can see or hear its output, or when it can transmit. A recorder that only writes files, and a test whose output goes only to a log, need no audit. The merge audit is different: it runs after each merge, and checks only that the merge followed the rules.
 
-1. **Ask.** The author opens two issues, one for each of two agent families. A family is one company or one open source project, for example Claude, ChatGPT, or Grok. The title is `Deployment audit: <component>, <commit>, <family>`. Add `ready`, `role:auditor`, the `agent:` label of the family, and for Claude a `model:` label. Follow the list in [.agents/prompts/deployment-audit.md](.agents/prompts/deployment-audit.md) for the content.
-2. **Auditors.** Each auditor uses a new session. It posts its own findings before it reads the other audit. The family of the author can be one of the two. In that family, use a model that has no `Model:` trailer in the audited code. If each model of the family wrote part of it, use a new session of any of them. Section 6, rule 4, does not apply to a deployment audit. This rule applies.
-3. **Scope.** First audit of a component: all its code. Later audits: all changes since the last deployed release, and the code that they touch. Each audit also covers the configuration, the dependency versions, the install procedure, the rollback procedure, and the test procedure for the crew.
-4. **Findings.** A fix is a normal pull request. After a fix, both auditors audit the changes since the commit that they audited. The audit passes when both families give NO FINDINGS on the same commit. Only the auditor closes its finding.
-5. **Ask the skipper.** For the first release, open the pull request for the production list. For a later release, open an issue with `needs:skipper`. Link both audits. Give the changes, the open risks, the crew test procedure, and the rollback procedure. The skipper's LGTM on the pull request, or written answer in the issue, permits the release.
-6. **Deploy only the audited commit.** If a file in the audit scope changed after the audited commit, the change needs step 4 first. Consent to install is separate (CORE-PL-01).
+1. **Ask.** The author opens two issues, one for each of two agent families. A family is one company or one open source project, for example Claude, ChatGPT, Gemini, or Grok. The title is `Deployment audit: <component>, <commit>, <family>`. Add `ready`, `role:auditor`, the `agent:` label of the family, and for Claude a `model:` label. Follow the list in [.agents/prompts/deployment-audit.md](.agents/prompts/deployment-audit.md) for the content.
+2. **Families.** The author's family is the family that wrote most of the code in the scope.
+   - Critical component: two families, and neither is the author's.
+   - Other component: one family that is not the author's, and one more, which can be the author's.
+3. **Auditors.** Each auditor uses a new session. It posts its own findings before it reads the other audit. In the author's family, use a model that has no `Model:` trailer in the audited code. If each model of the family wrote part of it, use a new session of any of them. Section 6, rule 4, does not apply to a deployment audit. This rule applies.
+4. **Scope.** First audit of a component: all its code. Later audits: all changes since the last deployed release, and the code that they touch. Each audit also covers the configuration, the dependency versions, the install procedure, the rollback procedure, and the test procedure for the crew.
+5. **External software**, for example Signal K or the operating system: pin the version. Do not audit its code. Both auditors read the release notes from the installed version to the new version. If one of them finds a possible problem, research it before the deployment. This needs no person.
+6. **Findings.** A fix is a normal pull request. After a fix, both auditors audit the changes since the commit that they audited. The audit passes when both families give NO FINDINGS on the same commit. Only the auditor closes its finding.
+7. **Approval.** Each release of a critical component needs the skipper's approval. The first one is the LGTM on the pull request for the critical list. For a later one, open an issue with `needs:skipper`. Link both audits. Give the changes, the open risks, the crew test procedure, and the rollback procedure. A release of another component needs no approval. An install underway always needs consent (CORE-PL-01).
+8. **Deploy only the audited commit.** If a file in the audit scope changed after the audited commit, do step 6 first.
 
-No CI check finds a missing audit. CI requires the skipper's LGTM for the production list. The skipper gives it only when both audits are linked.
+No CI check finds a missing audit. For a critical component, CI requires the skipper's LGTM for the critical list, and the skipper gives it only when both audits are linked.
 
 ### When to continue and when to stop
 
@@ -223,5 +229,5 @@ The CI workflow `toolchains` checks format, lint, and tests for Rust, TypeScript
 | `docs/aboard/` | Checklists for work on the boat |
 | `eval/` | Eval suites and the seeded-defect catalogue |
 | `tools/` | Repository tools and the bus recorder |
-| `src/` | Runtime code. Not in production until its path is in `tools/production-paths.json` (hard rule 9). |
+| `src/` | Runtime code. Not critical until its path is in `tools/critical-paths.json` (hard rule 9). |
 | `.agents/` | Role and prompt files for any agent |

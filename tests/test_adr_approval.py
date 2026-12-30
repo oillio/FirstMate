@@ -66,18 +66,18 @@ class ReasonTests(unittest.TestCase):
         superseded = "# ADR-0005: X\n\nStatus: Superseded by ADR-0009\n"
         self.assertEqual(len(c.reasons([(ADR, ACCEPTED, None), (archived, None, superseded)], [])), 1)
 
-    def test_code_outside_production_needs_nothing(self):
+    def test_code_that_is_not_critical_needs_nothing(self):
         change = [("src/core/dataplane/src/lib.rs", "a", "b")]
         self.assertEqual(c.reasons(change, []), [])
         self.assertEqual(c.reasons(change, ["src/core/data", "src/core/dataplane/src/lib"]), [])
 
-    def test_code_in_production_needs_lgtm(self):
+    def test_code_is_critical_needs_lgtm(self):
         for listed in ("src/core", "src/core/alarm.rs"):
             for before, after in ((None, "x"), ("x", "y"), ("x", None)):
                 found = c.reasons([("src/core/alarm.rs", before, after)], [listed])
                 self.assertIn("hard rule 9", found[0], (listed, before, after))
 
-    def test_root_build_files_count_as_listed_when_anything_is_in_production(self):
+    def test_root_build_files_count_as_listed_when_anything_is_is_critical(self):
         for path in c.BUILD_FILES:
             self.assertEqual(len(c.reasons([(path, "a", "b")], ["src/core"])), 1, path)
             self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)
@@ -98,29 +98,29 @@ class ReasonTests(unittest.TestCase):
         for path in (*specs, "src/core/dataplane/src/new.rs", "Cargo.toml"):
             self.assertEqual(c.reasons([(path, None, "x")], []), [], path)
 
-    def test_change_to_the_production_list_needs_lgtm(self):
-        self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", "b")], [])), 1)
-        self.assertEqual(len(c.reasons([(c.PRODUCTION_LIST, "a", None)], [])), 1)
+    def test_change_to_the_critical_list_needs_lgtm(self):
+        self.assertEqual(len(c.reasons([(c.CRITICAL_LIST, "a", "b")], [])), 1)
+        self.assertEqual(len(c.reasons([(c.CRITICAL_LIST, "a", None)], [])), 1)
 
     def test_template_is_ignored(self):
         self.assertEqual(c.reasons([("docs/decisions/0000-template.md", None, ACCEPTED)], []), [])
 
 
-class ProductionListTests(unittest.TestCase):
+class CriticalListTests(unittest.TestCase):
     def test_valid_list(self):
-        self.assertEqual(c.production_paths('{"paths": ["src/core/", "Cargo.lock"]}'), ["src/core", "Cargo.lock"])
-        self.assertEqual(c.production_paths('{"paths": []}'), [])
+        self.assertEqual(c.critical_paths('{"paths": ["src/core/", "Cargo.lock"]}'), ["src/core", "Cargo.lock"])
+        self.assertEqual(c.critical_paths('{"paths": []}'), [])
 
     def test_missing_or_invalid_list_is_an_error(self):
         bad = ["", "[]", "{}", '{"paths": "src"}', '{"paths": [1]}']
         bad += [f'{{"paths": ["{path}"]}}' for path in ("", "/", "/src", "./src", "src/../x", "src//x", "src/*")]
         for text in [None, *bad]:
             with self.assertRaises(ValueError, msg=repr(text)):
-                c.production_paths(text)
+                c.critical_paths(text)
 
     def test_the_list_in_this_repository_is_valid_and_each_path_exists(self):
         root = Path(__file__).resolve().parent.parent
-        for path in c.production_paths((root / c.PRODUCTION_LIST).read_text()):
+        for path in c.critical_paths((root / c.CRITICAL_LIST).read_text()):
             self.assertTrue((root / path).exists(), path)
 
 
@@ -219,7 +219,7 @@ class GitDiffTests(unittest.TestCase):
         head = subprocess.run(["git", "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
         self.assertTrue(any("removes or moves" in r for r in c.reasons(c.changed_files(base, head), [])))
 
-    def test_production_file_with_special_characters_is_found(self):
+    def test_critical_file_with_special_characters_is_found(self):
         base = self.commit("docs/roadmap.md", "x")
         subprocess.run(["git", "checkout", "-qb", "topic"], check=True)
         self.commit("src/core/d\u00e9rive.rs", "x")
@@ -268,7 +268,7 @@ class MainTests(unittest.TestCase):
         )
         self.urls = []
         self.listed = '{"paths": ["src/core"]}'
-        c.file_at = lambda sha, path: self.listed if (sha, path) == ("b", c.PRODUCTION_LIST) else None
+        c.file_at = lambda sha, path: self.listed if (sha, path) == ("b", c.CRITICAL_LIST) else None
 
     def tearDown(self):
         c.changed_files, c.file_at, c.urllib.request.urlopen, env = self.saved
@@ -288,12 +288,12 @@ class MainTests(unittest.TestCase):
         self.assertEqual(c.main(), 0)
         self.assertEqual(self.urls, [])
 
-    def test_production_change_uses_the_list_of_the_base_commit(self):
+    def test_critical_change_uses_the_list_of_the_base_commit(self):
         c.changed_files = lambda base, head: [("src/core/alarm.rs", "a", "b")]
         self.serve([[review(AGENT, "APPROVED")]])
         self.assertEqual(c.main(), 1)
 
-    def test_missing_production_list_fails(self):
+    def test_missing_critical_list_fails(self):
         self.listed = None
         c.changed_files = lambda base, head: []
         self.assertEqual(c.main(), 1)

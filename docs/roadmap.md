@@ -35,7 +35,7 @@ The requirements are in [requirements/requirements.md](requirements/requirements
 
 Phase 1 starts when the skipper installs the recorder aboard, after the other network components. There is no bench test (decision of 13 Dec 2026).
 
-Phase 2 is tier R. Its major design changes need the skipper's LGTM, and so does the step into production (`AGENTS.md` section 5).
+Phase 2 is tier R. Its major design changes need the skipper's LGTM, and so does the step to critical (`AGENTS.md` section 5).
 
 ---
 
@@ -207,4 +207,4 @@ Durations are estimates. The Fable estimate (requirements section 7) is 26 to 40
 - **Decision load.** Four Proposed ADRs and seven open questions are a lot for one person. Section 6 gives the latest point for each. Decide the two-way doors fast.
 - **Internet aboard.** All the agents need internet. Plan agent work for times with a good connection.
 - **Scope creep.** Each new idea goes in an issue, not in the current phase.
-- **Solo review.** The skipper is the only human gate. Rust in the alarm path makes this gate harder (ADR-0005, consequences). Use the deployment audit by two agent families before production (`AGENTS.md` section 5). This reduces the risk. It does not remove it.
+- **Solo review.** The skipper is the only human gate. Rust in the alarm path makes this gate harder (ADR-0005, consequences). Use the deployment audit by two agent families before each release (`AGENTS.md` section 5). This reduces the risk. It does not remove it.

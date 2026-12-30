@@ -10,11 +10,11 @@ Status: DRAFT. Several parts are candidates, not decisions. They are marked.
 4. **Build.** The Implementer writes the code on a branch and opens a pull request.
 5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change, and a different role and a model from a different company for a major change (`AGENTS.md` section 5).
 6. **Domain review.** The Domain Reviewer checks seamanship and marine standards, for tier M and above.
-7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. A major design change, a contentious change, and code in production also need it (`AGENTS.md` section 5).
+7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. A major design change, a contentious change, and critical code also need it (`AGENTS.md` section 5).
 8. **Audit.** The Auditor checks each merge after the fact, and keeps the docs, the ADR index, and the traceability current.
-9. **Deployment audit.** Before a component goes into production, and before each later release, two agent families audit the exact commit, the configuration, and the install and rollback procedures (`AGENTS.md` section 5, "Deployment audit").
+9. **Deployment audit.** Before each release runs aboard, two agent families audit the exact commit, the configuration, and the install and rollback procedures (`AGENTS.md` section 5, "Deployment audit").
 
-Before production, the skipper reviews ADR acceptances, major design changes, contentious changes, and the audit findings. Before a tier R or R+ component goes into production, the skipper reads its specification, all its tests, and the findings of the deployment audit. The skipper does not need to read every line of code.
+The skipper reviews ADR acceptances, major design changes, contentious changes, and the audit findings. Before a component becomes critical, the skipper reads its specification, all its tests, and the findings of the deployment audit. The skipper does not need to read every line of code.
 
 ## 2. Stakes tiers (candidate)
 
@@ -24,7 +24,7 @@ These tiers come from earlier design work. They are candidates until an ADR acce
 |---|---|---|---|
 | L | Low consequence. Advice that a person checks. | Sail-trim text, maintenance reminders | CI, one review |
 | M | Intermediate. Wrong output can cause a bad decision. | Route planner, FR-CHART | CI, independent review, domain review |
-| R | Regulated or safety-relevant. Wrong output can cause harm. | CORE, anchor watch, hazard lookout | All of M, plus seeded defects. A deployment audit by two agent families before production. The skipper reads all tests before production. |
+| R | Regulated or safety-relevant. Wrong output can cause harm. | CORE, anchor watch, hazard lookout | All of M, plus seeded defects. A deployment audit by two agent families before each release. The skipper reads all tests before the component becomes critical. |
 | R+ | Active control of equipment. | Docking assistant (future) | Not in scope. Needs its own process ADR. |
 
 ## 3. Branches and pull requests

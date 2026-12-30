@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """CI check "adr-approval". Standard library only.
 
-An ADR acceptance or a change to production code needs the skipper's LGTM (AGENTS.md hard rules 6 and 9).
+An ADR acceptance or a change to critical code needs the skipper's LGTM (AGENTS.md hard rules 6 and 9).
 This check fails a pull request when all of these are true:
 
   1. The pull request changes a protected file. Protected files:
@@ -10,8 +10,8 @@ This check fails a pull request when all of these are true:
        for example a compaction);
      - the files of this check: this script and its workflow;
      - the files of the transmit guard (ADR-0002): its script, allowlist, and workflow;
-     - the production list, tools/production-paths.json;
-     - code in production: any file at or below a path in that list (hard rule 9).
+     - the critical list, tools/critical-paths.json;
+     - critical code: any file at or below a path in that list (hard rule 9).
        The list comes from the base commit. A missing or invalid list fails the check.
        When the list is not empty, the root Cargo.toml and Cargo.lock count as listed;
      - a new or removed Agent Specification (docs/specs/) or component manifest (below src/).
@@ -52,9 +52,9 @@ GUARD_PATHS = (
     ".github/workflows/transmit-guard.yml",
 )
 STATUS = re.compile(r"^Status:\s*([A-Za-z]+)", re.MULTILINE)
-# The paths of the code that is in production (AGENTS.md section 5, "When the skipper reviews").
-PRODUCTION_LIST = "tools/production-paths.json"
-# These files change every Rust build. They count as listed when anything is in production.
+# The paths of the critical code (AGENTS.md section 5, "When the skipper reviews").
+CRITICAL_LIST = "tools/critical-paths.json"
+# These files change every Rust build. They count as listed when anything is critical.
 BUILD_FILES = ("Cargo.toml", "Cargo.lock")
 SPEC = re.compile(r"^docs/specs/(?:.+/)?(?!README\.md$|TEMPLATE\.md$|[^/]*-test-plan\.md$)[^/]+\.md$")
 COMPONENT = re.compile(r"^src/(?:.+/)?(?:Cargo\.toml|package\.json|pyproject\.toml)$")
@@ -67,28 +67,28 @@ def status(text: str | None) -> str:
     return match.group(1) if match else ""
 
 
-def production_paths(text: str | None) -> list[str]:
-    """The paths in the production list. Raises ValueError when the list is missing or invalid."""
+def critical_paths(text: str | None) -> list[str]:
+    """The paths in the critical list. Raises ValueError when the list is missing or invalid."""
     if text is None:
-        raise ValueError(f"{PRODUCTION_LIST}: missing")
+        raise ValueError(f"{CRITICAL_LIST}: missing")
     data = json.loads(text)
     paths = data.get("paths") if isinstance(data, dict) else None
     if not isinstance(paths, list):
-        raise ValueError(f'{PRODUCTION_LIST}: needs a list "paths"')
+        raise ValueError(f'{CRITICAL_LIST}: needs a list "paths"')
     for path in paths:
         parts = path.rstrip("/").split("/") if isinstance(path, str) else [""]
         if any(part in ("", ".", "..") for part in parts) or "*" in path:
-            raise ValueError(f"{PRODUCTION_LIST}: not a plain path from the repository root: {path!r}")
+            raise ValueError(f"{CRITICAL_LIST}: not a plain path from the repository root: {path!r}")
     return [path.rstrip("/") for path in paths]
 
 
-def in_production(path: str, production: list[str]) -> bool:
-    if production and path in BUILD_FILES:
+def is_critical(path: str, critical: list[str]) -> bool:
+    if critical and path in BUILD_FILES:
         return True
-    return any(path == item or path.startswith(item + "/") for item in production)
+    return any(path == item or path.startswith(item + "/") for item in critical)
 
 
-def reasons(changes: list[tuple[str, str | None, str | None]], production: list[str]) -> list[str]:
+def reasons(changes: list[tuple[str, str | None, str | None]], critical: list[str]) -> list[str]:
     """Why the change needs the skipper's LGTM. One line per file. Empty: no LGTM needed.
 
     Each change is (path, base text or None if new, head text or None if deleted).
@@ -101,11 +101,11 @@ def reasons(changes: list[tuple[str, str | None, str | None]], production: list[
         if path in GUARD_PATHS:
             out.append(f"{path}: changes the transmit guard (ADR-0002)")
             continue
-        if path == PRODUCTION_LIST:
-            out.append(f"{path}: changes the list of code in production (AGENTS.md hard rule 9)")
+        if path == CRITICAL_LIST:
+            out.append(f"{path}: changes the list of critical code (AGENTS.md hard rule 9)")
             continue
-        if in_production(path, production):
-            out.append(f"{path}: code in production (AGENTS.md hard rule 9)")
+        if is_critical(path, critical):
+            out.append(f"{path}: critical code (AGENTS.md hard rule 9)")
             continue
         if before is None or after is None:
             verb = "adds" if before is None else "removes"
@@ -187,13 +187,13 @@ def main() -> int:
     env = os.environ
     base, head = env["BASE_SHA"], env["HEAD_SHA"]
     try:
-        production = production_paths(file_at(base, PRODUCTION_LIST))
+        critical = critical_paths(file_at(base, CRITICAL_LIST))
     except ValueError as error:
         print(f"FAIL: {error}")
         return 1
-    why = reasons(changed_files(base, head), production)
+    why = reasons(changed_files(base, head), critical)
     if not why:
-        print("PASS: no protected change (ADR, guard, new specification or component, or production code). This check needs no LGTM. "
+        print("PASS: no protected change (ADR, guard, new specification or component, or critical code). This check needs no LGTM. "
               "A major design change or a contentious change still needs one (AGENTS.md section 5).")
         return 0
     print("This pull request needs the skipper's LGTM:")

@@ -1,17 +1,18 @@
 # Prompt: deployment audit
 
-Use this prompt before a component goes into production, and before each later release of it. The rules are in `AGENTS.md` section 5, "Deployment audit". Two auditors from two agent families each do this audit in a new session.
+Use this prompt before a release runs aboard. The rules are in `AGENTS.md` section 5, "Deployment audit". Two auditors from two agent families each do this audit in a new session.
 
 ## The issue must give
 
 The author fills in this list. If an item is missing, the auditor asks for it, releases the issue, and stops.
 
-- The component, and the full commit ID on `main`.
+- The component, its class (critical or not critical), and the full commit ID on `main`.
 - The last deployed commit, or "first release".
 - The paths of the component: its code, shared crates, lock files, and release configuration.
 - The specification and the requirement IDs.
 - The install procedure, the rollback procedure, and the test procedure for the crew.
 - The evidence: test results, replay results, and the record of a rollback that somebody did on the boat computer or a copy of it.
+- For external software: the installed version, the new version, and links to the release notes.
 - The known risks.
 
 Vessel configuration is private (hard rule 8). Do not put its values in the issue or in a finding. Name the file and its commit in the vessel repository.
@@ -26,6 +27,7 @@ Read `AGENTS.md`, `.agents/roles/auditor.md`, and the audit issue. Do not read t
 4. For each requirement ID, find the test that proves it. Read the test. Say if the test can pass when the code is wrong.
 5. Check the configuration. Each setting has code that uses it, and a check for a wrong value.
 6. Check the dependencies. Each version is pinned. List the versions that changed. Search for known security defects in them.
+   For external software, do only this step: read all release notes from the installed version to the new version. Look for a changed default, a changed data format, a removed function, and a new way to transmit on the bus. If you find a possible problem, give the research that is necessary before the deployment.
 7. Check the install and rollback procedures. Find what happens when power fails in the middle of a step. Check that a rollback keeps the newer log entries (CORE-LOG-02) and the active alarms (CORE-AB-17). Check that the old version can read the data that the new version wrote. Check that rollback of a critical component works with no internet.
 8. Check that the crew test procedure finds a dead alarm path.
 9. For each finding, give the file and line or the step, a concrete failure scenario, and the severity: blocker, major, or minor.

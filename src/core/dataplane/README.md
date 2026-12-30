@@ -2,7 +2,7 @@
 
 CORE data plane, first slice. Rust. Read-only. No alarm logic. No transmit code.
 
-Status: draft. Not in production. It needs the skipper's LGTM before it goes into production (AGENTS.md hard rule 9).
+Status: draft. Not critical. It needs the skipper's LGTM before it becomes critical (AGENTS.md hard rule 9).
 
 ## What it does
 
