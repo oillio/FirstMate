@@ -45,7 +45,7 @@ One runner for each agent label, with one exception. Two scheduled tasks with th
 | `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
-| `agent:gemini` | Not set up yet [VERIFY]. Plan: a second Cursor automation, with a Gemini model. Do not send work to it before the skipper confirms the runner and it passes a process test. |
+| `agent:gemini` | Not set up yet [VERIFY]. Plan (skipper, 30 Dec 2026): a cloud automation in Google Antigravity, with a Gemini Pro model. Connect it to GitHub with the agent account, never with the skipper's account: an LGTM from the skipper's account is an approval. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. Do not send work to it before the skipper confirms the runner and it passes a process test. |
 
 The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false. Cursor and Google Antigravity can also run models of other companies. Set one fixed model of the correct company. Do not use an automatic model choice.
 
