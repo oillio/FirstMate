@@ -5,7 +5,7 @@
 # Source, in order:
 #   1. The file that the Claude Code hook stamp-commit-model.sh wrote just before
 #      this commit (used only if it is less than 5 minutes old, then deleted).
-#   2. The environment variable FIRSTMATE_MODEL. Other agents (Codex, Grok)
+#   2. The environment variable FIRSTMATE_MODEL. Other agents (Codex, Gemini, Grok)
 #      set this in their session. Example: FIRSTMATE_MODEL=gpt-5-codex
 #   3. Nothing. A commit with no trailer is a human commit.
 #

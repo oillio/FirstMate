@@ -27,13 +27,14 @@ The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). A
 | Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. Most of the volume. |
 | Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
 | ChatGPT | `agent:chatgpt` or `agent:any` | Outside reviews of major changes. Self-contained builds labelled `agent:any`. |
+| Gemini | `agent:gemini` or `agent:any` | The same as ChatGPT. |
 | Grok | `agent:grok` or `agent:any` | The same as ChatGPT. Also research with current web sources. |
 
 An `agent:claude` issue with no `model:` label goes to Sonnet.
 
 Rotation, for broad input:
 
-- Outside reviews of major changes alternate between ChatGPT and Grok. The Coordinator picks the agent that did not do the last one.
+- Outside reviews of major changes rotate between the outside agents that have a runner (table below). The Coordinator picks the agent that did its last review the longest time ago.
 - Each month, the Coordinator opens one read-only "architecture review" issue for each outside agent. Each issue covers one area that the agent has not reviewed yet. The result is a comment with findings, not a pull request.
 - The independent-review rules in `AGENTS.md` section 5 still apply. The rotation never makes a reviewer the same model as the author.
 
@@ -44,8 +45,9 @@ One runner for each agent label, with one exception. Two scheduled tasks with th
 | `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
+| `agent:gemini` | Not set up yet [VERIFY]. Plan: a second Cursor automation, with a Gemini model. Do not send work to it before the skipper confirms the runner and it passes a process test. |
 
-The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false.
+The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false. Cursor and Google Antigravity can also run models of other companies. Set one fixed model of the correct company. Do not use an automatic model choice.
 
 Credits: nobody in the repository can see a credit balance. The merge audit counts the work of each agent and model once a month (`.agents/prompts/merge-audit.md`). The skipper adjusts the routing from that count and from the balances that only the skipper can see.
 
@@ -55,9 +57,9 @@ A cloud session (Claude Code on the web, a claude.ai project thread) can run Cla
 
 1. The author writes the review request in the pull request: the link, the tier, the requirement IDs, and the text of `.agents/prompts/independent-review.md`. For a new round, it also links the earlier findings and responses.
 2. Run it with one of these:
-   - The scheduled work-pickup task of ChatGPT or Grok. Label the pull request `ready`, `role:verifier`, and `agent:chatgpt` or `agent:grok` (`AGENTS.md` section 6).
+   - The scheduled work-pickup task of ChatGPT, Gemini, or Grok. Label the pull request `ready`, `role:verifier`, and `agent:chatgpt`, `agent:gemini`, or `agent:grok` (`AGENTS.md` section 6).
    - Codex CLI on the Mac, in the repository folder. It reads `AGENTS.md`. Ask: "Review pull request #N. Follow .agents/prompts/independent-review.md." [VERIFY] Codex CLI is installed (issue #10).
-   - ChatGPT or Grok in a chat. Paste the request. The repository is public, so a model with web access can read the pull request. Otherwise paste the diff.
+   - ChatGPT, Gemini, or Grok in a chat. Paste the request. The repository is public, so a model with web access can read the pull request. Otherwise paste the diff.
 3. Post the result in the pull request. Start it with `Reviewer: Verifier, <exact model ID>, run by <person or tool>`.
 
 ## 4. Rules for all agents

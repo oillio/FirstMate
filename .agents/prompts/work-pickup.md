@@ -1,6 +1,6 @@
 # Prompt: work pickup
 
-Each agent (Claude, ChatGPT, Grok) runs this prompt as a scheduled task. Put your own name in `<agent>`: `claude`, `chatgpt`, or `grok`.
+Each agent (Claude, ChatGPT, Gemini, Grok) runs this prompt as a scheduled task. Put your own name in `<agent>`: `claude`, `chatgpt`, `gemini`, or `grok`.
 
 Each run starts with no memory of earlier runs. GitHub is your only memory. So each run first finds your own unfinished work, and continues it. Only then does it take new work.
 
