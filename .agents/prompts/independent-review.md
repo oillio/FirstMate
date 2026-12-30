@@ -15,7 +15,9 @@ Review pull request <number or branch>. Its tier is <tier>. The requirement IDs 
 5. Run `make check`. Report the command and its output. If you cannot run it, say so.
 6. Do not comment on style.
 7. For tier R, give a failing test for each blocker and each major finding. Before ADR-0005, give a test case: inputs, state, expected result, actual result. A finding with no test is a question.
-8. Mark each claim that you did not confirm with [VERIFY], and say where you looked.
+8. Look for transmit code by hand. `transmit-guard` does not expand macros, so a macro can hide an include or a send call.
+9. Read the "Skipper review" line in the pull request. Decide for yourself with `AGENTS.md` section 5, "When the skipper reviews". Write one line: `Skipper review: needed | not needed, <reason>`. If you want the skipper's opinion on anything, write "needed" and the question.
+10. Mark each claim that you did not confirm with [VERIFY], and say where you looked.
 
 For a new round, also read the earlier findings and the author's responses. For each earlier finding, say: closed (fixed), closed (reason accepted), or open (with the reason). An open finding keeps the verdict at CHANGES NEEDED or BLOCK.
 
