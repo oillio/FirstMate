@@ -40,3 +40,9 @@ The equipment answers for week 1 are not in this repository. They moved to the p
 - DRAFT: work in progress. Not binding.
 - RATIFIED: the skipper approved it. Changes need a pull request.
 - SUPERSEDED: a newer document replaces it. The file stays for history.
+
+## Files added on 30 Dec 2026
+
+| File | Content |
+|---|---|
+| [process/deployment-and-incident-plan.md](process/deployment-and-incident-plan.md) | Plan for deployment and incident procedures (issue #150). DRAFT. |
