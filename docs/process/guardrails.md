@@ -13,6 +13,7 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 | Branch ruleset | No direct push to `main`, no force push, no branch delete. Required checks must pass. | GitHub ruleset ([repository-settings.md](repository-settings.md)) | Strong |
 | Independent review | A different role reviews each pull request before an agent merges it. A larger change also needs a different model. A major change needs a model from a different company. | `AGENTS.md` section 5, checked by the merge audit | Weak. The role and model are a claim. |
 | Merge audit | Checks each merged pull request after the fact. Opens an `audit:finding` issue for each problem. | Scheduled agent task ([.agents/roles/auditor.md](../../.agents/roles/auditor.md)) | Detection only, after the merge |
+| Deployment audit | Two agent families audit the exact commit, the configuration, and the install and rollback procedures before a release goes aboard | `AGENTS.md` section 5. The skipper's LGTM on the production list, with both audits linked. | Medium. No CI check finds a missing audit, and the family of an auditor is a claim. |
 | `deny` rules | Claude Code refuses force push, push to `main`, and hard reset | `.claude/settings.json` | Medium. Tripwire only. |
 | Stop hook | When Claude tries to stop with changed files and `make check` fails, Claude continues | `.claude/hooks/stop-check.sh` | Medium. Stops a false "done". |
 | `Model:` and `Session-Models:` trailers | Show which model made each commit | Git hook | Detection only |
@@ -28,6 +29,10 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 - Hooks and `deny` rules are best-effort. Other agents (Codex, Grok) do not read `.claude/settings.json`. For them, only CI, the ruleset, and the audit apply.
 - The Stop hook lets Claude stop at the second attempt in one turn, to prevent a loop. Claude must then report the failure.
 - The skipper's own GitHub credentials are on the Mac. A determined agent on the Mac could use them.
+
+- Before production, tier R code gets one review by a different model. That model can be another Claude model with the same blind spots. The deployment audit finds some of these defects later, in a larger and slower review. The skipper chose this on 30 Dec 2026.
+- A deployment audit reads much code at one time, so it finds less for each line than a small review. Deploy in small steps. Two families can also make the same error when the specification is wrong. Replay and tests aboard stay necessary.
+- Only Claude and Grok have a runner now ([ai-team.md](ai-team.md) section 2). So the two families are Claude and Grok, and the author's family is usually one of them.
 
 ## 3. When the controls grow
 

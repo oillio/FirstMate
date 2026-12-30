@@ -1,18 +1,20 @@
-# ADR-0018: Skipper review of runtime code
+# ADR-0018: Skipper review of runtime code, and the deployment audit
 
-Status: Proposed
-Date: 2026-12-22
+Status: Accepted
+Date: 2026-12-30
 Door: Two-way
 Requirements: none
 Depends on: ADR-0004, ADR-0005, ADR-0006
-Supersedes: three sentences in the Consequences of ADR-0005 and ADR-0006 (see Decision). All other text of both ADRs stays Accepted.
-Rule: A change in src/ does not need the skipper only because it is in src/. It needs the skipper's LGTM in the cases of AGENTS.md hard rule 9 and section 5, "When the skipper reviews". Where ADR-0005 or ADR-0006 says that the skipper reviews src/ code, this rule applies instead.
+Supersedes: four sentences in the Consequences of ADR-0005 and ADR-0006 (see Decision). All other text of both ADRs stays Accepted.
+Rule: A change in src/ does not need the skipper only because it is in src/. It needs the skipper's LGTM in the cases of AGENTS.md hard rule 9 and section 5, "When the skipper reviews". Where ADR-0005 or ADR-0006 says that the skipper reviews src/ code, this rule applies instead. Before a component goes into production, and before each later release, two agent families audit the exact commit (AGENTS.md section 5, "Deployment audit").
 
 ## Context
 
 ADR-0005 and ADR-0006 cite hard rule 9 of `AGENTS.md` as it was on 15 Dec 2026. That text sent runtime code in `src/` to the skipper. The check `adr-approval` applied it to each change in `src/`.
 
 On 22 Dec 2026 the skipper said, in the project thread: "I don't need to see every pr that makes a change to src. There is no active critical code yet." The skipper wants to see major changes to the design and structure, and contentious changes. Stricter controls come when code goes into production.
+
+On 30 Dec 2026 the skipper commented on pull request #155: "Consider adding a step before deployment to audit all code in deployment, all config changes, and all procedures around deployment and rollback. Audit done by two agent families. My thought is doing this will protect against bad code reaching production while reducing the amount of oversight needed on the main branch."
 
 Hard rule 5 forbids an edit to an Accepted ADR. So this ADR records the change.
 
@@ -30,9 +32,15 @@ Hard rule 5 forbids an edit to an Accepted ADR. So this ADR records the change.
 - Disadvantages: some cases need the judgement of the author and the reviewer. CI cannot find them.
 - Risks: a design change or the first alarm code inside an existing component reaches `main` without the skipper. The merge audit finds it after the merge. The code is not in production at that time.
 
+### Option C: Option B, a deployment audit by two families, and one review on `main`
+
+- Advantages: the strict review looks at the exact code, configuration, and procedures that go aboard. Work on `main` is faster.
+- Disadvantages: a large audit finds less for each line than a small review. A wrong interface or test can stay on `main` for a long time, and later work builds on it.
+- Risks: before production, tier R code can have only Claude authors and Claude reviewers. The audit is the first look by another company.
+
 ## Decision
 
-Option B, when the skipper accepts this ADR.
+Option C. The skipper chose it in the project thread on 2026-12-30 ("Add audit, lighter reviews on main"). Tests of an alarm, CI checks, and the hard rules keep the review by another company on `main`.
 
 It supersedes these sentences:
 
@@ -40,18 +48,22 @@ It supersedes these sentences:
 |---|---|---|
 | ADR-0005 | "Hard rule 9 brings back the skipper's review for `src/` and the alarm path, and that code is Rust." | The review comes in the cases of `AGENTS.md` section 5, and before production. |
 | ADR-0005 | "Hard rule 9 does not change: the first pull request with runtime code in `src/` needs the skipper's LGTM." | Hard rule 9 changed. That first pull request (#83) had the LGTM. |
+| ADR-0005 | "Use an independent review by a model from a different company for tier R and R+ changes." | For code that is not in production, one review by a different model. A model from a different company audits the code before production. |
 | ADR-0006 | "The skipper must review it (ADR-0005, hard rule 9)." | The skipper reviews the decode code before it goes into production. |
 
-The mitigations in ADR-0005 stay: a small Rust CORE, a plain-language specification and test table for each alarm rule, and a review by a model from a different company for tier R and R+.
+The other mitigations in ADR-0005 stay: a small Rust CORE, and a plain-language specification and test table for each alarm rule.
 
 ## Consequences
 
 - Easier: a bug fix, a test, or a new value in `src/` merges after the agent reviews.
 - Harder: the reviewer must decide if a change needs the skipper. A wrong decision is found only after the merge.
 - The step into production is a larger review for the skipper, because more code is new to them at that time.
+- Each release needs two audit issues and a rollback that somebody tested. This makes a release slower, so releases must be few and small.
+- The Coordinator's final review of tier R and R+ stops. The deployment audit replaces it.
 - ADR-0013 (Deferred) comes back with the first component in production, not with the first `src/` code.
 
 ## Review
 
 - Independent reviewer (model and date): grok-4.7, 2026-12-22, on pull request #155 (finding F1 asked for this ADR).
+- Skipper decision: Dan, project thread, 2026-12-30. The skipper's LGTM on pull request #155 is the acceptance.
 - Findings and responses: in pull request #155.

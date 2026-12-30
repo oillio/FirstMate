@@ -207,4 +207,4 @@ Durations are estimates. The Fable estimate (requirements section 7) is 26 to 40
 - **Decision load.** Four Proposed ADRs and seven open questions are a lot for one person. Section 6 gives the latest point for each. Decide the two-way doors fast.
 - **Internet aboard.** All the agents need internet. Plan agent work for times with a good connection.
 - **Scope creep.** Each new idea goes in an issue, not in the current phase.
-- **Solo review.** The skipper is the only human gate. Rust in the alarm path makes this gate harder (ADR-0005, consequences). Use a reviewer from a different model company for each tier R change. This reduces the risk. It does not remove it.
+- **Solo review.** The skipper is the only human gate. Rust in the alarm path makes this gate harder (ADR-0005, consequences). Use the deployment audit by two agent families before production (`AGENTS.md` section 5). This reduces the risk. It does not remove it.
