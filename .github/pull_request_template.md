@@ -31,5 +31,5 @@ $ make check
 - [ ] Docs updated
 - [ ] No language model in the detection or alarm path
 - [ ] No transmission on the NMEA 2000 bus except ADR-0002 alert messages
-- [ ] Adds runtime code (`src/`) or changes the alarm path? Then the skipper's LGTM is needed (AGENTS.md hard rule 9)
+- [ ] Skipper review (AGENTS.md section 5, "When the skipper reviews"): <!-- not needed / major design / contentious / critical, and the reason in one sentence -->
 - [ ] A `Session-Models:` trailer on a commit? Then name the models here

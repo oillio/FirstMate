@@ -40,11 +40,12 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer. |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository. |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Do not build a store of sailing books or AI-development articles. Put boat facts, decisions, goals, plans, procedures, and reference notes in the vessel repository, legal and administrative decisions in the admin repository, photos, video, and original documents in the boat's Drive folder, and trackers in the Sheets. Keep safety values in the vessel repository only. Never write a First Mate observation there as a fact. |
+| [0018](0018-skipper-review-of-runtime-code.md) | Skipper review of runtime code, and the deployment audit | A change in src/ does not need the skipper only because it is in src/. It needs the skipper's LGTM in the cases of AGENTS.md hard rule 9 and section 5, "When the skipper reviews". Where ADR-0005 or ADR-0006 says that the skipper reviews src/ code, this rule applies instead. Before each release runs aboard, two agent families audit the exact commit (AGENTS.md section 5, "Deployment audit"). |
 <!-- adr-rules:end -->
 
 ## What needs review
 
-Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. Only an ADR acceptance needs the skipper.
+Open the board column "Needs skipper", or the open pull requests with the label `type:adr`. For ADRs, only an acceptance or a change to an Accepted ADR needs the skipper. `AGENTS.md` section 5, "When the skipper reviews", gives the other cases.
 
 ## Index
 
@@ -70,4 +71,5 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0015](0015-user-interface-language.md) | User interface language and platform | Proposed | Two-way for the first screens |
 | [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Proposed | One-way |
 | [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Proposed | Two-way |
+| [0018](0018-skipper-review-of-runtime-code.md) | Skipper review of runtime code, and the deployment audit | Accepted | Two-way |
 <!-- adr-index:end -->
