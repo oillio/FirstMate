@@ -12,10 +12,10 @@ Each role is a file in `.agents/roles/`. Any agent can take any role. A role is 
 | Implementer | Code and unit tests on a branch, to a specification | Change specifications or acceptance tests |
 | Verifier | Acceptance tests, seeded-defect tests, independent code review | Review code that it wrote |
 | Domain Reviewer | Seamanship, COLREGs, NMEA 2000, marine standards review | Approve code changes alone |
-| Auditor | Scheduled merge audit, docs, ADR index, traceability, sync of copies | Change requirements content. Fix or revert a merge. |
-| Coordinator | Plans and routes work, owns `AGENTS.md` and the architecture, final review of tier R and R+. Claude Opus only. | Review its own work. Accept ADRs. |
+| Auditor | Scheduled merge audit, deployment audit, docs, ADR index, traceability, sync of copies | Change requirements content. Fix or revert a merge. |
+| Coordinator | Plans and routes work, owns `AGENTS.md` and the architecture. Claude Opus only. | Review its own work. Accept ADRs. |
 
-The skipper is the only human. In the planning phase, the skipper accepts ADRs and reads the audit findings. Agents merge after an independent review (`AGENTS.md` section 5).
+The skipper is the only human. The skipper accepts ADRs, reviews the cases in `AGENTS.md` section 5, "When the skipper reviews", and reads the audit findings. Agents merge all other changes after an independent review (`AGENTS.md` section 5).
 
 ## 2. Model routing
 
@@ -23,7 +23,7 @@ The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). A
 
 | Agent and model | Labels | Work |
 |---|---|---|
-| Claude Opus | `agent:claude`, `model:opus` | Coordinator (`.agents/roles/coordinator.md`): plans, labels issues, owns `AGENTS.md` and the architecture, does the final review of tier R and R+. Writes little itself. |
+| Claude Opus | `agent:claude`, `model:opus` | Coordinator (`.agents/roles/coordinator.md`): plans, labels issues, owns `AGENTS.md` and the architecture. Writes little itself. |
 | Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. Most of the volume. |
 | Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
 | ChatGPT | `agent:chatgpt` or `agent:any` | Outside reviews of major changes. Self-contained builds labelled `agent:any`. |

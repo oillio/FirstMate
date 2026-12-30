@@ -5,15 +5,16 @@ Status: DRAFT. Several parts are candidates, not decisions. They are marked.
 ## 1. The flow of work
 
 1. **Requirement.** The skipper and the Architect write or change a requirement in `docs/requirements/`. Each requirement has a stable ID.
-2. **Specification.** The Architect writes an Agent Specification for the subsystem in `docs/specs/`. In the planning phase, an independent review is enough. The skipper's approval of specifications comes back with the first runtime code (`AGENTS.md` hard rule 9).
+2. **Specification.** The Architect writes an Agent Specification for the subsystem in `docs/specs/`. A new specification, or a change to its scope, authority limits, or failure behaviour, needs the skipper's LGTM (`AGENTS.md` section 5, "When the skipper reviews").
 3. **Tests first.** The Verifier writes the acceptance tests and the seeded-defect tests from the specification, before the code.
 4. **Build.** The Implementer writes the code on a branch and opens a pull request.
-5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change, and a different role and a model from a different company for a major change, which includes tier R and R+ (`AGENTS.md` section 5).
+5. **Independent review.** A reviewer that did not write the change reviews it: a different role for a minor change, a different role and a different model for a larger change, and a different role and a model from a different company for a major change (`AGENTS.md` section 5).
 6. **Domain review.** The Domain Reviewer checks seamanship and marine standards, for tier M and above.
-7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. For runtime and alarm-path code, the skipper's gate comes back (hard rule 9): the skipper reads the specification, the tests, and the review findings.
+7. **Merge.** The author merges after the review passes and CI is green. An ADR acceptance needs the skipper's LGTM. A major design change, a contentious change, and critical code also need it (`AGENTS.md` section 5).
 8. **Audit.** The Auditor checks each merge after the fact, and keeps the docs, the ADR index, and the traceability current.
+9. **Deployment audit.** Before each release runs aboard, two agent families audit the exact commit, the configuration, and the install and rollback procedures (`AGENTS.md` section 5, "Deployment audit").
 
-In the planning phase, the skipper reviews ADR acceptances and the audit findings only. When runtime code starts, the skipper concentrates attention on steps 2, 3, and 7. The skipper does not need to read every line of code. The skipper must read every test for tier R and R+.
+The skipper reviews ADR acceptances, major design changes, contentious changes, and the audit findings. Before a component becomes critical, the skipper reads its specification, all its tests, and the findings of the deployment audit. The skipper does not need to read every line of code.
 
 ## 2. Stakes tiers (candidate)
 
@@ -23,7 +24,7 @@ These tiers come from earlier design work. They are candidates until an ADR acce
 |---|---|---|---|
 | L | Low consequence. Advice that a person checks. | Sail-trim text, maintenance reminders | CI, one review |
 | M | Intermediate. Wrong output can cause a bad decision. | Route planner, FR-CHART | CI, independent review, domain review |
-| R | Regulated or safety-relevant. Wrong output can cause harm. | CORE, anchor watch, hazard lookout | All of M, plus a different-family reviewer, seeded defects, skipper reads all tests |
+| R | Regulated or safety-relevant. Wrong output can cause harm. | CORE, anchor watch, hazard lookout | All of M, plus seeded defects. A deployment audit by two agent families before each release. The skipper reads all tests before the component becomes critical. |
 | R+ | Active control of equipment. | Docking assistant (future) | Not in scope. Needs its own process ADR. |
 
 ## 3. Branches and pull requests
