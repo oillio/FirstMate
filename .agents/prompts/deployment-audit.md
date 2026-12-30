@@ -2,9 +2,9 @@
 
 Use this prompt before a release runs aboard. The rules are in `AGENTS.md` section 5, "Deployment audit". Two auditors from two agent families each do this audit in a new session.
 
-## The issue must give
+## The release issue must give
 
-The author fills in this list. If an item is missing, the auditor asks for it, releases the issue, and stops.
+The author fills in this list in the release issue. If an item is missing, the auditor asks for it in the audit issue, removes `claimed`, does not add `ready`, and stops. The author adds `ready` when the item is there.
 
 - The component, its class (critical or not critical), and the full commit ID on `main`.
 - The last deployed commit, or "first release".
@@ -19,7 +19,7 @@ Vessel configuration is private (hard rule 8). Do not put its values in the issu
 
 ---
 
-Read `AGENTS.md`, `.agents/roles/auditor.md`, and the audit issue. Do not read the audit issue of the other family before you post your findings.
+Read `AGENTS.md`, `.agents/roles/auditor.md`, the release issue, and your audit issue. Do not read the audit issue of the other family before you post your findings.
 
 1. Check out the exact commit. Run `make check`, and the tests of the component. Report each command and its output. If you cannot run one, say so.
 2. Read the specification and the requirements. Then read the code. First release: read all of it. Later release: read each change since the last deployed commit, and the code that it touches. List the files that you read.
@@ -39,4 +39,4 @@ After a fix, audit the changes between the commit that you audited and the new c
 
 Start your comment with one line: `Deployment audit: <exact model ID>, commit <full commit ID>`.
 
-End with one line: BLOCK, CHANGES NEEDED, or NO FINDINGS. With NO FINDINGS, the commit ID in the first line is the only commit that you passed.
+End with one line: BLOCK, CHANGES NEEDED, or NO FINDINGS. With NO FINDINGS, the commit ID in the first line is the only commit that you passed. Then follow `AGENTS.md` section 5, "Deployment audit", step 6: close the audit issue, or give it back to the author.

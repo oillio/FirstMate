@@ -71,13 +71,13 @@ class ReasonTests(unittest.TestCase):
         self.assertEqual(c.reasons(change, []), [])
         self.assertEqual(c.reasons(change, ["src/core/data", "src/core/dataplane/src/lib"]), [])
 
-    def test_code_is_critical_needs_lgtm(self):
+    def test_critical_code_needs_lgtm(self):
         for listed in ("src/core", "src/core/alarm.rs"):
             for before, after in ((None, "x"), ("x", "y"), ("x", None)):
                 found = c.reasons([("src/core/alarm.rs", before, after)], [listed])
                 self.assertIn("hard rule 9", found[0], (listed, before, after))
 
-    def test_root_build_files_count_as_listed_when_anything_is_is_critical(self):
+    def test_root_build_files_count_as_listed_when_anything_is_critical(self):
         for path in c.BUILD_FILES:
             self.assertEqual(len(c.reasons([(path, "a", "b")], ["src/core"])), 1, path)
             self.assertEqual(c.reasons([(path, "a", "b")], []), [], path)

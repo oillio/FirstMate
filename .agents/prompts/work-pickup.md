@@ -64,7 +64,7 @@ Read the role file that the `role:` label names, in `.agents/roles/`. Do the wor
 
 - Before you continue an item from list A, read all its comments, the latest review, and the branch. Continue the existing branch. Do not start again from `main`.
 - A review: apply rule 4 first. Follow `.agents/prompts/independent-review.md`. Post the findings as a comment that starts `Reviewer: <role>, <exact model ID>, run by <tool>`. Then hand back (rule 6).
-- A deployment audit (an issue with the title `Deployment audit: ...`): follow `.agents/prompts/deployment-audit.md`.
+- A deployment audit (an issue with the title `Deployment audit: ...`): follow `.agents/prompts/deployment-audit.md`. When you post the verdict, the item is done: with NO FINDINGS, close it. With findings, remove `claimed` and do not add `ready`. Do not release it.
 - An issue: work on a branch and open a pull request, as `AGENTS.md` section 5 says. Ask for a review with rule 5.
 - After a fix for a review finding: answer each finding in the pull request. Then ask for the next round with rule 5.
 - Run `date -u` before each step. When the run is 90 minutes old, stop the work, push the branch, and release the item (section 7), also in the middle of an item.
@@ -74,7 +74,7 @@ Read the role file that the `role:` label names, in `.agents/roles/`. Do the wor
 
 Leave nothing in your head. The next run knows only what is on GitHub. Do this for each item before you take the next one. At the end of the run, say how many items you took and what state each one is in.
 
-- Done: the item is handed to a reviewer, merged, or closed, as the rules say.
+- Done: the item is handed to a reviewer or back to its author, merged, or closed, as the rules say.
 - Not done, or the run is 90 minutes old: push your branch. Release the item (rule 9). The comment starts `Released: <exact model ID>, <role>, <UTC time>`. It gives the branch name, what is done, what is left, and what blocks you. The next run of your family finds it in list A (A6).
 
 Write in ASD-STE100 Simplified Technical English. Mark each claim that you did not confirm with [VERIFY].

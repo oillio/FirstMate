@@ -100,7 +100,7 @@ These are not major: a bug fix, a test, a refactor inside one component, a new v
 **3. Critical code.** A component is critical when the skipper says so, because the crew relies on it for the safety of people or the boat. No component is critical now. A component that is not critical can run aboard without the skipper's LGTM, after its deployment audit (below).
 
 - `tools/critical-paths.json` lists the paths of the critical components. The list is empty now.
-- Before a component becomes critical, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Give its borders: what is in it, what it needs from outside (for example the operating system), and what can stop it. Link the two issues of the deployment audit. Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
+- Before a component becomes critical, open a pull request that adds its paths to the list. Include each path that it needs to build and run, for example shared crates and `Cargo.lock`. Give its borders: what is in it, what it needs from outside (for example the operating system), and what can stop it. Link the release issue. Give the test evidence and the open risks. Propose the stricter controls that this component needs. Start with the deferred guards in [ADR-0013](docs/decisions/0013-guard-files-and-approval-guard.md).
 - The skipper's LGTM on that pull request makes the component critical. Keep critical components few, small, and simple.
 - A component that can transmit on the bus goes on the list before it runs on the bus of the boat.
 - Do not tell the crew to rely on a component for safety when it is not on the list.
@@ -124,18 +124,26 @@ How to ask:
 
 A release needs a deployment audit before it runs aboard, when a person can see or hear its output, or when it can transmit. A recorder that only writes files, and a test whose output goes only to a log, need no audit. The merge audit is different: it runs after each merge, and checks only that the merge followed the rules.
 
-1. **Ask.** The author opens two issues, one for each of two agent families. A family is one company or one open source project, for example Claude, ChatGPT, Gemini, or Grok. The title is `Deployment audit: <component>, <commit>, <family>`. Add `ready`, `role:auditor`, the `agent:` label of the family, and for Claude a `model:` label. Follow the list in [.agents/prompts/deployment-audit.md](.agents/prompts/deployment-audit.md) for the content.
+1. **Ask.** The author opens one release issue for each release, also when it is not critical. The title is `Release: <component>, <commit>`. Follow the list in [.agents/prompts/deployment-audit.md](.agents/prompts/deployment-audit.md) for the content. Then the author opens two audit issues that link to it, one for each of two agent families. A family is one company or one open source project, for example Claude, ChatGPT, Gemini, or Grok. The title is `Deployment audit: <component>, <commit>, <family>`. Its "Done when" is: a comment of this family gives NO FINDINGS on the commit. Add `ready`, `role:auditor`, the `agent:` label of the family, and for Claude a `model:` label.
 2. **Families.** The author's family is the family that wrote most of the code in the scope.
    - Critical component: two families, and neither is the author's.
    - Other component: one family that is not the author's, and one more, which can be the author's.
 3. **Auditors.** Each auditor uses a new session. It posts its own findings before it reads the other audit. In the author's family, use a model that has no `Model:` trailer in the audited code. If each model of the family wrote part of it, use a new session of any of them. Section 6, rule 4, does not apply to a deployment audit. This rule applies.
 4. **Scope.** First audit of a component: all its code. Later audits: all changes since the last deployed release, and the code that they touch. Each audit also covers the configuration, the dependency versions, the install procedure, the rollback procedure, and the test procedure for the crew.
-5. **External software**, for example Signal K or the operating system: pin the version. Do not audit its code. Both auditors read the release notes from the installed version to the new version. If one of them finds a possible problem, research it before the deployment. This needs no person.
-6. **Findings.** A fix is a normal pull request. After a fix, both auditors audit the changes since the commit that they audited. The audit passes when both families give NO FINDINGS on the same commit. Only the auditor closes its finding.
-7. **Approval.** Each release of a critical component needs the skipper's approval. The first one is the LGTM on the pull request for the critical list. For a later one, open an issue with `needs:skipper`. Link both audits. Give the changes, the open risks, the crew test procedure, and the rollback procedure. A release of another component needs no approval. An install underway always needs consent (CORE-PL-01).
-8. **Deploy only the audited commit.** If a file in the audit scope changed after the audited commit, do step 6 first.
+5. **External software**, for example Signal K: pin the version. Do not audit its code. Both auditors read the release notes from the installed version to the new version. If one of them finds a possible problem, research it before the deployment. When the software is not critical, this needs no person. The operating system of a computer that runs a critical component is critical too: step 2 and step 7 apply to it as to a critical component.
+6. **Findings.** The audit passes when both families give NO FINDINGS on the same commit. Only the auditor closes its finding.
+   - NO FINDINGS: the auditor removes `claimed` and closes its audit issue.
+   - CHANGES NEEDED or BLOCK: the auditor removes `claimed`, and does not add `ready`. A fix is a normal pull request. Then the author writes the new commit in the release issue and in both audit issues, reopens a closed one, and adds `ready`. Both auditors audit the changes since the commit that they audited.
+7. **Approval.**
+   - Critical component: each release needs the skipper's approval. The first one is the LGTM on the pull request for the critical list. For a later one, add `needs:skipper` to the release issue, with the changes, the open risks, the crew test procedure, and the rollback procedure.
+   - Other component: no approval, except in the cases below.
+   - No install when an alarm is active.
+   - Ask the crew before an install underway (CORE-PL-01). Also ask when a plan to go underway in the next 12 hours is known.
+   - Ask before an install when no crew is aboard, or when the crew is asleep. This starts when a component is critical and First Mate can detect if the crew is aboard.
+   - The crew can request a rollback at any time, also during an alarm.
+8. **Deploy only the audited commit.** If a file in the audit scope changed after the audited commit, do step 6 first. After the install, write the date, the installed commit, and the result in the release issue, and close it. An agent can close it when the skipper approved the release or when no approval was necessary.
 
-No CI check finds a missing audit. For a critical component, CI requires the skipper's LGTM for the critical list, and the skipper gives it only when both audits are linked.
+No CI check finds a missing audit. The merge audit looks for release issues, but it cannot see an install that nobody recorded. For a critical component, CI requires the skipper's LGTM for the critical list, and the skipper gives it only when both audits are linked.
 
 ### When to continue and when to stop
 

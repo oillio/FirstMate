@@ -185,7 +185,8 @@ CRATE_WORD = re.compile(r"\b(?:canboat|socketcan|embedded[-_]can)\b")
 # metavariable, then "=" or another metavariable is an error. The idiom $(#[$m])* stays allowed.
 # The guard does not expand macros. A macro can still build a #[path] attribute or an include! call in a form
 # that the scan does not see. The independent review looks for it (.agents/prompts/independent-review.md), and
-# no code that can transmit runs on the bus of the boat without the skipper's LGTM (hard rule 9).
+# a process rule puts a component that can transmit on the critical list before it runs on the bus of the boat
+# (AGENTS.md section 5). CI checks a change to the list, not what runs on the boat.
 HIDDEN_CODE = re.compile(r"\binclude\b|[\[(,]\s*(?:r#)?path\s*=|[\[(,]\s*\$\w+\s*(?:=(?!=)|\$)")
 
 _RUST_CHAR = re.compile(r"'(?:\\.[^']*|[^\\'\n])'")
