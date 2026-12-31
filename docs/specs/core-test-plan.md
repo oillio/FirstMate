@@ -67,7 +67,7 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | AC-CS-12 (proposed) | P6, P8, P9 | 3 | fault injection | Fill the log and recorder storage. Raise an alarm. Restart CORE. | "The alarm sounds at once and comes back after the restart (B9, CORE-AB-17)." | OQ-CS-4, OQ-CS-5 | Not written |
 | AC-CS-13 (proposed) | P6 | 3 | fault injection | One alarm raised and cleared many times, past the snapshot point. Restart. | "The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9)." The bound is [VERIFY]. | OQ-CS-4 | Not written |
 | AC-CS-14 (proposed) | P6, P7 | 3 | unit | The P7 queue filled with lower-level entries. Then one emergency. | "The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4)." The queue size is [VERIFY]. | OQ-CORE-1 | Not written |
-| AC-CS-15 (proposed) | P10, P12, P13 | 3 | hardware-in-loop | Live CORE is stopped. A replay process runs on the same host and completes its cycles. | "Sounder 2 sounds within the watchdog time [VERIFY] (OQ-CORE-4). P13 does not treat replay progress as live CORE progress (B7, B8)." | OQ-CORE-4, OQ-CS-6 | Not written. The test needs P12. It is not part of issue 165. |
+| AC-CS-15 (proposed) | P10, P12, P13 | 3 | hardware-in-loop | Part 1: hold live CORE stopped, so that P13 cannot start it. A replay process runs on the same host and completes its cycles for the full watchdog time. Part 2: P13 runs. Stall live CORE with the process alive, while the replay process runs. | Part 1: "Sounder 2 sounds within the watchdog time [VERIFY] (OQ-CORE-4)." Part 2: "P13 restarts live CORE. Replay progress does not count as live CORE progress (B7, B8)." | OQ-CORE-4, OQ-CS-6 | Not written. The test needs P12. It is not part of issue 165. |
 
 ## 4. Test rows: evals from core.md section 8
 
@@ -133,7 +133,7 @@ Rows with test kind "aboard" or "hardware-in-loop". A hardware-in-loop test can 
 | AC-CORE-13 | aboard | The crew, the paper packs, and a timer. Repeat each season. |
 | AC-CS-1 | aboard | The CAN interface and the live bus. Procedure: `tools/bus-recorder/RUNBOOK.md` part 4. |
 | AC-CS-10 | hardware-in-loop | P12 and sounder 2 for the "sounds within the watchdog time" part. The stall part runs on a bench. |
-| AC-CS-15 | hardware-in-loop | P12 and sounder 2. Live CORE stopped. A replay process on the same host. |
+| AC-CS-15 | hardware-in-loop | P12 and sounder 2. Part 1: live CORE held stopped. Part 2: P13 runs, live CORE stalled, replay process runs. |
 | Eval: hang detection | hardware-in-loop | Same as AC-CS-10 |
 | Eval: 30 nights | aboard | Same as AC-CORE-7 |
 | Eval: replay regression (real data) | aboard | Real captures: RUNBOOK part 8 |

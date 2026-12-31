@@ -105,7 +105,7 @@ This section is not in the template. CORE has many parts, and the inputs and out
 | P10 Replay source | Feeds recorded files to P2 in place of P1. Sets the replay flag on each value. | Rust | CORE-REC-03 to CORE-REC-05 |
 | P11 Print service | Reads the log stream. Builds and prints the packs. Reports printer health and each print result to P6. It is an input source only. P6 detects its silence (B10). | Python by ADR-0005 (not critical CORE). See OQ-CS-3. | CORE-PRN-01 to CORE-PRN-21, CORE-PRN-30 |
 | P12 Watchdog and sounder 2 | Hardware that sounds when the heartbeat from P6 stops. Not in the CORE process and not on the CORE power path [VERIFY]. | Hardware | CORE-AB-04, CORE-AB-05 |
-| P13 Supervisor | Starts CORE. Restarts it after a crash, and after a hang: it reads the live progress signal of P12 (B8), and restarts live CORE when the signal stops for longer than its limit [VERIFY]. Logs each gap. A replay process does not feed this signal. | Operating system service [STACK] | ADR-0005 (Rust panic), CORE-AB-05 |
+| P13 Supervisor | Starts CORE. Restarts it after a crash, and after a hang: it reads the same live progress signal that drives the heartbeat to P12 (B8), and restarts live CORE when the signal stops for longer than its limit [VERIFY]. Logs each gap. A replay process does not feed this signal. | Operating system service [STACK] | ADR-0005 (Rust panic), CORE-AB-05 |
 | P14 Interface | One versioned, language-neutral schema for all data that leaves CORE or enters it. | Schema format [STACK] | ADR-0005 |
 | P15 Comparison check | Compares CORE values with Signal K values for the same source and time. Logs each difference as a finding. Not an alarm input. | Python (not critical CORE). Reads P14 and Signal K only. | ADR-0006 |
 
@@ -226,7 +226,7 @@ Candidate rule for a maximum age (OQ-CORE-4): three times the nominal transmit i
 | Sources flap between good and bad | Many failovers | Failover count in a period | Return to the preferred source only after the stable period (CORE-DP-06). Log each failover. |
 | System clock jumps | A stale value looks fresh | P3 uses the monotonic clock only (CORE-DP-18) | Log the change. Flag values with a large sensor time difference. |
 | Decoder defect or a `canboat` crate change | Wrong values | Replay tests on recorded data; the Signal K comparison check | Pin the crate. Update only through a reviewed pull request (ADR-0006). |
-| Hang, deadlock, or stalled queue in P1 to P6 of live CORE | No rule runs. No alarm can fire. The process stays alive. | The live progress heartbeat stops, because it needs a full cycle of P1 (B8). P12 and P13 both read it. A replay process cannot keep this heartbeat alive. | P12 sounds sounder 2. P13 stops and restarts live CORE on the missing progress signal, not on process exit. CORE logs the gap. |
+| Hang, deadlock, or stalled queue in P1 to P6 of live CORE | No rule runs. No alarm can fire. The process stays alive. | The live progress heartbeat stops, because it needs a full cycle of P1 to P6 (B8). P12 and P13 both read it. A replay process cannot keep this heartbeat alive. | P12 sounds sounder 2. P13 stops and restarts live CORE on the missing progress signal, not on process exit. CORE logs the gap. |
 | Rust panic or crash in CORE | All CORE stops | P13 supervisor; P12 watchdog | P12 sounds sounder 2. P13 restarts CORE. CORE logs the gap. Alarm state comes back (CORE-AB-17). |
 | Alarm-state journal is damaged at restart | Alarms lost | Integrity check at start [STACK] | Raise an alarm. Treat every armed rule as unknown until its inputs are fresh. |
 | Alarm-state journal write fails | An alarm may not come back after a restart | Write error in P6 | The first alarm keeps sounding. Raise a separate alarm (B9). |
@@ -307,7 +307,7 @@ Proposed new criteria. Each needs a requirements pull request before it binds.
 - AC-CS-12. Full storage: fill the log and recorder storage, then raise an alarm and restart CORE. The alarm sounds at once and comes back after the restart (B9, CORE-AB-17).
 - AC-CS-13. Journal bound: raise and clear one alarm many times, past the snapshot point. The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9).
 - AC-CS-14. Transmit queue: fill the P7 queue with lower-level entries, then raise an emergency. The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4).
-- AC-CS-15. Replay heartbeat: stop live CORE. Run a replay process on the same host. The replay process completes its cycles. Sounder 2 sounds within the watchdog time [VERIFY] (B7, B8, CORE-AB-04, CORE-AB-05, OQ-CORE-4). P13 does not treat replay progress as live CORE progress.
+- AC-CS-15. Replay heartbeat, in two parts. Part 1: hold live CORE stopped, so that P13 cannot start it. Run a replay process on the same host. The replay process completes its cycles for the full watchdog time. Sounder 2 sounds within the watchdog time [VERIFY] (B7, B8, CORE-AB-04, CORE-AB-05, OQ-CORE-4). Part 2: P13 runs. Stall live CORE with the process alive, while the replay process runs. P13 restarts live CORE.
 
 ## 11. Build order
 
