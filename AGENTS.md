@@ -59,7 +59,7 @@ Each pull request needs one of these before you merge it:
 |---|---|
 | ADR acceptance, a change to an Accepted ADR, a compaction, a change to the `adr-approval` check, the critical list, or the transmit guard | The skipper's LGTM |
 | A major design or structure change, a contentious change, a component that becomes critical, or a change to critical code (hard rule 9, and "When the skipper reviews" below) | The skipper's LGTM |
-| Major: a change to critical code, a new, changed, or removed test of an alarm, a change to the hard rules (section 2), a change to this "Review and merge" section or to "Deployment audit", or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT or Grok) |
+| Major: a change to critical code, a new, changed, or removed test of an alarm, a change to the hard rules (section 2), a change to this "Review and merge" section or to "Deployment audit", or a change to a CI check | An independent review by a different role AND a model from a different company (for example ChatGPT, Gemini, or Grok) |
 | Larger: tier M, R, or R+, or a change to `tools/`, `.github/`, `.claude/`, `.agents/`, `AGENTS.md`, `docs/process/`, or the meaning of a requirement, and not major | An independent review by a different role AND a different model. A different Claude model is enough. |
 | Minor: tier L and not larger | An independent review by a different role, in a new session |
 | Any pull request with the skipper's LGTM | Nothing more. The LGTM replaces the independent review. |
