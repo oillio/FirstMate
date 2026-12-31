@@ -36,7 +36,7 @@ Source: requirements section 3, AC-CORE-1 to AC-CORE-13.
 | AC-CORE-1 | P3, P5, P6 | 3 | fault injection | Cases generated from the input declarations of each armed rule. Fixtures: `stale-source`, `out-of-range`, `silent-integration`, `bus-silence`, `stale-each-input`, `implausible-each-input`. Missing: the other input types, see section 5. | "For each input of each armed rule, stop the input, make it stale, and make it implausible. Each case raises the correct alarm. Pass rate: 100%." | OQ-CORE-4 (maximum ages), OQ-CORE-3 | Not written |
 | AC-CORE-2 | P6, P12 | 3 | hardware-in-loop | Real P12 and sounder 2. Host power removed. | "Remove host power. Sounder 2 sounds within the watchdog time." The watchdog time is [VERIFY]. | OQ-CORE-4, OQ-CS-6 | Not written |
 | AC-CORE-3 | P6 | 3 | unit | Alarm event, then a clear event. No acknowledgement. | "A latched alarm stays after its condition clears, until a person acknowledges it." | OQ-CORE-2 (what is a "safety alarm") | Not written |
-| AC-CORE-4 | P10, P2, P6, P7 | 3 | replay | Any fixture, with a live alarm bus present. | "With replay running, no replayed value reaches the live alarm bus." Also: a replay process does not open the sounder, the transmit socket, or the live journal (B7). | OQ-CS-1 | Not written. `pipeline.rs` test `live_origin_is_not_replay` checks the origin flag only. It is not AC-CORE-4 evidence. |
+| AC-CORE-4 | P10, P2, P6, P7 | 3 | replay | Any fixture, with a live alarm bus present. | "With replay running, no replayed value reaches the live alarm bus." Also: a replay process does not open the sounder, the transmit socket, the live journal, or the heartbeat output to P12 (B7). | OQ-CS-1 | Not written. `pipeline.rs` test `live_origin_is_not_replay` checks the origin flag only. It is not AC-CORE-4 evidence. |
 | AC-CORE-5 | P5, P6 | 3 | unit | Every alarm test of this plan, with the agent layer off. | "With the language model off, every alarm test still passes." | none | Not written |
 | AC-CORE-6 | P3, P5, P6, P11 | 3 | replay | SD-01 to SD-10, the cases that apply to CORE (section 6). Missing: harnesses for SD-02, SD-03, SD-06, and the standby state of `radar-standby` for SD-10 (section 5). | "Seeded-defect suite (section 5.7) passes." | The missing harnesses and fixture. SD-06 is also [STACK]. | Partial. The data plane parts of SD-04 (`pipeline.rs`) and SD-09 (`replay_fixtures.rs`) are written. No seeded-defect test is complete. |
 | AC-CORE-7 | P1 to P8 | 3 | aboard | Live bus, alarm bus armed, 30 nights. | "30 nights of use aboard with the alarm bus armed, with every false alarm and every missed event reviewed." The pass limits are [VERIFY]. core.md section 9 puts it after the shadow-mode steps 1 and 2. | OQ-CORE-5 | Not written |
@@ -67,6 +67,7 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | AC-CS-12 (proposed) | P6, P8, P9 | 3 | fault injection | Fill the log and recorder storage. Raise an alarm. Restart CORE. | "The alarm sounds at once and comes back after the restart (B9, CORE-AB-17)." | OQ-CS-4, OQ-CS-5 | Not written |
 | AC-CS-13 (proposed) | P6 | 3 | fault injection | One alarm raised and cleared many times, past the snapshot point. Restart. | "The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9)." The bound is [VERIFY]. | OQ-CS-4 | Not written |
 | AC-CS-14 (proposed) | P6, P7 | 3 | unit | The P7 queue filled with lower-level entries. Then one emergency. | "The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4)." The queue size is [VERIFY]. | OQ-CORE-1 | Not written |
+| AC-CS-15 (proposed) | P10, P12, P13 | 3 | hardware-in-loop | Live CORE is stopped. A replay process runs on the same host and completes its cycles. | "Sounder 2 sounds within the watchdog time [VERIFY] (OQ-CORE-4). P13 does not treat replay progress as live CORE progress (B7, B8)." | OQ-CORE-4, OQ-CS-6 | Not written. The test needs P12. It is not part of issue 165. |
 
 ## 4. Test rows: evals from core.md section 8
 
@@ -132,6 +133,7 @@ Rows with test kind "aboard" or "hardware-in-loop". A hardware-in-loop test can 
 | AC-CORE-13 | aboard | The crew, the paper packs, and a timer. Repeat each season. |
 | AC-CS-1 | aboard | The CAN interface and the live bus. Procedure: `tools/bus-recorder/RUNBOOK.md` part 4. |
 | AC-CS-10 | hardware-in-loop | P12 and sounder 2 for the "sounds within the watchdog time" part. The stall part runs on a bench. |
+| AC-CS-15 | hardware-in-loop | P12 and sounder 2. Live CORE stopped. A replay process on the same host. |
 | Eval: hang detection | hardware-in-loop | Same as AC-CS-10 |
 | Eval: 30 nights | aboard | Same as AC-CORE-7 |
 | Eval: replay regression (real data) | aboard | Real captures: RUNBOOK part 8 |
