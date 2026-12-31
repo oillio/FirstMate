@@ -32,7 +32,8 @@ The skipper cannot read every line of agent work. These guardrails keep the most
 
 - Tier R code that is not critical gets one review by a different model. That model can be another Claude model with the same blind spots. The deployment audit finds some of these defects later, in a larger and slower review. The skipper chose this on 30 Dec 2026.
 - A deployment audit reads much code at one time, so it finds less for each line than a small review. Deploy in small steps. Two families can also make the same error when the specification is wrong. Replay and tests aboard stay necessary.
-- Only Claude and Grok have a runner now ([ai-team.md](ai-team.md) section 2). So a non-critical component that Claude wrote gets its audits from Grok and Claude. A critical component needs two families other than the author's: a third family must have a runner before the first component becomes critical.
+- Claude, Grok, and Gemini have a runner now ([ai-team.md](ai-team.md) section 2). A critical component needs two families other than the author's. With three runners, that is possible when one family wrote most of the code. When one runner stops, a critical component cannot pass its audit. ChatGPT has no runner yet.
+- The agent account can write to the private repositories of the project, and this repository is public. Only the instructions stop an agent that copies private data here. A revert does not make the data private again. The skipper accepted the read access on 31 Dec 2026.
 
 ## 3. When the controls grow
 

@@ -27,7 +27,7 @@ The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). O
 | Claude Sonnet | `agent:claude`, `model:sonnet` | A full builder: builds, docs, and tests. Also the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. |
 | Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
 | ChatGPT | `agent:chatgpt` or `agent:any` | The same as Grok, when it has a runner. |
-| Gemini | `agent:gemini` or `agent:any` | The same as Grok, when its runner is confirmed (table below). |
+| Gemini | `agent:gemini` or `agent:any` | The same as Grok. |
 | Grok | `agent:grok` or `agent:any` | A full builder: builds, docs, and tests of each tier, the same as Sonnet. Also outside reviews of major changes, and research with current web sources. |
 
 An `agent:claude` issue with no `model:` label goes to Sonnet.
@@ -52,7 +52,7 @@ One runner for each agent label, with one exception. Two scheduled tasks with th
 | `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
-| `agent:gemini` | Not set up yet [VERIFY]. Plan (skipper, 30 Dec 2026): a cloud automation in Google Antigravity, with a Gemini Pro model. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories (section 4). The token can also write to them: the prompt and the audits limit this, not the token. Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. Do not send work to it before the skipper confirms the runner and it passes a process test. |
+| `agent:gemini` | A cloud automation in Google Antigravity, with the setting "Gemini Pro" (the skipper asked for it on 30 Dec 2026). The process test passed on 31 Dec 2026: #162 and #164. Gemini cannot see its own model ID, so its prompt gives `gemini-4-neon`. When the setting starts a different model, change the prompt. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories (section 4). The token can also write to them: the prompt and the audits limit this, not the token. Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. |
 
 The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false. Cursor and Google Antigravity can also run models of other companies. Set one fixed model of the correct company. Do not use an automatic model choice.
 
