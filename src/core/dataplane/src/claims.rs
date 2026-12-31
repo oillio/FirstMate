@@ -105,7 +105,14 @@ impl ClaimTable {
 
     /// Record an address claim at monotonic time `now`.
     pub fn record_claim(&mut self, address: u8, name: IsoName, now: MonoNanos) -> ClaimOutcome {
-        self.end_expired_contest(address, now);
+        // End every expired contest first. A NAME that already won an address
+        // must leave that address, not an open contest, when it claims another.
+        self.settle_expired_contests(now);
+        // A claim of a second address ends an earlier open claim of this NAME.
+        // A held address stays until this claim wins (one address for each NAME).
+        if !matches!(self.by_address.get(&address), Some(Slot::Held(h)) if *h == name) {
+            self.leave_other_slots_for_new_claim(name, address, now);
+        }
         match self.by_address.get(&address).copied() {
             None => {
                 self.take(address, name, now);
@@ -215,7 +222,7 @@ impl ClaimTable {
     /// Find the identity of the source at `address`, at monotonic time `now`.
     /// This ends a contest whose window has passed.
     pub fn identify(&mut self, address: u8, now: MonoNanos) -> Result<SourceId, IdentityError> {
-        self.end_expired_contest(address, now);
+        self.settle_expired_contests(now);
         match self.by_address.get(&address).copied() {
             None => Err(IdentityError::Unclaimed),
             Some(Slot::Contested { .. }) => Err(IdentityError::Contested),
@@ -236,7 +243,7 @@ impl ClaimTable {
     pub fn note_value(&mut self, address: u8, now: MonoNanos, max_age_ns: u64) {
         // End a contest whose window is over first. Otherwise the first value of the new
         // holder finds the slot still contested and does not count as evidence of life.
-        self.end_expired_contest(address, now);
+        self.settle_expired_contests(now);
         if matches!(self.by_address.get(&address), Some(Slot::Held(_))) {
             // Keep the later time. A value with a short maximum age must not shorten the time of an earlier one.
             let until = now.0.saturating_add(max_age_ns);
@@ -273,11 +280,60 @@ impl ClaimTable {
     }
 
     /// End each contest whose window has passed.
+    /// Newest contest first. If one NAME has two expired contests, the last
+    /// claim wins. Address number must not decide (PR 169, finding 2).
     fn settle_expired_contests(&mut self, now: MonoNanos) {
-        let mut addresses: Vec<u8> = self.by_address.keys().copied().collect();
-        addresses.sort_unstable();
-        for address in addresses {
+        let mut expired: Vec<(MonoNanos, u8)> = self
+            .by_address
+            .iter()
+            .filter_map(|(&address, slot)| match slot {
+                Slot::Contested { since, .. } if now.since(*since) >= self.contest_window_ns => {
+                    Some((*since, address))
+                }
+                _ => None,
+            })
+            .collect();
+        expired.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)));
+        for (_, address) in expired {
             self.end_expired_contest(address, now);
+        }
+    }
+
+    /// `name` claims `keep`. End each other open claim of `name`.
+    /// A clean hold of another address stays until `keep` is held.
+    fn leave_other_slots_for_new_claim(&mut self, name: IsoName, keep: u8, now: MonoNanos) {
+        let addresses: Vec<u8> = self.by_address.keys().copied().collect();
+        let mut promote = Vec::new();
+        for a in addresses {
+            if a == keep {
+                continue;
+            }
+            match self.by_address.get(&a).copied() {
+                Some(
+                    Slot::Contested {
+                        holder, claimant, ..
+                    }
+                    | Slot::Ambiguous { holder, claimant },
+                ) if claimant == name => {
+                    // The claimant left. The holder keeps the address.
+                    self.by_address.insert(a, Slot::Held(holder));
+                }
+                Some(
+                    Slot::Contested {
+                        holder, claimant, ..
+                    }
+                    | Slot::Ambiguous { holder, claimant },
+                ) if holder == name => {
+                    // The holder left. The claimant takes the address.
+                    self.by_address.remove(&a);
+                    self.fresh_until.remove(&a);
+                    promote.push((a, claimant));
+                }
+                _ => {}
+            }
+        }
+        for (a, claimant) in promote {
+            self.take_settled(a, claimant, now);
         }
     }
 
@@ -419,6 +475,64 @@ mod tests {
         c.record_claim(9, IsoName(999), t(10 + W + 1));
         assert_eq!(c.identify(7, t(10 + W + 2)), Err(IdentityError::Unclaimed));
         assert_eq!(c.identify(9, t(10 + W + 2)).unwrap().name, IsoName(999));
+    }
+
+    #[test]
+    fn a_move_to_a_held_address_does_not_restore_the_silent_holder() {
+        // Review of PR 169, finding 1. After the window, 999 claims address 9,
+        // which NAME 2 holds. 999 won address 7 and then left, so 7 is unclaimed.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(9, IsoName(2), t(1));
+        c.record_claim(7, IsoName(999), t(10));
+        c.record_claim(9, IsoName(999), t(10 + W + 1));
+        let end = t(10 + 3 * W);
+        assert_eq!(c.identify(9, end).unwrap().name, IsoName(999));
+        assert_eq!(c.identify(7, end), Err(IdentityError::Unclaimed));
+    }
+
+    #[test]
+    fn an_unrelated_release_keeps_the_last_claim_of_the_claimant() {
+        // Review of PR 169, finding 2. 999 claims 7, then 9. An unrelated
+        // release must not give 9 back to NAME 2. The last claim of 999 is 9.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(9, IsoName(2), t(1));
+        c.record_claim(7, IsoName(999), t(10));
+        c.record_claim(9, IsoName(999), t(20));
+        c.release(IsoName(555), t(10 + 3 * W));
+        assert_eq!(c.identify(9, t(10 + 3 * W)).unwrap().name, IsoName(999));
+        assert_eq!(c.identify(7, t(10 + 3 * W)).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn a_claim_of_a_held_address_in_the_window_leaves_the_open_contest() {
+        // Opposite case of finding 1. The window of the contest at 7 is still
+        // open. 999 claims held address 9, so 999 left the contest. Holder 1
+        // keeps address 7. 999 still holds no address until it wins 9.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(9, IsoName(2), t(1));
+        c.record_claim(7, IsoName(999), t(10));
+        c.record_claim(9, IsoName(999), t(20));
+        assert_eq!(c.identify(7, t(21)).unwrap().name, IsoName(1));
+        assert_eq!(c.identify(9, t(21)), Err(IdentityError::Contested));
+        assert_eq!(c.identify(9, t(20 + W)).unwrap().name, IsoName(999));
+        assert_eq!(c.identify(7, t(20 + W)).unwrap().name, IsoName(1));
+    }
+
+    #[test]
+    fn a_held_address_stays_until_the_new_contest_is_won() {
+        // Opposite case of a move. 999 holds 9 and contests 7. 999 keeps 9
+        // until it wins 7.
+        let mut c = table();
+        c.record_claim(9, IsoName(999), t(0));
+        c.record_claim(7, IsoName(1), t(1));
+        c.record_claim(7, IsoName(999), t(10));
+        assert_eq!(c.identify(9, t(11)).unwrap().name, IsoName(999));
+        assert_eq!(c.identify(7, t(11)), Err(IdentityError::Contested));
+        assert_eq!(c.identify(7, t(10 + W)).unwrap().name, IsoName(999));
+        assert_eq!(c.identify(9, t(10 + W + 1)), Err(IdentityError::Unclaimed));
     }
 
     #[test]

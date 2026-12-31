@@ -580,6 +580,85 @@ fn a_move_after_an_expired_contest_leaves_the_old_address_unclaimed_147() {
 }
 
 #[test]
+fn a_move_to_a_held_address_after_an_expired_contest_leaves_the_old_address_unclaimed_169() {
+    // PR 169, finding 1. After the window, unique 999 claims address 9,
+    // which unique 2 holds. A later value at address 7 has no identity.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 1, 9, 2),
+        address_claim_line(T0 + 10_000, 7, 999),
+        address_claim_line(T0 + 10_000 + 1_500_000, 9, 999),
+        depth_line(T0 + 10_000 + 3_000_000, 7, 12.0),
+        depth_line(T0 + 10_000 + 3_000_001, 9, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(ev.iter().any(|(_, e)| {
+        matches!(
+            e,
+            Event::Rejected(r) if r.address == 7 && r.reason == RejectReason::UnclaimedSource
+        )
+    }));
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 1);
+    let (_, ev_b) = run(Origin::Replay, &[address_claim_line(T0, 9, 999)].join("\n"));
+    let b_name = ev_b
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert_eq!(names[0], b_name);
+}
+
+#[test]
+fn an_unrelated_cannot_claim_keeps_the_last_claim_of_the_claimant_169() {
+    // PR 169, finding 2. Unique 999 claims 7, then 9. Unique 555 then
+    // cannot claim. A later value at address 9 carries NAME 999, not NAME 2.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 1, 9, 2),
+        address_claim_line(T0 + 2, 5, 555),
+        address_claim_line(T0 + 10_000, 7, 999),
+        address_claim_line(T0 + 20_000, 9, 999),
+        address_claim_line(T0 + 10_000 + 3_000_000, 254, 555),
+        depth_line(T0 + 10_000 + 3_000_001, 9, 12.0),
+        depth_line(T0 + 10_000 + 3_000_002, 7, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 2);
+    let (_, ev_999) = run(Origin::Replay, &[address_claim_line(T0, 9, 999)].join("\n"));
+    let name_999 = ev_999
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    let (_, ev_1) = run(Origin::Replay, &[address_claim_line(T0, 7, 1)].join("\n"));
+    let name_1 = ev_1
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert_eq!(names, vec![name_999, name_1]);
+}
+
+#[test]
 fn cannot_claim_removes_the_identity_m2() {
     let log = [
         address_claim_line(T0, 7, 5),
