@@ -19,18 +19,25 @@ The skipper is the only human. The skipper accepts ADRs, reviews the cases in `A
 
 ## 2. Model routing
 
-The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). Aims: use the credits of every account well, give each agent broad input across the repository, and keep Claude Opus in control of quality.
+The skipper approved this routing in the project chat on 13 Dec 2026 ("LGTM"). On 31 Dec 2026 the skipper changed it: Grok and Gemini are full coding partners, not only reviewers. Aims: use the credits of every account well, give each agent broad input across the repository, and keep Claude Opus in control of quality.
 
 | Agent and model | Labels | Work |
 |---|---|---|
 | Claude Opus | `agent:claude`, `model:opus` | Coordinator (`.agents/roles/coordinator.md`): plans, labels issues, owns `AGENTS.md` and the architecture. Writes little itself. |
-| Claude Sonnet | `agent:claude`, `model:sonnet` | The default worker. Tier L and M builds, docs, tests, the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. Most of the volume. |
+| Claude Sonnet | `agent:claude`, `model:sonnet` | A full builder: builds, docs, and tests. Also the Auditor, reviews of minor changes, and reviews of larger changes when the author was not Sonnet. |
 | Fable | `agent:claude`, `model:fable` | Rare. Hard spikes, one-way-door ADRs, and deep reviews of the whole process. The Coordinator decides when. Fable runs in a separate account. The skipper starts it by hand with `.agents/prompts/fable-session.md`. Use it for design text, not for bus-protocol code or bus-flood tests. |
-| ChatGPT | `agent:chatgpt` or `agent:any` | Outside reviews of major changes. Self-contained builds labelled `agent:any`. |
-| Gemini | `agent:gemini` or `agent:any` | The same as ChatGPT. |
-| Grok | `agent:grok` or `agent:any` | The same as ChatGPT. Also research with current web sources. |
+| ChatGPT | `agent:chatgpt` or `agent:any` | The same as Grok, when it has a runner. |
+| Gemini | `agent:gemini` or `agent:any` | The same as Grok, when its runner is confirmed (table below). |
+| Grok | `agent:grok` or `agent:any` | A full builder: builds, docs, and tests of each tier, the same as Sonnet. Also outside reviews of major changes, and research with current web sources. |
 
 An `agent:claude` issue with no `model:` label goes to Sonnet.
+
+Share of the builds, so that no account has unused credits:
+
+- Sonnet, Grok, and Gemini are equal builders. The Coordinator gives each new build to the builder with a runner that has the fewest builds: open ones, and ones merged in the last 14 days. A build goes to a different builder only for a reason that the Coordinator writes in the issue.
+- Keep at least one `ready` item for each builder that has a runner. When a builder has none, the Coordinator makes an open issue ready, if one has a "Done when" condition and needs no answer from the skipper.
+- Use `agent:any` only when it does not matter who builds. The fastest runner takes these items, so they do not share the work.
+- An independent review is still necessary for each build (`AGENTS.md` section 5). For a build by Grok or Gemini, Sonnet or the other outside agent can review.
 
 Rotation, for broad input:
 
@@ -45,7 +52,7 @@ One runner for each agent label, with one exception. Two scheduled tasks with th
 | `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
-| `agent:gemini` | Not set up yet [VERIFY]. Plan (skipper, 30 Dec 2026): a cloud automation in Google Antigravity, with a Gemini Pro model. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories of the project for context (skipper, 31 Dec 2026). It writes only in this repository, and it never copies private data into it (`AGENTS.md` hard rule 8). The token can also write to the private repositories: the prompt and the audits limit this, not the token. Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. Do not send work to it before the skipper confirms the runner and it passes a process test. |
+| `agent:gemini` | Not set up yet [VERIFY]. Plan (skipper, 30 Dec 2026): a cloud automation in Google Antigravity, with a Gemini Pro model. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories (section 4). The token can also write to them: the prompt and the audits limit this, not the token. Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. Do not send work to it before the skipper confirms the runner and it passes a process test. |
 
 The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false. Cursor and Google Antigravity can also run models of other companies. Set one fixed model of the correct company. Do not use an automatic model choice.
 
@@ -65,6 +72,7 @@ A cloud session (Claude Code on the web, a claude.ai project thread) can run Cla
 ## 4. Rules for all agents
 
 - Start every session from `AGENTS.md`.
+- Each agent can read all repositories of the project, also the private ones, for context (skipper, 31 Dec 2026). For example, a bug report from the boat can need the boat configuration. This repository is public: never copy or describe private data in it (`AGENTS.md` hard rule 8). A runner for this repository writes only in this repository.
 - Short tasks. Do not keep state in a long chat. Read state from the repository.
 - Report the commands you ran and their output. Do not report a result that you did not see.
 - A finding from a reviewer goes in the pull request, not only in a chat.
