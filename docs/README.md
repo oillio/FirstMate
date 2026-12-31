@@ -10,6 +10,7 @@ The repository is the single source of truth for this project ([ADR-0003](decisi
 | [decisions/](decisions/) | ADRs. Accepted ADRs do not change. | Pull request. The skipper's LGTM accepts an ADR. |
 | [specs/](specs/) | Agent Specifications, one per subsystem | Architect drafts, independent review. Skipper approves when runtime code starts. |
 | [process/](process/) | How we build: process, AI team, writing style, repository settings | Pull request, independent review by a different model |
+| [.agents/](../.agents/README.md) | Role files and prompts for any agent | Pull request, independent review by a different model |
 | [research/](research/) | Inputs: teardowns, guidance summaries. Not binding. | Any |
 | [aboard/](aboard/) | Checklists and runbooks for work on the boat | Skipper |
 
