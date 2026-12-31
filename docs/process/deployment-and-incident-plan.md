@@ -37,25 +37,29 @@ A third agent family needs a runner before the first component becomes critical.
 
 ## 2. When an install is permitted (question 2)
 
-Use the first row that applies. A critical component, and the operating system below it, also need the skipper's approval for each install, in each row.
+Use the first row that applies. A critical component, and the operating system below it, also need the skipper's approval for each install, in each row. This table is for an install only. Section 4 gives the rules for a rollback.
 
-| Situation | Install | Rollback |
-|---|---|---|
-| An alarm is active | No | The crew can request it at any time. First Mate shows the active alarms and asks for a confirmation. |
-| Underway | Ask the crew | An agent can request it. The crew must approve it. |
-| First Mate does not know the vessel state or the plan for the next 12 hours | Ask | Ask |
-| A plan to go underway in the next 12 hours is known | Ask, when this is feasible | As the row for the present state |
-| A critical component exists, First Mate can detect the crew, and no crew is aboard or the crew is asleep | Express approval only | Automatic rollback only as section 4 permits |
-| At anchor, on a mooring, or in a marina, and no row above applies | Permitted with no approval | Permitted, also automatic |
+| Situation | Install |
+|---|---|
+| An alarm is active | No |
+| Underway | Ask the crew |
+| The agent does not know the vessel state | Ask the crew |
+| A critical component exists, First Mate can detect the crew, and no crew is aboard or the crew is asleep | Express approval only |
+| A plan to go underway in the next 12 hours is known | Ask, when this is feasible |
+| At anchor, on a mooring, or in a marina, and no row above applies | Permitted with no approval |
 
-At anchor with an armed alarm rule and no active alarm, the rows above apply. When the rule belongs to a critical component, the install needs approval.
+First Mate does not give the vessel state yet. Until it does, the agent learns the state from the crew, or from a record that the crew wrote and that is still true. Do not guess the state. An agent does not have to know the plan before it installs. It asks only when a plan is known.
 
-**An install on a computer that runs a critical component** also needs all of these:
+At anchor with an armed alarm rule and no active alarm, these rows apply. When the rule belongs to a critical component, the install needs approval.
+
+**An install of a critical component, or of the operating system below it,** also needs all of these:
 
 1. A named person who is awake.
 2. That person keeps the watch by means that do not depend on First Mate.
 3. That person knows that sounder 2 can sound during the install. Do not silence sounder 2 before the install.
 4. The install request gives the expected time, and the step to take if the computer does not come back.
+
+An install of another component on the same computer does not need them. The skipper accepts the risk that such an install stops a critical component (issue #150, 30 Dec, point 5).
 
 The computer that will run CORE is not chosen [STACK] (ADR-0014, Proposed).
 
@@ -65,7 +69,7 @@ A replay process does not open the sounder (`docs/specs/core.md`, B7). So a repl
 
 | After | Check | Requirement |
 |---|---|---|
-| Each install on the computer of a critical component | "Can the boat wake me?" shows each alarm path as good | CORE-AB-06 |
+| Each install on the computer that runs CORE or another component with an alarm, also when it is not critical | "Can the boat wake me?" shows each alarm path as good | CORE-AB-06 |
 | The same | First Mate runs in live mode. No replay banner shows. | CORE-REC-04, CORE-REC-05 |
 | The same | Each sounder passes its self-test, and a person hears it | CORE-AB-07 |
 | The same | Stop CORE on purpose. Sounder 2 sounds within the watchdog time. Start CORE again. | CORE-AB-05 |
@@ -74,7 +78,7 @@ A replay process does not open the sounder (`docs/specs/core.md`, B7). So a repl
 | The same | Alarm rules, settings, and the vessel profile are the same as before | CORE-AB-12, CORE-AB-17 |
 | First install, operating system change, or alarm hardware change | Pulled-plug test | AC-CORE-2 |
 
-The request to install a critical component gives the crew this list as a test procedure. A check that fails starts a rollback.
+An install request for such a computer gives the crew this list as a test procedure. A check of a part that does not exist yet does not apply, and the record names each check that did not run. A check that fails starts a rollback, as section 4 permits.
 
 [VERIFY] No requirement gives a test alarm that goes from a rule to each sounder and display. I looked in requirements section 3 and `docs/specs/core.md`. Follow-up F4 proposes one.
 
@@ -82,18 +86,22 @@ The request to install a critical component gives the crew this list as a test p
 
 ## 4. Rollback (question 4)
 
-| Trigger | Who decides |
-|---|---|
-| A crew member wants it | Any crew member |
-| An agent sees a problem | The agent can request it at any time. Underway, the crew approves. |
-| A deterministic health check fails, or a check of section 3 or section 6 fails | Automatic when not underway, within the limits below. Underway, the crew approves. |
+This section is the one place for the rollback rules. An automatic rollback starts when a deterministic health check fails, or a check of section 3 or section 6 fails. Use the first row that applies.
+
+| Situation | A crew member wants it | An agent wants it | Automatic rollback |
+|---|---|---|---|
+| An alarm is active, also when the install caused it | Permitted. First Mate shows the active alarms and asks for a confirmation. | Request. The crew must approve. | No. Tell the crew. |
+| Underway | Permitted | Request. The crew must approve. | No. The crew must approve. |
+| The vessel state is not known | Permitted | Request. The crew must approve. | No. Ask the crew. |
+| At anchor, on a mooring, or in a marina | Permitted | Permitted | Permitted, within the limits below |
 
 A language model never decides an automatic rollback.
 
 Limits of an automatic rollback:
 
 - One automatic rollback for each install. Then stop, and tell the crew.
-- Critical component: only in a short check period after the install, while the crew is there [VERIFY: length]. After that, ask. A rollback restarts the alarm path.
+- No automatic rollback for a release with "no simple rollback" (section 1). Stop, tell the crew, and give the step in the release issue. A crew member or an agent uses the same step.
+- Critical component: an automatic rollback, or a rollback that an agent wants, goes with no approval only in a short check period after the install, while the crew is there [VERIFY: length]. After that, ask. A rollback restarts the alarm path.
 
 Rules for each rollback:
 
@@ -101,7 +109,7 @@ Rules for each rollback:
 - A critical component rolls back with no internet.
 - Roll back the software and keep the data. Newer log entries and active alarms stay (CORE-LOG-02, CORE-AB-17).
 - A rollback does not bring back an old crew setting or an old vessel profile. Release configuration goes back with its component.
-- Restore a backup only when the data check of section 6 fails. Keep the damaged copy as evidence.
+- Restore a backup only as section 6 says.
 - A first release has no previous version. Its rollback is to turn the component off.
 
 **Conflict, open.** The skipper permits a rollback that needs internet for a component that is not critical. CORE-PL-03 says that the onboard system works fully without internet. Section 12 proposes the change. Until it merges, keep the previous version on the disk when it fits.
@@ -117,7 +125,7 @@ Rules for each rollback:
 | Release configuration | As its component | With its component | With its component |
 | Crew settings | Not a release | At once (CORE-AB-12) | The previous value |
 
-After each Signal K install, check that the server has no NMEA 2000 output (ADR-0006). ADR-0017 (Proposed) and issue #157 give the deploy check.
+After each Signal K install, check that the server has no NMEA 2000 output (ADR-0006). ADR-0017 and issue #157 give the deploy check.
 
 **Power loss in the middle of an install.** Install each version beside the previous one. Change to it as the last step, in one operation. After power comes back, read the installed version before you trust First Mate. If it is not the old version or the new version, turn the component off. [VERIFY] No requirement says that First Mate shows its installed version (follow-up F4).
 
@@ -130,7 +138,8 @@ After each Signal K install, check that the server has no NMEA 2000 output (ADR-
 | Before | Check that no alarm is active. Make a backup, and check that you can read it. Check the free disk space. Record the last log entry and the number of entries. |
 | During | Sounder 2 and the watchdog stay on. If the install takes too long, sounder 2 sounds. The log records the gap. |
 | After install, and after rollback | Each alarm that is active, or cleared and not acknowledged, comes back in the same state (CORE-AB-17). The log has all its earlier entries, the recorded last entry is there, and the integrity check passes [STACK]. |
-| Data check fails | Roll back. Keep the damaged copy. |
+| Data check fails after an install | Roll back, as section 4 permits. Keep the damaged copy. |
+| Data check fails after a rollback | Stop. Keep the damaged copy, and tell the crew. Restore the backup only when the crew agrees. Keep each newer entry that can be read (CORE-LOG-02). |
 
 The record of 30 Dec lists this recommendation as accepted. The skipper's own words do not name it. Section 13, question 1.
 
@@ -154,12 +163,13 @@ First step for every case: look at the boat and at the water. Make the boat safe
 
 | Case | First steps |
 |---|---|
-| First Mate is dead, or sounder 2 sounds | 1. Check the position, the anchor, and the traffic with other means. 2. Start your own watch. 3. Write the time. 4. Then look at First Mate. |
+| First Mate is dead, or sounder 2 sounds | 1. Check the position, the anchor, and the traffic with other means. 2. Check that a person keeps the lookout. At anchor, start an anchor watch. 3. Write the time. 4. Then look at First Mate. |
 | An alarm does not stop | 1. Treat the alarm as true until you checked its cause. 2. Acknowledge it. 3. If it continues and there is no danger, turn off the sounder as the binder says. 4. Keep a watch, because that path is now off. |
-| The position looks wrong | 1. Do not use First Mate for position. 2. Check with a second source that does not use First Mate, and with depth and bearings. 3. Write both positions. |
-| All screens are dark | 1. Use your own instruments. 2. Assume that no First Mate alarm works. 3. Start a watch. 4. Check the power. |
+| The position looks wrong | 1. Do not use First Mate for position. 2. Do not rely on the First Mate functions that use position: the anchor watch, the grounding warnings, and AIS distances. 3. At anchor, keep an anchor watch. 4. Check with a second source that uses a different GNSS receiver. If you do not know the receiver, use depth, bearings, and radar. 5. Write both positions. |
+| All screens aboard are dark | The power can be off, and the autopilot too. 1. Underway: go to the helm, check the heading and the autopilot, and look around. At anchor: check that the boat holds. 2. Assume that no First Mate alarm works. 3. Check that a person keeps the lookout. At anchor, start an anchor watch. 4. Use your own instruments. 5. Check the power. |
 | You go ashore at anchor | 1. Until remote alerts exist (CORE-AB-16), nobody ashore gets an alarm. 2. Decide on that basis. |
-| After an install or a rollback | 1. Do the checks of section 3. 2. If one fails, roll back, or turn the component off. |
+| After an install | 1. Do the checks of sections 3 and 6. 2. If one fails, roll back, or turn the component off. |
+| After a rollback | 1. Do the checks of sections 3 and 6. 2. If one fails, turn the component off, and tell the skipper. For data, do the step of section 6. |
 
 ## 9. Evidence (question 9)
 
@@ -190,7 +200,7 @@ The person or agent who handles an incident chooses the result from its severity
 | Seeded defect | A new defect class for `eval/seeded-defects/` |
 | Requirement change | The requirements did not cover the case |
 
-Each class 1 incident gets a written review. It does not need blame or a fixed method. This starts with the first critical component.
+Each class 1 incident gets a written review. It does not need blame or a fixed method. This starts with the first critical component. The skipper has not accepted this rule in his own words (section 13).
 
 Incident records go in the private vessel repository. Large files go in the boat's private document store, with a link from the record. An anonymised bug report can go in this public repository. Before that, a second agent checks it for position, exact time, names, MMSI, and photos (hard rule 8).
 
@@ -236,7 +246,7 @@ The source is the Engineering plugin of `anthropics/knowledge-work-plugins`, ski
 | Record the mitigation steps | Keep | Section 10 |
 | Keep a timeline | Keep | The log gives most of it |
 | Confirm resolution | Keep | Section 3 checks |
-| Blameless review | Change | Required for class 1 only |
+| Blameless review | Change | Required for class 1 only (section 13) |
 | Rebuild the timeline | Keep | From the log and the recording |
 | Five whys | Drop | The method stays free. One chain of causes can hide a second cause. |
 | Action items with owners | Change | Issues with a "Done when" condition |
@@ -251,19 +261,20 @@ Nothing starts before its trigger (principle 18).
 | Release issue, deployment audit, rollback procedure | The first release that `AGENTS.md` says needs an audit |
 | Turn-off section in the crew binder | The first install of First Mate software that runs aboard |
 | Signal K release note review and output check | The first install of Signal K aboard |
+| Backup, and a check of the last entry and the number of entries (section 6) | The first update of a component that stores data |
 | Checks of section 3, data check of section 6, crew cases of section 8 | The first install of CORE aboard, also while it is not critical |
 | Stricter install rows of section 2, two system images, "Save evidence", class 1 review, third family runner | The first component that becomes critical |
 | Express approval when the crew is away or asleep | A critical component exists, and First Mate can detect the crew |
 | Incident class and record | The first incident aboard |
 
-The first log project gets only the light steps: a pinned version, a way to stop it, and the previous version.
+The first log project gets only the light steps: a pinned version, a way to stop it, and the previous version. From the first update of a component that stores data, add a backup that you can read, and the check of the last entry and the number of entries.
 
 Proposed changes. Each one needs its own pull request. This plan does not make them.
 
 | Document | Proposed change |
 |---|---|
 | CORE-PL-03 | Add: "A rollback of a component that is not critical can need internet. A rollback of a critical component must work without internet." |
-| CORE-PL-01 and `docs/specs/core.md` section 2.2 | Install: approval as `AGENTS.md` section 5 says, not the skipper for each install. Rollback: any crew member can request it, and an agent can request it. Underway, the crew approves. |
+| CORE-PL-01 and `docs/specs/core.md` section 2.2 | Install: approval as `AGENTS.md` section 5 says, not the skipper for each install. Rollback: any crew member can request it, and an agent can request it. Underway, the crew approves. A deterministic health check can start a rollback that is not underway, within the limits of section 4 of this plan. |
 
 Follow-up issues. This plan does not open them.
 
@@ -281,3 +292,5 @@ Follow-up issues. This plan does not open them.
 
 1. Do you accept the steps of section 6 (before, during, and after an install)? Recommendation: yes.
 2. An alarm is "cleared, not acknowledged". Does it stop an install? Recommendation: no. The install request shows it, and it comes back after the install (CORE-AB-17).
+3. Does each class 1 incident need a written review? The record of 30 Dec recommends it, and your own words do not name it. Recommendation: yes, from the first critical component.
+4. An alarm is active after an install, and the install possibly caused it. Can an automatic rollback run? Recommendation: no. The alarm already calls the crew, and a rollback restarts the alarm path. The crew decides.
