@@ -189,7 +189,7 @@ class CutTests(unittest.TestCase):
                 "remote",
                 "add",
                 "origin",
-                "https://github.com/someone/firstmate-vessel-nala.git",
+                "https://github.com/someone/firstmate-vessel-example.git",
             ],
             check=True,
             capture_output=True,
