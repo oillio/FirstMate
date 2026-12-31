@@ -108,7 +108,7 @@ impl ClaimTable {
         self.end_expired_contest(address, now);
         match self.by_address.get(&address).copied() {
             None => {
-                self.take(address, name);
+                self.take(address, name, now);
                 ClaimOutcome::Held
             }
             Some(Slot::Held(h)) if h == name => ClaimOutcome::Held,
@@ -163,7 +163,15 @@ impl ClaimTable {
     }
 
     /// Remove every address of `name`. Use it for "cannot claim" (source address 254).
-    pub fn release(&mut self, name: IsoName) {
+    /// End each expired contest first. A claimant that won the address and then
+    /// left must not give the address back to the silent holder (issue 147).
+    pub fn release(&mut self, name: IsoName, now: MonoNanos) {
+        self.settle_expired_contests(now);
+        self.drop_name(name, now);
+    }
+
+    /// Remove every address of `name`. The caller has already ended expired contests.
+    fn drop_name(&mut self, name: IsoName, now: MonoNanos) {
         let addresses: Vec<u8> = self.by_address.keys().copied().collect();
         let mut promote = Vec::new();
         for a in addresses {
@@ -195,7 +203,7 @@ impl ClaimTable {
             }
         }
         for (a, claimant) in promote {
-            self.take(a, claimant);
+            self.take_settled(a, claimant, now);
         }
     }
 
@@ -259,14 +267,30 @@ impl ClaimTable {
                 self.by_address
                     .insert(address, Slot::Ambiguous { holder, claimant });
             } else {
-                self.take(address, claimant);
+                self.take_settled(address, claimant, now);
             }
         }
     }
 
+    /// End each contest whose window has passed.
+    fn settle_expired_contests(&mut self, now: MonoNanos) {
+        let mut addresses: Vec<u8> = self.by_address.keys().copied().collect();
+        addresses.sort_unstable();
+        for address in addresses {
+            self.end_expired_contest(address, now);
+        }
+    }
+
     /// `name` holds `address`. It holds no other address.
-    fn take(&mut self, address: u8, name: IsoName) {
-        self.release(name);
+    /// End each expired contest first. Then drop the other addresses of `name`.
+    fn take(&mut self, address: u8, name: IsoName, now: MonoNanos) {
+        self.settle_expired_contests(now);
+        self.take_settled(address, name, now);
+    }
+
+    /// `name` holds `address`. Expired contests are already ended.
+    fn take_settled(&mut self, address: u8, name: IsoName, now: MonoNanos) {
+        self.drop_name(name, now);
         self.fresh_until.remove(&address);
         self.by_address.insert(address, Slot::Held(name));
     }
@@ -370,8 +394,31 @@ mod tests {
     fn release_removes_the_identity() {
         let mut c = table();
         c.record_claim(7, IsoName(5), t(0));
-        c.release(IsoName(5));
+        c.release(IsoName(5), t(1));
         assert_eq!(c.identify(7, t(1)), Err(IdentityError::Unclaimed));
+    }
+
+    #[test]
+    fn release_after_an_expired_contest_does_not_restore_the_silent_holder() {
+        // Issue 147. Holder 1 is silent. 999 claims address 7. The window ends.
+        // No value and no claim at address 7 ends the contest. Then 999 cannot claim.
+        // 999 took the address and then left, so address 7 must be unclaimed.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        c.release(IsoName(999), t(10 + W + 1));
+        assert_eq!(c.identify(7, t(10 + W + 1)), Err(IdentityError::Unclaimed));
+    }
+
+    #[test]
+    fn a_move_after_an_expired_contest_does_not_restore_the_silent_holder() {
+        // Issue 147, second variant. After the window, 999 claims address 9.
+        let mut c = table();
+        c.record_claim(7, IsoName(1), t(0));
+        c.record_claim(7, IsoName(999), t(10));
+        c.record_claim(9, IsoName(999), t(10 + W + 1));
+        assert_eq!(c.identify(7, t(10 + W + 2)), Err(IdentityError::Unclaimed));
+        assert_eq!(c.identify(9, t(10 + W + 2)).unwrap().name, IsoName(999));
     }
 
     #[test]
@@ -414,7 +461,7 @@ mod tests {
         c.record_claim(9, IsoName(5), t(0));
         c.record_claim(7, IsoName(1), t(1));
         c.record_claim(7, IsoName(5), t(2)); // contest
-        c.release(IsoName(1)); // the holder gives up
+        c.release(IsoName(1), t(3)); // the holder gives up
         assert_eq!(c.identify(7, t(3)).unwrap().name, IsoName(5));
         assert_eq!(c.identify(9, t(3)), Err(IdentityError::Unclaimed));
     }
@@ -523,7 +570,7 @@ mod tests {
     fn ambiguous_ends_when_the_holder_cannot_claim_e1() {
         let mut c = ambiguous_table();
         assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
-        c.release(IsoName(1));
+        c.release(IsoName(1), t(10 + W + 1));
         assert_eq!(c.identify(7, t(10 + W + 1)).unwrap().name, IsoName(999));
     }
 
@@ -540,7 +587,7 @@ mod tests {
     fn ambiguous_ends_when_the_claimant_cannot_claim_e1() {
         let mut c = ambiguous_table();
         assert_eq!(c.identify(7, t(10 + W)), Err(IdentityError::Ambiguous));
-        c.release(IsoName(999));
+        c.release(IsoName(999), t(10 + W + 1));
         assert_eq!(c.identify(7, t(10 + W + 1)).unwrap().name, IsoName(1));
     }
 
@@ -576,7 +623,7 @@ mod tests {
     fn a_blocked_holder_stays_blocked_after_it_keeps_the_address_e1() {
         let mut c = ambiguous_table();
         c.block(IsoName(1));
-        c.release(IsoName(999));
+        c.release(IsoName(999), t(10 + W + 1));
         assert_eq!(
             c.identify(7, t(10 + W + 1)),
             Err(IdentityError::Blocked(IsoName(1)))

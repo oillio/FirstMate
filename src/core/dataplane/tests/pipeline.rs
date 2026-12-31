@@ -527,6 +527,59 @@ fn real_contest_the_holder_claims_again_and_keeps_the_address_n1() {
 }
 
 #[test]
+fn cannot_claim_after_an_expired_contest_leaves_the_address_unclaimed_147() {
+    // Issue 147. Holder unique 1 is silent. Unique 999 claims address 7.
+    // The contest window ends. No value and no claim at address 7 ends it.
+    // Then 999 sends "cannot claim". A later value at address 7 has no identity.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 10_000, 7, 999),
+        address_claim_line(T0 + 10_000 + 1_500_000, 254, 999),
+        depth_line(T0 + 10_000 + 1_500_001, 7, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(values(&ev).is_empty());
+    assert!(ev.iter().any(
+        |(_, e)| matches!(e, Event::Rejected(r) if r.reason == RejectReason::UnclaimedSource)
+    ));
+}
+
+#[test]
+fn a_move_after_an_expired_contest_leaves_the_old_address_unclaimed_147() {
+    // Issue 147, second variant. After the window, unique 999 claims address 9.
+    let log = [
+        address_claim_line(T0, 7, 1),
+        address_claim_line(T0 + 10_000, 7, 999),
+        address_claim_line(T0 + 10_000 + 1_500_000, 9, 999),
+        depth_line(T0 + 10_000 + 1_500_001, 7, 12.0),
+        depth_line(T0 + 10_000 + 1_500_002, 9, 12.0),
+    ]
+    .join("\n");
+    let (_, ev) = run(Origin::Replay, &log);
+    assert!(ev.iter().any(|(_, e)| {
+        matches!(
+            e,
+            Event::Rejected(r) if r.address == 7 && r.reason == RejectReason::UnclaimedSource
+        )
+    }));
+    let names = names_of_values(&ev);
+    assert_eq!(names.len(), 1);
+    let (_, ev_b) = run(Origin::Replay, &[address_claim_line(T0, 9, 999)].join("\n"));
+    let b_name = ev_b
+        .iter()
+        .find_map(|(_, e)| {
+            if let Event::Claim(s) = e {
+                Some(s.name)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    assert_eq!(names[0], b_name);
+}
+
+#[test]
 fn cannot_claim_removes_the_identity_m2() {
     let log = [
         address_claim_line(T0, 7, 5),
