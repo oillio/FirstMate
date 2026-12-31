@@ -34,6 +34,7 @@ An `agent:claude` issue with no `model:` label goes to Sonnet.
 
 Share of the builds, so that no account has unused credits:
 
+- A build is an issue that ends in a merged pull request: code, tests, docs, or a specification. A review or a comment is not a build.
 - Sonnet, Grok, and Gemini are equal builders. The Coordinator gives each new build to the builder with a runner that has the fewest builds: open ones, and ones merged in the last 14 days. A build goes to a different builder only for a reason that the Coordinator writes in the issue.
 - Keep at least one `ready` item for each builder that has a runner. When a builder has none, the Coordinator makes an open issue ready, if one has a "Done when" condition and needs no answer from the skipper.
 - Use `agent:any` only when it does not matter who builds. The fastest runner takes these items, so they do not share the work.
@@ -41,7 +42,7 @@ Share of the builds, so that no account has unused credits:
 
 Rotation, for broad input:
 
-- Outside reviews of major changes rotate between the outside agents that have a runner (table below). The Coordinator picks the agent that did its last review the longest time ago.
+- Reviews of major changes rotate between the agents that have a runner (table below) and are from a company other than the author's. The Coordinator picks the agent that did its last review the longest time ago.
 - Each month, the Coordinator opens one read-only "architecture review" issue for each outside agent. Each issue covers one area that the agent has not reviewed yet. The result is a comment with findings, not a pull request.
 - The independent-review rules in `AGENTS.md` section 5 still apply. The rotation never makes a reviewer the same model as the author.
 
@@ -52,7 +53,7 @@ One runner for each agent label, with one exception. Two scheduled tasks with th
 | `agent:claude` | Two Claude Code scheduled tasks, one Sonnet and one Opus, at least 2 hours apart [VERIFY] The skipper sets the schedule outside the repository |
 | `agent:grok` | Cursor project with a Grok model (the skipper confirmed it on PR 56, 13 Dec 2026) |
 | `agent:chatgpt` | Not set up yet [VERIFY] |
-| `agent:gemini` | A cloud automation in Google Antigravity, with the setting "Gemini Pro" (the skipper asked for it on 30 Dec 2026). The process test passed on 31 Dec 2026: #162 and #164. Gemini cannot see its own model ID, so its prompt gives `gemini-4-neon`. When the setting starts a different model, change the prompt. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories (section 4). The token can also write to them: the prompt and the audits limit this, not the token. Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. |
+| `agent:gemini` | A cloud automation in Google Antigravity, with the setting "Gemini Pro" (the skipper asked for it on 30 Dec 2026). The process test passed on 31 Dec 2026: #162 and #164. Gemini cannot see its own model ID, so its prompt gives `gemini-4-neon`. When the setting starts a different model, change the prompt. It uses a token of the agent account with the scope `repo`, so that it can read the private repositories (section 4). The token can also write to them. Only the prompt stops this. The merge audit looks for such a write after it occurs (`.agents/prompts/merge-audit.md`, check 12). Never use the skipper's account: an LGTM from that account is an approval. Do not install the Antigravity GitHub App: it also signs in as the repository owner, and it asks for write access to administration, secrets, and workflows. Antigravity cuts an instruction file after 24,000 bytes, so its prompt must tell it to read all of `AGENTS.md`. |
 
 The runner must use a model of the company that the label names. Otherwise the company check in `AGENTS.md` section 6, rule 4, is false. Cursor and Google Antigravity can also run models of other companies. Set one fixed model of the correct company. Do not use an automatic model choice.
 
