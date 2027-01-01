@@ -4,7 +4,7 @@ Status: DRAFT
 Tier: R
 Owner role: Architect
 Requirements: CORE-DP-01 to CORE-DP-18, CORE-REC-01 to CORE-REC-06, CORE-VS-01 to CORE-VS-04, CORE-AB-01 to CORE-AB-18, CORE-OUT-01 to CORE-OUT-02, CORE-LOG-01 to CORE-LOG-08, CORE-PL-01 to CORE-PL-03, CORE-PRN-01 to CORE-PRN-30, AC-CORE-1 to AC-CORE-13
-ADRs: ADR-0002, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0011
+ADRs: ADR-0016, ADR-0005, ADR-0006, ADR-0007, ADR-0008, ADR-0011
 Source: requirements v0.5, section 3. Accepted ADRs as of 15 Dec 2026.
 
 ## 0. How to read this specification
@@ -21,14 +21,14 @@ Decisions that bind this specification:
 
 | ADR | What it sets for CORE |
 |---|---|
-| ADR-0002 | The only permitted transmission is NMEA 2000 alert messages. One switch turns off all bus transmission. A transmit failure must not stop or delay the local alarm. |
+| ADR-0016 | The only permitted transmission is the PGN allowlist of ADR-0016. One switch turns off all bus transmission. A transmit failure must not stop or delay the local alarm. |
 | ADR-0005 | Critical CORE is Rust. Signal K plugins are TypeScript. All other code is Python, except the user interface. No TypeScript or Python in the alarm path. |
 | ADR-0006 | CORE decodes raw CAN frames itself with the `canboat` crate at a pinned version. Signal K runs beside CORE, never in the alarm path, never with a transmit path. |
 | ADR-0007 | Raw bus data is recorded as SocketCAN `candump` log files. Replay uses the same files. |
 | ADR-0008 | The recorder host is a Raspberry Pi with a CAN HAT and an SSD. The CORE host is not chosen. |
 | ADR-0011 | Vessel facts go in the private vessel profile. CORE reads them. They are not in this repository. |
 
-Open decisions that this specification depends on: the CORE host [STACK], the user interface language [STACK], the interface schema format [STACK], and the allowlist conflict OQ-CORE-1.
+Open decisions that this specification depends on: the CORE host [STACK], the user interface language [STACK], and the interface schema format [STACK]. ADR-0016 holds the PGN allowlist.
 
 ## 1. Purpose
 
@@ -43,7 +43,7 @@ CORE must answer one question at all times: "Can the boat wake me?" (CORE-AB-06)
 - Read the bus on a read-only path, and decode it (CORE-DP-16).
 - Flag a value as stale or invalid, and change to the next source in the priority list, with an audible warning (CORE-DP-04 to CORE-DP-10).
 - Raise, latch, escalate, and sound an alarm (CORE-AB-02 to CORE-AB-04).
-- Transmit NMEA 2000 alert messages, within the limits of ADR-0002 (CORE-AB-15, CORE-DP-17).
+- Transmit the PGNs on the ADR-0016 allowlist (CORE-AB-15, CORE-DP-17).
 - Write the logbook and the raw recording (CORE-LOG-01, CORE-REC-01).
 - Print the scheduled packs and the event fix records (CORE-PRN-10 to CORE-PRN-12).
 - Run its self-tests and show the result (CORE-AB-06, CORE-AB-07).
@@ -58,14 +58,14 @@ CORE must answer one question at all times: "Can the boat wake me?" (CORE-AB-06)
 | Change a source priority order | Skipper | CORE-DP-08 |
 | Block a source | Skipper | CORE-DP-03 |
 | Change an alarm setting, a calibration offset, or a geometry value | Skipper | CORE-AB-12, CORE-DP-11, CORE-DP-12 |
-| Turn off all bus transmission | Skipper. CORE logs the change. | ADR-0002 |
+| Turn off all bus transmission | Skipper. CORE logs the change. | ADR-0016 |
 | Turn off scheduled printing | Skipper. CORE logs it and shows it on the status. | CORE-PRN-15 |
 | Install, pin, or roll back an update | Skipper. Never underway without consent. | CORE-PL-01 |
 | Start replay | A crew member. CORE shows the replay banner. | CORE-REC-05 |
 
 ### 2.3 What CORE must never do
 
-- Transmit any message that is not on the allowlist in code (ADR-0002, CORE-DP-17). This includes commands to the engines, the autopilot, switches, and the radar.
+- Transmit any message that is not on the allowlist in code (ADR-0016, CORE-DP-17). This includes commands to the engines, the autopilot, switches, and the radar.
 - Let a language model, a Signal K plugin, or other third-party software decide, clear, silence, or acknowledge an alarm (CORE-AB-13, CORE-AB-18).
 - Let replay data reach the live alarm bus (CORE-REC-04).
 - Show a stale or invalid value as valid (CORE-DP-09, CORE-DP-10).
@@ -81,7 +81,7 @@ CORE must answer one question at all times: "Can the boat wake me?" (CORE-AB-06)
 | Read, decode, flag, log | Two-way | No effect outside First Mate. A defect is found in replay and fixed. |
 | Sound an alarm | Two-way | A false alarm costs sleep. A missed alarm is the real risk. |
 | Source failover | Two-way | CORE returns to the preferred source after a stable period (CORE-DP-06). |
-| Transmit an alert message on the bus | One-way | A shared safety bus. Other devices act on it. ADR-0002. |
+| Transmit an allowlisted message on the bus | One-way | A shared safety bus. Other devices act on it. ADR-0016. |
 | Write a log entry | One-way by design | The log is append-only. A correction is a new entry. |
 | Install an update | Two-way only with a tested rollback | CORE-PL-01 |
 
@@ -99,7 +99,7 @@ This section is not in the template. CORE has many parts, and the inputs and out
 | P4 Vessel state | Keeps the vessel state. Detects a probable change and asks the skipper. | Rust | CORE-VS-01 to CORE-VS-04 |
 | P5 Rule engine | Runs each armed rule. Each rule declares its inputs. Raises a sensor-loss alarm for each lost, stale, or invalid input. | Rust | CORE-AB-10, CORE-VS-02 |
 | P6 Alarm bus | Latch, escalation, silence, sound policy, grouping. Keeps alarm state across a restart in its own alarm-state journal (B9). Drives sounder 1. Sends the heartbeat to the watchdog only after a full processing cycle (B8). Watches the print service (B10). | Rust | CORE-AB-01 to CORE-AB-14, CORE-AB-16 to CORE-AB-18, CORE-PRN-18 |
-| P7 Transmitter | The one part that can transmit, on its own CAN interface (B4a). Allowlist in code, rate limit, one off switch. Its own thread or process. P6 gives it messages through a bounded queue and never waits for it (B4). | Rust, in a separate module that the transmit guard covers | CORE-AB-15, CORE-DP-17, ADR-0002 |
+| P7 Transmitter | The one part that can transmit, on its own CAN interface (B4a). Allowlist in code, rate limit, one off switch. Its own thread or process. P6 gives it messages through a bounded queue and never waits for it (B4). | Rust, in a separate module that the transmit guard covers | CORE-AB-15, CORE-DP-17, ADR-0016 |
 | P8 Logbook | Append-only stream of typed events, with a correlation ID on each alarm event. Trips and stops. Export. | Rust for writes (ADR-0005). Export can be Python. | CORE-LOG-01 to CORE-LOG-08, CORE-AB-14 |
 | P9 Recorder | Writes raw frames to `candump` files. Separate from the CORE process, so a CORE fault does not stop the recording. | `candump` writes the files. Recorder control (rotation, storage levels, health) is Rust (ADR-0005). | CORE-REC-01, CORE-REC-02, CORE-REC-06, ADR-0007 |
 | P10 Replay source | Feeds recorded files to P2 in place of P1. Sets the replay flag on each value. | Rust | CORE-REC-03 to CORE-REC-05 |
@@ -146,8 +146,8 @@ Requirements that no software part owns:
 - B1. Data leaves CORE through P14 only. P14 is read-only for every consumer.
 - B2. Only these requests enter CORE through P14: acknowledge, silence, confirm vessel state, and skipper settings (section 2.2). Each request carries the person and the device. CORE logs each one.
 - B3. The agent layer can send no request in B2, except a proposal of a vessel state change. The proposal needs the skipper's confirmation (CORE-VS-03).
-- B4. P7 is the only part with a transmit-capable socket. Every other part, and every other First Mate component, uses a read-only path (CORE-DP-16, CORE-DP-17). P6 puts each alert message in a bounded queue and does not wait. P7 reads the queue on its own thread or process. The queue keeps one entry for each alarm ID. A new state of an alarm replaces its old entry, so the queue always holds the latest state of each alarm. When the queue has no free entry for a new alarm ID, P7 drops the entry with the lowest level and logs it. It never drops an alarm or emergency entry for a lower level. The queue size is [VERIFY]. A slow or failed transmission never delays the local alarm (ADR-0002).
-- B4a. P7 has its own CAN interface. P1 uses a listen-only CAN interface. This is the only design in this file that meets CORE-DP-16 as written. One shared, transmit-capable interface for P1 and P7 does not meet CORE-DP-16, whatever a test shows. A shared interface needs a requirements pull request that changes CORE-DP-16 first (OQ-CS-2). The transmit code is in its own module, and the transmit guard (ADR-0002) covers that module.
+- B4. P7 is the only part with a transmit-capable socket. Every other part, and every other First Mate component, uses a read-only path (CORE-DP-16, CORE-DP-17). P6 puts each alert message in a bounded queue and does not wait. P7 reads the queue on its own thread or process. The queue keeps one entry for each alarm ID. A new state of an alarm replaces its old entry, so the queue always holds the latest state of each alarm. When the queue has no free entry for a new alarm ID, P7 drops the entry with the lowest level and logs it. It never drops an alarm or emergency entry for a lower level. The queue size is [VERIFY]. A slow or failed transmission never delays the local alarm (ADR-0016).
+- B4a. P7 has its own CAN interface. P1 uses a listen-only CAN interface. This is the only design in this file that meets CORE-DP-16 as written. One shared, transmit-capable interface for P1 and P7 does not meet CORE-DP-16, whatever a test shows. A shared interface needs a requirements pull request that changes CORE-DP-16 first (OQ-CS-2). The transmit code is in its own module, and the transmit guard (ADR-0016) covers that module.
 - B5. Signal K is not an input to P3. Its data can go to P15 only. A difference is a finding, not an alarm input (ADR-0006). P15 finds a decoder defect only when Signal K decodes the raw frames itself (OQ-CS-8).
 - B6. An alarm from third-party software enters P6 as an input event only. P6 owns its latch, escalation, silence, and sound (CORE-AB-18).
 - B7. The replay interlock is structural. A CORE process starts in one mode: live or replay. A replay process does not open the sounder, the transmit socket, or the live alarm-state journal. This is the proposal for CORE-REC-04. See OQ-CS-1.
@@ -197,14 +197,14 @@ Candidate rule for a maximum age (OQ-CORE-4): three times the nominal transmit i
 | Alarm events and alarm state | User interface, agent layer, log, P7, P11 | Information, warning, alarm, emergency (CORE-AB-01) | No. A stale input raises an alarm (CORE-OUT-01). |
 | Sounder 1 | Crew | Set by sound policy (CORE-AB-09) | No |
 | Heartbeat | P12 watchdog | Not applicable | Stops when P6 stops. That is its purpose. |
-| NMEA 2000 alert messages | Chart plotter and other displays on the bus | Mapped from the CORE level [VERIFY: mapping to the alert types] | No. Rate-limited. Off switch (ADR-0002). |
+| NMEA 2000 alert messages | Chart plotter and other displays on the bus | Mapped from the CORE level [VERIFY: mapping to the alert types] | No. Rate-limited. Off switch (ADR-0016). |
 | "Can the boat wake me?" status | User interface | Each failed path is an alarm on the remaining paths (CORE-AB-07) | No |
 | Vessel state and state-change proposals | User interface, every rule | Not an alarm | No |
 | Log events | Display, print, audit, agent layer (CORE-LOG-01) | Not applicable | No. The log records the flags. |
 | Raw recordings | Replay, tests, evals | Not applicable | No |
 | Paper packs | Crew binder | Print faults: latched warning (CORE-PRN-18) | A stale value prints with its flag or as a blank with the reason (CORE-PRN-05) |
 | Exports: PDF, CSV, GPX | Skipper | Not applicable | Not applicable |
-| Data values to other equipment | None now | Not applicable | Yes (CORE-OUT-01). CORE sends no data values now. ADR-0002 permits alert messages only. |
+| Data values to other equipment | None now | Not applicable | Yes (CORE-OUT-01). CORE sends no data values now. ADR-0016 permits only the PGNs on its allowlist. |
 
 ## 6. Logic split
 
@@ -233,7 +233,7 @@ Candidate rule for a maximum age (OQ-CORE-4): three times the nominal transmit i
 | Host power loss | All CORE stops | P12 on its own power [VERIFY] | Sounder 2 within the watchdog time (AC-CORE-2). |
 | Sounder 1 fails | No local sound from the host | Self-test at start and at a fixed interval (CORE-AB-07) | Alarm on the remaining paths. Status shows the fault (CORE-AB-06). |
 | Watchdog or sounder 2 fails | No path when the host stops | Self-test [VERIFY: method for a hardware path] | Alarm on the remaining paths. |
-| Alert transmission fails | The chart plotter does not show the alarm | P7 send error, or no echo on the bus [VERIFY] | Log it. The local alarm continues with no delay (ADR-0002). |
+| Alert transmission fails | The chart plotter does not show the alarm | P7 send error, or no echo on the bus [VERIFY] | Log it. The local alarm continues with no delay (ADR-0016). |
 | P7 sends too much, or its transmissions do not complete | Bus load; a full transmit queue | Rate limit and queue level in P7 | Drop the oldest message and log it. P6 never waits for P7 (B4). |
 | Signal K or another program transmits | Unknown messages on the bus | Read-only path test (CORE-DP-16); unknown NAME on the bus from the First Mate host [VERIFY] | Hard rule 2. Fix the configuration. Not a CORE runtime response. |
 | Replay leaks into live | False or missed alarms | B7 structure; AC-CORE-4 | Structural. A replay process cannot reach the sounder or the transmitter. |
@@ -294,7 +294,7 @@ From the requirements: AC-CORE-1 to AC-CORE-13. They apply as written.
 Proposed new criteria. Each needs a requirements pull request before it binds.
 
 - AC-CS-1. Read-only proof: for each First Mate component that only reads, run the test in `tools/bus-recorder/RUNBOOK.md` part 4. No frame from it reaches the bus (CORE-DP-16).
-- AC-CS-2. Transmit allowlist: a test drives every P7 code path. P7 sends only allowlisted messages. With the off switch set, P7 sends nothing, and the local alarm still sounds. With the transmit path blocked (for example no node acknowledges), the local alarm sounds with no added delay [VERIFY: delay limit] (ADR-0002, CORE-DP-17).
+- AC-CS-2. Transmit allowlist: a test drives every P7 code path. P7 sends only allowlisted messages. With the off switch set, P7 sends nothing, and the local alarm still sounds. With the transmit path blocked (for example no node acknowledges), the local alarm sounds with no added delay [VERIFY: delay limit] (ADR-0016, CORE-DP-17).
 - AC-CS-3. Restart: for each alarm state (active, silenced, cleared not acknowledged), stop CORE and start it again. Each alarm comes back in the same state (CORE-AB-17).
 - AC-CS-4. Clock jump: move the system time forward and back by one hour while values flow. No stale value becomes fresh. CORE logs each change (CORE-DP-18).
 - AC-CS-5. Coupled failover: stop the preferred GNSS source. Position, COG, SOG, and GNSS time all switch to one source together, with an audible warning (CORE-DP-05, CORE-DP-07).
@@ -316,7 +316,7 @@ This maps the parts to the roadmap phases. It is a proposal for the roadmap revi
 |---|---|---|
 | Thin slice (roadmap section 2) | P10, P2, P3, P5, P6 on recorded files: one value, one staleness rule, one latched alarm | Replay test of a latched sensor-loss alarm |
 | 2. CORE data plane | P1, P2, P3, P10, P13 | AC-CS-1, AC-CS-4, AC-CS-5, AC-CS-7 |
-| 3. CORE alarm bus | P4, P5, P6, P12, P7 (after OQ-CORE-1) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 to AC-CS-14 |
+| 3. CORE alarm bus | P4, P5, P6, P12, P7 (after ADR-0016) | AC-CORE-1 to AC-CORE-6, AC-CS-2, AC-CS-3, AC-CS-6, AC-CS-8, AC-CS-10, AC-CS-12 to AC-CS-14 |
 | 4. CORE logbook and paper record | P8, P11, P15 | AC-CORE-8 to AC-CORE-13, AC-CS-9, AC-CS-11 |
 
 WARNING: The first code that can raise an alarm needs the skipper's LGTM (`AGENTS.md` section 5). So does CORE before it becomes critical, and each change to it after that.
@@ -327,7 +327,6 @@ Open questions from the requirements that block parts of this specification:
 
 | Question | Blocks |
 |---|---|
-| OQ-CORE-1: allowlist and address-claim messages | P7. CORE cannot transmit until a new ADR settles it. |
 | OQ-CORE-2: definition of "safety alarm" | P6 latch, escalation, and silence rules |
 | OQ-CORE-3: flood threshold and response | P1 and P2 protection |
 | OQ-CORE-4: watchdog time, self-test interval, maximum silence, maximum ages | P3, P6, P12. This file proposes a rule for maximum ages (section 4). |
@@ -343,7 +342,7 @@ New questions from this specification. Decision: skipper, unless marked [STACK].
 - OQ-CS-4. Where does the alarm state live across a restart (CORE-AB-17)? Recommendation: a small append-only alarm-state journal on reserved storage (B9). The log keeps a copy for the audit, and the journal wins if they differ. A rebuild from the log alone fails when the log storage is full. Open: a second storage device for the journal, so that one SSD failure does not remove both [STACK].
 - OQ-CS-5. Must the alarm path sound when storage is full? Recommendation: yes. P6 sounds first and writes the journal after (B9). A journal write failure is a separate alarm. This works with OQ-CS-4 because the journal has reserved space.
 - OQ-CS-6. Which hardware is P12 (watchdog and sounder 2), and what powers it? [STACK] [ABOARD] It must not share a single point of failure with the host power.
-- OQ-CS-7. How does P7 map the four CORE levels to the NMEA 2000 alert types and priorities? [VERIFY] Confirm what the chart plotter shows and sounds for each (ADR-0002, [ABOARD] test).
+- OQ-CS-7. How does P7 map the four CORE levels to the NMEA 2000 alert types and priorities? [VERIFY] Confirm what the chart plotter shows and sounds for each (ADR-0016, [ABOARD] test).
 - OQ-CS-8. How does Signal K get data: a listen-only CAN interface, the recorder files, or a feed from P14? [STACK] (ADR-0006). A feed from P14 removes the independence of P15: Signal K then shows CORE values, and the check finds no decoder defect. Recommendation: a listen-only interface or the recorder files.
 - OQ-CS-9. Is the candidate rule for maximum ages in section 4 (three times the nominal interval, minimum 2 seconds) a good starting point? [VERIFY] Check the nominal intervals of the PGNs on the bus with the first captures.
 - OQ-CS-10. Are the parts in section 3.1 one Rust process or several? Recommendation: one process for P1 to P6 and P8 first, with P7 on its own thread or process (B4), and P9, P11, and P15 separate. Split later only for a measured reason (principles, item 15).

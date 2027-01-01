@@ -30,6 +30,6 @@ $ make check
 - [ ] Domain review (tier M and above)
 - [ ] Docs updated
 - [ ] No language model in the detection or alarm path
-- [ ] No transmission on the NMEA 2000 bus except ADR-0002 alert messages
+- [ ] No transmission on the NMEA 2000 bus except the ADR-0016 allowlist
 - [ ] Skipper review (AGENTS.md section 5, "When the skipper reviews"): <!-- not needed / major design / contentious / critical, and the reason in one sentence -->
 - [ ] A `Session-Models:` trailer on a commit? Then name the models here

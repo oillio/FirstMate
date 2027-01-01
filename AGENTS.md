@@ -15,7 +15,7 @@ Current phase: planning. The first runtime code is in `src/`. No component is cr
 CI enforces these rules. Do not try to work around a check. If a check is wrong, say so in the pull request.
 
 1. Deterministic code owns all detection and all alarms. A language model must never be in the alarm path.
-2. No code may send a command to the engines, the autopilot, or other equipment. The only permitted transmission is NMEA 2000 alert messages ([ADR-0002](docs/decisions/0002-nmea2000-alarm-transmit.md)).
+2. No code may send a command to the engines, the autopilot, or other equipment. The only permitted transmission is the PGN allowlist in [ADR-0016](docs/decisions/0016-nmea2000-network-management.md).
 3. Every value carries provenance: source, sensor time, receive time, replay flag, quality flags (CORE-DP-02).
 4. Records are append-only. A correction adds a new record.
 5. Do not change an ADR with status "Accepted". Write a new ADR that supersedes it. One exception: a compaction. A compaction writes one summary ADR and moves the old ADRs to `docs/decisions/archive/`. You can edit a Proposed ADR freely.
@@ -153,7 +153,7 @@ Stop and open an issue with the label `needs:skipper` before you do any of these
 
 - Delete data, rewrite git history, or change anything outside this repository.
 - Change alarm logic, an alarm threshold, a plausibility range, or a maximum age.
-- Change code that transmits on the NMEA 2000 bus (ADR-0002).
+- Change code that transmits on the NMEA 2000 bus (ADR-0016).
 - Change a value that is marked `[VERIFY]` or `[ABOARD]`.
 - Change a test, an acceptance criterion, or a seeded defect to make code pass.
 - Start a task that has no "Done when" condition.
@@ -218,7 +218,7 @@ Board columns follow the state labels: `ready` is "Ready", `claimed` is "In prog
 | `make check` | Runs all checks (docs, requirement IDs, ADRs, command guard, unit tests, transmit guard). A Claude Code Stop hook also runs it. |
 | `make docs` | Runs the docs checks only |
 | `make test` | Runs the unit tests for the repository tools |
-| `make guard` | Runs the advisory transmit guard (ADR-0002): fails on bus transmit code outside `tools/transmit-allowlist.json` |
+| `make guard` | Runs the advisory transmit guard (ADR-0016): fails on bus transmit code outside `tools/transmit-allowlist.json` |
 | `make lint` | Runs ruff format check and ruff check for Python. Needs `ruff`. |
 | `make adr-index` | Rebuilds the ADR index and the "Current rules" section in `docs/decisions/README.md` |
 | `make hooks` | Installs the git hooks. Run once per clone. Needs `jq`. |

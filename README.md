@@ -8,7 +8,7 @@ It monitors the boat sensors, keeps watch at anchor, looks for hazards, keeps th
 
 ## Safety position
 
-- First Mate is advisory only. The one exception is alarm messages on the NMEA 2000 bus ([ADR-0002](docs/decisions/0002-nmea2000-alarm-transmit.md)).
+- First Mate is advisory only. The one exception is the PGN allowlist in [ADR-0016](docs/decisions/0016-nmea2000-network-management.md).
 - Deterministic code owns all detection and all alarms. The language model explains and triages. It is never in the alarm path.
 - All alarms must work when the language model is not available.
 

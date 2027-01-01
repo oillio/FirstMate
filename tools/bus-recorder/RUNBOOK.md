@@ -4,7 +4,7 @@ Status: DRAFT. Nobody has run this runbook yet. Update it after the first instal
 
 This runbook replaces the bench test. The skipper installs and tests the recorder on the boat, after the other network components are installed. Do the parts in order. Write each result in the test record (part 9).
 
-Requirements: CORE-REC-01, CORE-REC-02, CORE-REC-06, Q-07, Q-08, Q-13. Decisions: ADR-0007, ADR-0008, ADR-0002 (all Accepted).
+Requirements: CORE-REC-01, CORE-REC-02, CORE-REC-06, Q-07, Q-08, Q-13. Decisions: ADR-0007 and ADR-0008 (Accepted). ADR-0016 holds the transmit allowlist.
 
 ## Open decisions that this runbook depends on
 

@@ -30,7 +30,7 @@ Use steps 1 to 6 for a defect in what code does. For any other finding, for exam
 - Change a specification, an acceptance test, or a seeded-defect test to make your code pass. If a test is wrong, stop and say so.
 - Add a feature that the specification does not ask for.
 - Put a language model in the detection or alarm path.
-- Write code that sends any message on the NMEA 2000 bus, except the alert messages in ADR-0002.
+- Write code that sends any message on the NMEA 2000 bus, except the PGNs in ADR-0016.
 
 ## Output
 

@@ -7,7 +7,7 @@ Checks:
      The generated ADR index is current.
      Each Accepted ADR has a "Rule:" line. The generated "Current rules" section
      is current. Use --write-adr-index to rebuild the index and the rules.
-  3. Advisory-phase guard: no command PGN numbers in code (ADR-0002).
+  3. Advisory-phase guard: no command PGN numbers in code (ADR-0016).
      This is a text tripwire. It is not proof. A stronger guard comes with ADR-0005.
 
 Exit code 0 when all checks pass, 1 when a check fails.
@@ -59,7 +59,7 @@ LEGACY_RULES = {
     ),
 }
 
-# PGNs that command other equipment. First Mate must not send them (ADR-0002).
+# PGNs that command other equipment. First Mate must not send them (ADR-0016).
 # 126208: NMEA group function (used for commands). 127237: heading/track control.
 FORBIDDEN_PGNS = ("126208", "127237")
 GUARD_DIRS = ("src",)
@@ -274,7 +274,7 @@ def check_command_guard(root: Path, report: Report) -> None:
                     if re.search(rf"(?<!\d){pgn}(?!\d)", line):
                         report.error(
                             f"{path.relative_to(root)}:{number}",
-                            f"command PGN {pgn} found in code. First Mate must not send commands (ADR-0002).",
+                            f"command PGN {pgn} found in code. First Mate must not send commands (ADR-0016).",
                         )
 
 

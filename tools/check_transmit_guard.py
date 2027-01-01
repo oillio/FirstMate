@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Guard for ADR-0002: fail on any bus transmit code outside the allowlist.
+"""Guard for ADR-0016: fail on any bus transmit code outside the allowlist.
 
-Standard library only. This is a text tripwire. It is not proof (ADR-0002, Consequences).
+Standard library only. This is a text tripwire. It is not proof (ADR-0016, Consequences).
 The real control is a code review of the one send function (see the pull request notes).
 
 Rules:
@@ -319,14 +319,14 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                     if (name, number) not in seen:
                         seen.add((name, number))
                         errors.append(
-                            f"{rel}:{number}: {name} outside transmit_files (ADR-0002). "
-                            "Only alert messages may go on the bus."
+                            f"{rel}:{number}: {name} outside transmit_files (ADR-0016). "
+                            "Only allowlisted PGNs may go on the bus."
                         )
             if path.suffix == ".rs":
                 for match in HIDDEN_CODE.finditer(body):
                     number = body.count("\n", 0, match.start()) + 1
                     errors.append(
-                        f"{rel}:{number}: include! or #[path] outside transmit_files (ADR-0002). "
+                        f"{rel}:{number}: include! or #[path] outside transmit_files (ADR-0016). "
                         "It pulls in code that the scan does not read."
                     )
         if rel in allow["receive"] and not can_send:
@@ -337,7 +337,7 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                     hits.setdefault(body.count("\n", 0, match.start()) + 1, match.group(0))
             for number in sorted(hits):
                 errors.append(
-                    f"{rel}:{number}: '{hits[number].strip()}' in a receive_only file (ADR-0002). "
+                    f"{rel}:{number}: '{hits[number].strip()}' in a receive_only file (ADR-0016). "
                     "A receive-only file may not send, write, copy, or hold a socket, port, or file writer."
                 )
         code = strip_comments(path.suffix, text).splitlines() if path.suffix in (".rs", ".toml") else []
@@ -351,7 +351,7 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
             ):
                 errors.append(
                     f"{rel}:{number}: can library crate in a file that is not in transmit_files "
-                    "or receive_only_files (ADR-0002)."
+                    "or receive_only_files (ADR-0016)."
                 )
                 library_reported = True
             if not listed and not library_reported:
@@ -359,7 +359,7 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                     if rx.search(line):
                         errors.append(
                             f"{rel}:{number}: {name} in a file that is not in transmit_files "
-                            "or receive_only_files (ADR-0002)."
+                            "or receive_only_files (ADR-0016)."
                         )
                         library_reported = True
                         break
@@ -370,7 +370,7 @@ def scan(root: Path, head: Path | None = None, notes: list[str] | None = None) -
                         continue
                     for pgn in pgn_candidates(value):
                         if pgn not in allow["pgns"]:
-                            errors.append(f"{rel}:{number}: PGN {pgn} is not in allowed_pgns (ADR-0002).")
+                            errors.append(f"{rel}:{number}: PGN {pgn} is not in allowed_pgns (ADR-0016).")
     return errors
 
 
@@ -437,7 +437,7 @@ def main(argv: list[str]) -> int:
     if errors:
         print(f"FAIL: {len(errors)} transmit guard error(s)")
         return 1
-    print("PASS: no transmit code outside the ADR-0002 allowlist")
+    print("PASS: no transmit code outside the ADR-0016 allowlist")
     return 0
 
 

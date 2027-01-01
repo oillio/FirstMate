@@ -1,6 +1,6 @@
 # First Mate — Requirements (Draft)
 
-Status: DRAFT, version 0.5. This is the initial requirements document. It is not complete.
+Status: DRAFT, version 0.6. This is the initial requirements document. It is not complete.
 
 Change history:
 - 0.1 (18 Nov 2026): FR-CHART added.
@@ -8,6 +8,7 @@ Change history:
 - 0.3 (19 Nov 2026): CORE-PRN (degraded-mode paper record) added as section 3.10. AC-CORE-8 to AC-CORE-13 and Silent Drift risks added. Print items in 5.4 and 5.6 moved to CORE-PRN. Questions Q-13 and Q-14 added. AC-CORE-6 reference corrected from section 6.6 to section 5.7.
 - 0.4 (21 Nov 2026): Moved from the claude.ai Project into the repository (ADR-0003). DEC-001 recorded as ADR-0002. No change to requirement text.
 - 0.5 (13 Dec 2026): Requirements audit (`docs/requirements/audit-2026-12-13.md`). Section 2 now points to ADR-0002 and does not repeat it. CORE-DP-15 to CORE-DP-18 and CORE-AB-17 to CORE-AB-18 added. CORE-OUT-01 scope made clear. [VERIFY] tags added where a value is missing. Open questions OQ-CORE-1 to OQ-CORE-8 added as section 3.11. Stale references corrected.
+- 0.6 (1 Jan 2027): DEC-001 and CORE-DP-17 point to ADR-0016. OQ-CORE-1 is closed.
 
 Conventions:
 - Each requirement has an ID, a subsystem owner, and a stakes tier.
@@ -43,13 +44,13 @@ Roadmap rule: build and test CORE before AW and HL.
 
 ### DEC-001: Alarm messages on the NMEA 2000 bus (scope exception)
 
-Status: ACCEPTED by the skipper, 18 Nov 2026. Recorded as ADR-0002.
+Status: ACCEPTED by the skipper, 18 Nov 2026. Recorded as ADR-0002. The PGN list is ADR-0016.
 
 Decision: First Mate can transmit alarm messages on the NMEA 2000 bus. This is the only exception to read-only advisory.
 
 Reason: The Raymarine Axiom and its buzzer become an additional alarm path that the First Mate host does not control. It is not one of the two sounders in CORE-AB-04. This gives an alarm path that continues if the First Mate display or speaker fails.
 
-Limits: [ADR-0002](../decisions/0002-nmea2000-alarm-transmit.md) holds the limits. This document does not repeat them, so that the decision has one home. See OQ-CORE-1 for an open conflict in the limits.
+Limits: [ADR-0016](../decisions/0016-nmea2000-network-management.md) holds the limits. This document does not repeat them, so that the decision has one home.
 
 Door type: one-way door. First Mate writes to a shared safety bus. Any extension of this exception needs a new decision.
 
@@ -79,7 +80,7 @@ Logic type: all CORE functions are deterministic code. The agent layer reads COR
 - CORE-DP-13. A rule that needs a geometry value must not arm while that value is missing. First Mate must not use a hidden default. (Zora uses a 2.5 m draft when none is set.)
 - CORE-DP-14. First Mate must detect a flood of messages from one source and protect itself from it. Example: a gateway that puts internet AIS targets on the bus. [VERIFY] Set the flood threshold and the protective action (OQ-CORE-3).
 - CORE-DP-16. Each First Mate component that only reads the bus must connect on a read-only path: a listen-only CAN interface, a receive-only gateway, or recorded files. A test must prove it, as in `tools/bus-recorder/RUNBOOK.md` part 4.
-- CORE-DP-17. Only one First Mate component can transmit on the bus. It transmits only what ADR-0002 permits, from an allowlist in code. No third-party software (for example a data server or a plugin) can transmit on the bus. (Source: Signal K gap analysis, PR #62: Signal K claims an address and answers requests by default.)
+- CORE-DP-17. Only one First Mate component can transmit on the bus. It transmits only what ADR-0016 permits, from an allowlist in code. No third-party software (for example a data server or a plugin) can transmit on the bus. (Source: Signal K gap analysis, PR #62: Signal K claims an address and answers requests by default.)
 - CORE-DP-18. First Mate must calculate the age of a value (CORE-DP-10) from a clock that cannot jump. A change of the system time must not make a stale value look fresh. First Mate must log each change of the system time. When a sensor time is present, First Mate must flag a value whose sensor time and receive time differ by more than a set limit. [VERIFY] Set the limit.
 
 ### 3.2 Recorder and replay
@@ -243,7 +244,7 @@ The paper record is one part of a layered fallback. It does not replace the inde
 
 From the requirements audit of 13 Dec 2026 (`docs/requirements/audit-2026-12-13.md`). Decision: skipper.
 
-- OQ-CORE-1. ADR-0002 permits "only standard alert messages" and "its own device identity". An NMEA 2000 device that transmits must claim an address (PGN 60928), answer ISO requests (PGN 59904), and send product information (PGN 126996). These are not alert messages. Thus the two limits conflict. Recommendation: write a new ADR that adds these network-management messages to the allowlist, and nothing more. It needs the skipper's LGTM.
+- OQ-CORE-1. Closed by ADR-0016. The skipper agreed the PGN list in issue #84 on 15 Dec 2026. The list is in ADR-0016 and in `tools/transmit-allowlist.json`.
 - OQ-CORE-2. Which alarms are "safety alarms" (CORE-AB-02, CORE-AB-03, CORE-AB-08)? The term has no definition. Recommendation: every alarm at the levels alarm and emergency, every sensor-loss alarm of an armed rule (CORE-AB-10), and every warning that a requirement says must latch (for example CORE-PRN-18).
 - OQ-CORE-3. What is a flood (CORE-DP-14), and what does First Mate do with it: drop the source, rate-limit it, or alarm only? Recommendation: rate-limit the source, raise a warning, and never drop a source that an armed rule uses without an alarm.
 - OQ-CORE-4. Starting values for the watchdog time, the sounder self-test interval, the maximum silence time, and the maximum age for each value. Recommendation: set starting values in a new table in this section, mark each [VERIFY], and tune them at sea.
