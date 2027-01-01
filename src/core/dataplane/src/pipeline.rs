@@ -365,7 +365,7 @@ impl Pipeline {
         // Addresses 254 (null) and 255 (global) cannot hold a device. A claim
         // from 254 is "cannot claim". The device has lost its address.
         if d.src >= 254 {
-            self.claims.release(name);
+            self.claims.release(name, mono);
             return vec![self.reject(d, RejectReason::CannotClaim)];
         }
         match self.claims.record_claim(d.src, name, mono) {
