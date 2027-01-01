@@ -54,12 +54,12 @@ REQUIRE_RULES_SECTION = True
 # A "Rule:" line in the ADR file wins over an entry here.
 LEGACY_RULES = {
     "0002": (
-        "Transmit only the standard NMEA 2000 alert messages. Send no other message type on the bus. "
+        "Transmit only the PGNs in ADR-0016. Send no other message type on the bus. "
         "A failure to transmit on the bus must not stop or delay the local alarm."
     ),
 }
 
-# PGNs that command other equipment. First Mate must not send them (ADR-0002).
+# PGNs that command other equipment. First Mate must not send them (ADR-0016).
 # 126208: NMEA group function (used for commands). 127237: heading/track control.
 FORBIDDEN_PGNS = ("126208", "127237")
 GUARD_DIRS = ("src",)
@@ -274,7 +274,7 @@ def check_command_guard(root: Path, report: Report) -> None:
                     if re.search(rf"(?<!\d){pgn}(?!\d)", line):
                         report.error(
                             f"{path.relative_to(root)}:{number}",
-                            f"command PGN {pgn} found in code. First Mate must not send commands (ADR-0002).",
+                            f"command PGN {pgn} found in code. First Mate must not send commands (ADR-0016).",
                         )
 
 

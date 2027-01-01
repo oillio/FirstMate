@@ -30,7 +30,6 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | ADR | Title | Rule |
 |---|---|---|
 | [0001](0001-record-decisions-as-adrs.md) | Record decisions as ADRs | Record each decision that is hard to reverse, or that an agent could decide again, as an ADR. Do not change an Accepted ADR. Write a new ADR that supersedes it. |
-| [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Transmit only the standard NMEA 2000 alert messages. Send no other message type on the bus. A failure to transmit on the bus must not stop or delay the local alarm. |
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | When the repository and another copy differ, the repository is correct. Put the results of a design chat into the repository through a pull request. |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Put each project rule in AGENTS.md, not in a tool-specific file. Put a rule that must have zero exceptions in CI. |
 | [0005](0005-implementation-languages.md) | Implementation languages | Write critical CORE code in Rust, Signal K plugins in TypeScript, and all other code in Python, except the user interface. The user interface language is open: do not choose it without a new ADR. The alarm path is critical CORE: never put TypeScript or Python code in it. |
@@ -40,6 +39,7 @@ Do not edit the generated text by hand. Run `make adr-index`. CI fails if it is 
 | [0010](0010-review-queue-on-github.md) | Review queue and task board on GitHub | Track tasks and approvals on the GitHub Project board. Close an issue with the label needs:skipper only when the skipper answered it, and link the answer. |
 | [0011](0011-vessel-profile-separation.md) | Boat-agnostic core, separate vessel profile | Keep code and requirements boat-agnostic. Put vessel facts and personal data in the private vessel profile, not in this repository. |
 | [0012](0012-knowledge-stores.md) | Knowledge stores | Do not build a store of sailing books or AI-development articles. Put boat facts, decisions, goals, plans, procedures, and reference notes in the vessel repository, legal and administrative decisions in the admin repository, photos, video, and original documents in the boat's Drive folder, and trackers in the Sheets. Keep safety values in the vessel repository only. Never write a First Mate observation there as a fact. |
+| [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Transmit only the PGNs in the allowlist of this ADR, from one transmit module. Send no PGN 126208, 126984, or 126986. A failure to transmit on the bus must not stop or delay the local alarm. |
 | [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Never give the Signal K server a path that can put a frame on the NMEA 2000 bus: no output plugin or conversion, also not for alerts, and no input connection that can send (for example `canbus-canboatjs` on an interface that is not listen-only). A deploy check or a startup check must fail when the server configuration has one. |
 | [0018](0018-skipper-review-of-runtime-code.md) | Skipper review of runtime code, and the deployment audit | A change in src/ does not need the skipper only because it is in src/. It needs the skipper's LGTM in the cases of AGENTS.md hard rule 9 and section 5, "When the skipper reviews". Where ADR-0005 or ADR-0006 says that the skipper reviews src/ code, this rule applies instead. Before each release runs aboard, two agent families audit the exact commit (AGENTS.md section 5, "Deployment audit"). |
 <!-- adr-rules:end -->
@@ -56,7 +56,7 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | ADR | Title | Status | Door |
 |---|---|---|---|
 | [0001](0001-record-decisions-as-adrs.md) | Record decisions as ADRs | Accepted | Two-way |
-| [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Accepted | One-way |
+| [0002](0002-nmea2000-alarm-transmit.md) | Alarm messages on the NMEA 2000 bus | Superseded by ADR-0016 | One-way |
 | [0003](0003-repo-is-source-of-truth.md) | The repository is the source of truth | Accepted | Two-way |
 | [0004](0004-agent-agnostic-workflow.md) | Agent-agnostic workflow | Accepted | Two-way |
 | [0005](0005-implementation-languages.md) | Implementation languages | Accepted | One-way |
@@ -70,7 +70,7 @@ Do not edit the table by hand. Run `make adr-index`. CI fails if the table is ou
 | [0013](0013-guard-files-and-approval-guard.md) | Guard files and approval guard | Deferred | Two-way |
 | [0014](0014-core-host.md) | CORE host | Proposed | One-way |
 | [0015](0015-user-interface-language.md) | User interface language and platform | Proposed | Two-way for the first screens |
-| [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Proposed | One-way |
+| [0016](0016-nmea2000-network-management.md) | NMEA 2000 network management messages for the alert path | Accepted | One-way |
 | [0017](0017-signalk-no-nmea2000-output.md) | The Signal K server has no NMEA 2000 output | Accepted | Two-way |
 | [0018](0018-skipper-review-of-runtime-code.md) | Skipper review of runtime code, and the deployment audit | Accepted | Two-way |
 <!-- adr-index:end -->

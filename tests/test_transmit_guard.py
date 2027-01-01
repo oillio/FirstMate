@@ -516,6 +516,35 @@ class TransmitGuardTests(unittest.TestCase):
     def test_this_repository_passes(self):
         self.assertEqual(g.scan(Path(__file__).resolve().parent.parent), [])
 
+    def test_adr_0016_blocks_receive_and_command_pgns_in_a_listed_file(self):
+        repo = Path(__file__).resolve().parent.parent
+        allow = json.loads((repo / g.ALLOWLIST).read_text(encoding="utf-8"))
+        self.assertEqual(allow["adr"], "ADR-0016")
+        allowed = set(allow["allowed_pgns"])
+        expected = {
+            59392,
+            59904,
+            60928,
+            126464,
+            126983,
+            126985,
+            126987,
+            126988,
+            126993,
+            126996,
+            126998,
+        }
+        self.assertEqual(allowed, expected)
+        pgns = tuple(sorted(allowed))
+        root = make_repo({"src/alert.rs": "let p = 60928;\n"}, ["src/alert.rs"], pgns=pgns)
+        self.assertEqual(g.scan(root), [])
+        for pgn in (126984, 126986, 126208):
+            self.assertNotIn(pgn, allowed)
+            root = make_repo({"src/alert.rs": f"let p = {pgn};\n"}, ["src/alert.rs"], pgns=pgns)
+            errors = g.scan(root)
+            self.assertEqual(len(errors), 1, pgn)
+            self.assertIn(str(pgn), errors[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # ADR-0002: Alarm messages on the NMEA 2000 bus
 
-Status: Accepted
+Status: Superseded by ADR-0016
 Date: 2026-11-18
 Door: One-way
 Requirements: DEC-001, CORE-AB-04, CORE-AB-15
