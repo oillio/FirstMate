@@ -7,7 +7,7 @@ Checks:
      The generated ADR index is current.
      Each Accepted ADR has a "Rule:" line. The generated "Current rules" section
      is current. Use --write-adr-index to rebuild the index and the rules.
-  3. Advisory-phase guard: no command PGN numbers in code (ADR-0002).
+  3. Advisory-phase guard: no command PGN numbers in code (ADR-0016).
      This is a text tripwire. It is not proof. A stronger guard comes with ADR-0005.
 
 Exit code 0 when all checks pass, 1 when a check fails.
@@ -54,7 +54,7 @@ REQUIRE_RULES_SECTION = True
 # A "Rule:" line in the ADR file wins over an entry here.
 LEGACY_RULES = {
     "0002": (
-        "Transmit only the PGNs in ADR-0016. Send no other message type on the bus. "
+        "Transmit only the standard NMEA 2000 alert messages. Send no other message type on the bus. "
         "A failure to transmit on the bus must not stop or delay the local alarm."
     ),
 }

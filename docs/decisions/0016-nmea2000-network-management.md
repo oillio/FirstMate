@@ -4,7 +4,7 @@ Status: Accepted
 Date: 2026-12-15
 Door: One-way. First Mate writes to a shared safety bus.
 Requirements: DEC-001, CORE-AB-04, CORE-AB-15, CORE-AB-18, CORE-DP-03, CORE-DP-16, OQ-CORE-1
-Depends on: ADR-0002, ADR-0005, ADR-0006
+Depends on: ADR-0005, ADR-0006
 Supersedes: ADR-0002
 Rule: Transmit only the PGNs in the allowlist of this ADR, from one transmit module. Send no PGN 126208, 126984, or 126986. A failure to transmit on the bus must not stop or delay the local alarm.
 
@@ -24,12 +24,12 @@ The skipper chose the PGN list in issue #84 on 15 Dec 2026: "Agree on 2. Create 
 ### Facts
 
 - The NMEA 2000 standard is not public. The PGN lists below come from vendor manuals, not from the standard. The list of PGNs that a certified device must support is [VERIFY].
-- Raymarine lists these administration PGNs on its displays: 59392 ISO Acknowledgement, 59904 ISO Request, 60928 ISO Address Claim, 126208 group function (command, request, acknowledge), 126464 PGN List, 126993 Heartbeat, 126996 Product Information, 126998 Configuration Information ([Raymarine supported PGNs](https://docs.raymarine.com/87465/en-US/latest/SupportedNMEA2000PGNs-374CE059.html)). This list is partial: the page also lists 65240 and the transport PGNs. Garmin manuals list a similar set [VERIFY: the Garmin page found during research did not load for the reviewer].
+- A Raymarine installation manual for a wind transducer lists these administration PGNs: 59392 ISO Acknowledgement, 59904 ISO Request, 60928 ISO Address Claim, 126208 group function (command, request, acknowledge), 126464 PGN List, 126993 Heartbeat, 126996 Product Information, 126998 Configuration Information ([Raymarine 87465](https://docs.raymarine.com/87465/en-US/latest/SupportedNMEA2000PGNs-374CE059.html)). The page is "RSW-Wired Short Arm Smart Wind Transducer Installation Instructions", Rev 6. It is not a display list. This list is partial: the page also lists 65240 and the transport PGNs. Garmin manuals list a similar set [VERIFY: the Garmin page found during research did not load for the reviewer].
 - Raymarine LightHouse shows NMEA 2000 alerts from third-party devices: PGN 126983 (Alert) and PGN 126985 (Alert Text). The display responds with PGN 126984 (Alert Response). Alerts that use pre-defined alert codes are not supported. The page says the display "requires LightHouse v4.8.164 or later" ([Raymarine alarm sources](https://docs.raymarine.com/81406/en-US/latest/NMEA2000Alerts-33B254EE.html)). [VERIFY] Confirm for the software version on the Axiom aboard. [ABOARD] Test it.
 - So the alert PGNs that First Mate transmits can be narrower than the ADR-0002 candidate range (126983 to 126988): 126983 and 126985. First Mate receives 126984, and does not send it.
 - PGN 126208 is on the forbidden list in `tools/check_docs.py` (a text tripwire). It carries commands and requests, and also the acknowledgement of a command. A device that ignores a group function request is not fully compliant [VERIFY].
 - The Signal K gap analysis (PR #62, section 5.1) found that Signal K transmits address claims and instance commands by default on a CAN interface. CORE-DP-16 now requires read-only paths for read-only components.
-- Research input `docs/research/n2k-network-management-facts.md` (15 Dec 2026) records two facts that the chosen list does not cover. NMEA's public list says PGN 126993 Heartbeat "shall be transmitted by all NMEA devices". The chosen list includes 126993. The same research says a device that ignores a group function request is not fully compliant [VERIFY], and that a heartbeat interval change uses a PGN 126208 request [VERIFY]. The chosen list does not include 126208. This ADR does not change the skipper's list.
+- Research input `docs/research/n2k-network-management-facts.md` (15 Dec 2026) records facts that sit beside the chosen list. NMEA's public list says PGN 126993 Heartbeat "shall be transmitted by all NMEA devices". The chosen list includes 126993. The same research says a device that ignores a group function request is not fully compliant [VERIFY], and that a heartbeat interval change uses a PGN 126208 request [VERIFY]. The chosen list does not include 126208. A 2023 Digital Yacht test did not get a Raymarine LightHouse V4 display to show NAVAlert alerts. That conflicts with the current Raymarine page (F4, C3). NMEA's public list has a "2025 Update" of PGN 126983. Field 14 "Acknowledge Support" becomes reserved. This ADR does not name a PGN 126983 version (F7, C4). This ADR does not change the skipper's list.
 
 ### Points that apply to every option that transmits
 

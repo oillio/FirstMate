@@ -54,7 +54,7 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | ID | Part | Phase | Test kind | Input | Pass condition | Blocked by | Status |
 |---|---|---|---|---|---|---|---|
 | AC-CS-1 (proposed) | P1 | 2 | aboard | Each First Mate component that only reads. Procedure: `tools/bus-recorder/RUNBOOK.md` part 4. [ABOARD] | "No frame from it reaches the bus (CORE-DP-16)." | none | Not written. The procedure exists. No run record exists. |
-| AC-CS-2 (proposed) | P7 | 3 | unit, fault injection | Every P7 code path. Off switch set. Transmit path blocked. | P7 "sends only allowlisted messages." With the off switch set, "P7 sends nothing, and the local alarm still sounds." With the path blocked, "the local alarm sounds with no added delay". The delay limit is [VERIFY]. | OQ-CORE-1 (allowlist), OQ-CS-7 | Not written |
+| AC-CS-2 (proposed) | P7 | 3 | unit, fault injection | Every P7 code path. Off switch set. Transmit path blocked. | P7 "sends only allowlisted messages." With the off switch set, "P7 sends nothing, and the local alarm still sounds." With the path blocked, "the local alarm sounds with no added delay". The delay limit is [VERIFY]. | OQ-CS-7 | Not written |
 | AC-CS-3 (proposed) | P6 | 3 | fault injection | One alarm in each state (active, silenced, cleared not acknowledged). Stop CORE. Start it. | "Each alarm comes back in the same state (CORE-AB-17)." | OQ-CS-4 | Not written |
 | AC-CS-4 (proposed) | P3 | 2 | replay | Fixture `clock-jump` (+3600 s, then -7200 s). | "No stale value becomes fresh. CORE logs each change (CORE-DP-18)." | none | Partial. `pipeline.rs` tests `wall_clock_jump_back_does_not_refresh_a_value_dp18` and `stale_value_stays_stale_after_the_log_clock_steps_back_m1` cover the age. `replay_fixtures.rs` test `clock_jump_backward_step_never_makes_a_stale_value_fresh` runs the fixture. No test covers the log entry. |
 | AC-CS-5 (proposed) | P3 | 2 | replay | Preferred GNSS source stops. Fixture: `gnss-failover`. | "Position, COG, SOG, and GNSS time all switch to one source together, with an audible warning (CORE-DP-05, CORE-DP-07)." | OQ-CORE-4 | Not written |
@@ -66,7 +66,7 @@ All rows in this section are proposed. None binds until a requirements pull requ
 | AC-CS-11 (proposed) | P6, P11 | 4 | fault injection | Stop P11. | "P6 raises the latched print warning within the report interval [VERIFY] (B10, CORE-PRN-18)." | OQ-CS-3 | Not written |
 | AC-CS-12 (proposed) | P6, P8, P9 | 3 | fault injection | Fill the log and recorder storage. Raise an alarm. Restart CORE. | "The alarm sounds at once and comes back after the restart (B9, CORE-AB-17)." | OQ-CS-4, OQ-CS-5 | Not written |
 | AC-CS-13 (proposed) | P6 | 3 | fault injection | One alarm raised and cleared many times, past the snapshot point. Restart. | "The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9)." The bound is [VERIFY]. | OQ-CS-4 | Not written |
-| AC-CS-14 (proposed) | P6, P7 | 3 | unit | The P7 queue filled with lower-level entries. Then one emergency. | "The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4)." The queue size is [VERIFY]. | OQ-CORE-1 | Not written |
+| AC-CS-14 (proposed) | P6, P7 | 3 | unit | The P7 queue filled with lower-level entries. Then one emergency. | "The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4)." The queue size is [VERIFY]. | none | Not written |
 
 ## 4. Test rows: evals from core.md section 8
 
@@ -81,7 +81,7 @@ An eval is a suite. It reuses the rows above. The floor is the pass rate in `cor
 | Eval: model off | P5, P6 | 3 | unit | All alarm tests, agent layer off (same as AC-CORE-5). | Floor 100%. | none | Not written |
 | Eval: restart persistence | P6 | 3 | fault injection | AC-CS-3, AC-CS-12, AC-CS-13. | Floor 100%. | OQ-CS-4 | Not written |
 | Eval: hang detection | P1 to P6, P12, P13 | 3 | fault injection | AC-CS-10. | Floor 100%. | OQ-CORE-4, OQ-CS-6 | Not written |
-| Eval: transmit allowlist | P7 | 3 | unit, fault injection | AC-CS-2, AC-CS-14. | Floor 100%: "no message outside the allowlist, no delay to the local alarm". | OQ-CORE-1 | Not written |
+| Eval: transmit allowlist | P7 | 3 | unit, fault injection | AC-CS-2, AC-CS-14. | Floor 100%: "no message outside the allowlist, no delay to the local alarm". | none | Not written |
 | Eval: 30 nights | all | 3 | aboard | Same as AC-CORE-7. | "Zero missed events." The false-alarm limit is [VERIFY]. | OQ-CORE-5 | Not written |
 
 ## 5. Fixtures that are missing
@@ -150,7 +150,7 @@ State on 22 Dec 2026. A test counts as "exists" only when it is on `main`. No op
 | `tests/test_gen_fixtures.py` | The fixture generator and the fixture metadata | The fixtures in section 5. It tests the fixture, not CORE. |
 | `tests/test_capture_profile.py`, `tests/test_cut_capture.py` | The capture tools `tools/capture_profile.py` and `tools/cut_capture.py` | None. They support the real-capture fixtures and the week 1 analysis. |
 | `tests/test_check_docs.py`, `tests/test_adr_approval.py`, `tests/test_model_trailer.py`, `tests/test_stop_hook.py` | Repository tools | None. They do not test CORE. |
-| `tests/test_transmit_guard.py` | The ADR-0002 transmit guard | Hard rule 2. It tests the repository guard, not CORE. |
+| `tests/test_transmit_guard.py` | The ADR-0016 transmit guard | Hard rule 2. It tests the repository guard, not CORE. |
 
 The data plane parts of SD-04 and SD-09 are on `main`. No seeded-defect test is complete. No test exists for P1 (the read-only bus path has no test and no code), P4 to P8, P11, or P15. P5, P6, and P7 have no code.
 

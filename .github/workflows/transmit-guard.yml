@@ -1,6 +1,6 @@
 name: transmit-guard
 
-# Guard for ADR-0002. Fails when code puts a frame on a CAN or NMEA 2000 bus, sends a Signal K
+# Guard for ADR-0016. Fails when code puts a frame on a CAN or NMEA 2000 bus, sends a Signal K
 # PUT, or writes to a gateway, outside the allowlist in tools/transmit-allowlist.json.
 # It is a text tripwire, not proof.
 #
