@@ -166,6 +166,9 @@ This ADR is in force only after the skipper's LGTM on the acceptance pull reques
 
 ## Review
 
-- Independent reviewer (model and date): not yet.
-- Findings and responses: not yet.
+- Independent reviewer (model and date): gemini-4-neon, 2027-01-01, on pull request #176.
+- Findings and responses, round 1 (head `5d189d9`):
+  - Finding 1 (major): active specification and guard files still cited ADR-0002 and open OQ-CORE-1. Fixed in head `26dbc50`.
+  - Finding 2 (minor): factual errors and omitted research conflicts in this ADR. Fixed in head `26dbc50`. The PGN list from issue #84 stayed unchanged.
+- Round 2 (head `26dbc50`): NO FINDINGS. The later rounds are in pull request #176.
 - Skipper decision: issue #84, 15 Dec 2026. The LGTM on the acceptance pull request is the acceptance.
