@@ -307,7 +307,7 @@ Proposed new criteria. Each needs a requirements pull request before it binds.
 - AC-CS-12. Full storage: fill the log and recorder storage, then raise an alarm and restart CORE. The alarm sounds at once and comes back after the restart (B9, CORE-AB-17).
 - AC-CS-13. Journal bound: raise and clear one alarm many times, past the snapshot point. The journal stays inside its bound. After a restart, each alarm comes back in its latest state (B9).
 - AC-CS-14. Transmit queue: fill the P7 queue with lower-level entries, then raise an emergency. The emergency entry stays in the queue. A new state of one alarm replaces its old entry (B4).
-- AC-CS-15. Replay heartbeat, in two parts. Part 1: hold live CORE stopped, so that P13 cannot start it. Run a replay process on the same host. The replay process completes its cycles for the full watchdog time. Sounder 2 sounds within the watchdog time [VERIFY] (B7, B8, CORE-AB-04, CORE-AB-05, OQ-CORE-4). Part 2: P13 runs. Stall live CORE with the process alive, while the replay process runs. P13 restarts live CORE.
+- AC-CS-15. Replay heartbeat, in two parts. Part 1: hold live CORE stopped, so that P13 cannot start it. Run a replay process on the same host. The replay process completes its cycles for the full watchdog time. Sounder 2 sounds within the watchdog time [VERIFY] (B7, B8, CORE-AB-04, CORE-AB-05, OQ-CORE-4). Part 2: P13 runs. Stall live CORE with the process alive, while the replay process runs. The replay process completes its cycles for longer than the restart limit of P13 [VERIFY]. P13 restarts live CORE within that limit, while the replay process is still running.
 
 ## 11. Build order
 
